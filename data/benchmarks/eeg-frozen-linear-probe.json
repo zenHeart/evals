@@ -1,0 +1,612 @@
+{
+  "id": "eeg-frozen-linear-probe",
+  "name": "EEG 冻结线性探针评测面板",
+  "full_name": "Six public EEG benchmarks under frozen-encoder linear probing（六个公开脑电基准的冻结编码器线性探针评测面板）",
+  "aliases": [
+    "eeg-frozen-linear-probing",
+    "HyEEG evaluation panel",
+    "six public EEG benchmarks",
+    "EEG 冻结探针面板"
+  ],
+  "status": "active",
+  "categories": [
+    "multimodal"
+  ],
+  "summary": "把六个公开脑电数据集（LargeMI、EEGMMIDB、SHU-DB、BCIC IV-2a、EEGMAT、DTU）拼成的一块评测面板：冻结预训练好的 EEG 编码器，只在其输出上训练一个线性分类头，按「被试互不相交」的折做跨被试迁移解码，共 17 个分类任务、79 个折、210 名被试。腾讯混元用它评测自家 HyEEG 三档 EEG 基础模型，同时也作为五个公开 EEG 基础模型的横向对照表。",
+  "interpretation": "这个面板测的是「一块 EEG 编码器能不能在不微调的前提下，直接给出可线性分类的特征」，不是端到端模型能力——官方明确说这是表征质量的保守下界，全骨干微调或个体化校准通常更高。分数要按两个口径一起看：composite Balanced Accuracy 是六个数据集等权平均，随机猜测对应 0.4301（因为多分类任务占比高，低于二分类的 0.5），所以 0.557 这个数看着不高其实已是面板第一；cnBA 把随机猜测映射到 0、完美映射到 1，HyEEG-Large 的 0.2293 绝不能读成「只有 22.9% 正确」。还有两点容易踩：一是同一家模型的强弱会随深度换挡——HyEEG-Small 在三个运动想象数据集上全面领先，但 EEGMAT（认知心算）上三档里垫底，HyEEG-Large 反而在 BCIC IV-2a 与 DTU 上拿最高分，所以「哪个模型最好」取决于你要解的是哪类脑信号；二是面板本身没有跨厂商统一的分数口径，五个公开基线（REVE / LUNA / LaBraM / CBraMod）的预训练语料本身就包含部分评测数据集，而 HyEEG 官方做了波形级去污染审计、确认零重叠，跨模型比较时这一层差异不体现在分数上。",
+  "measures": [
+    {
+      "area": "跨被试运动想象解码",
+      "focus": "从任意电极布局的多通道脑电里解出「在想什么动作」，以被试互不相交的折衡量新被试上的迁移能力",
+      "share": "面板 13/17 个任务（LargeMI 6 + EEGMMIDB 3 + SHU-DB 1 + BCIC IV-2a 3）",
+      "format": "Balanced Accuracy（BA）与 Chance-Normalized Balanced Accuracy（cnBA），2～5 分类",
+      "cite": [
+        "report@§3.2",
+        "report@Table 2 Panel B",
+        "report@§4.2"
+      ]
+    },
+    {
+      "area": "认知负荷解码",
+      "focus": "心算任务与静息态的区分，看编码器是否留住了需要跨区域持续整合的信号",
+      "share": "面板 1/17 个任务（EEGMAT，1 个二分类任务）",
+      "format": "BA 与 cnBA",
+      "cite": [
+        "report@Table 2 Panel B",
+        "report@§4.2"
+      ]
+    },
+    {
+      "area": "选择性听觉注意解码",
+      "focus": "鸡尾酒会场景下锁定被注意说话人、以及区分说话人性别与声源方向",
+      "share": "面板 3/17 个任务（DTU，2 类与 4 类）",
+      "format": "BA 与 cnBA",
+      "cite": [
+        "report@Table 2 Panel B",
+        "report@§4.2"
+      ]
+    },
+    {
+      "area": "表征质量的规模与深度缩放",
+      "focus": "同一套预训练配方下，编码器规模（参数量、层数、GFLOPs）与下游迁移精度的关系",
+      "share": "面板外加 8 个模型的规格对照（3 档 HyEEG + 5 个公开基线）",
+      "format": "composite BA / cnBA 与参数量、GFLOPs/窗口、折级胜率的对比",
+      "cite": [
+        "report@Table 1",
+        "report@Table 3",
+        "report@§4.3"
+      ]
+    },
+    {
+      "area": "预训练语料与评测集的重叠审计",
+      "focus": "预训练语料是否与六个评测数据集存在记录级或被试级重叠，防止「训过再考」",
+      "share": "6/6 个评测基准的波形级与溯源级审计",
+      "format": "重叠计数与审计结论表（零匹配为通过）",
+      "cite": [
+        "report@§3.1",
+        "report@Table 6"
+      ]
+    }
+  ],
+  "does_not_measure": [
+    {
+      "text": "端到端 EEG 模型的生成或直接推理能力——面板只读冻结编码器的线性探针输出，不微调、不做生成",
+      "cite": [
+        "report@§3.2",
+        "report@§4"
+      ]
+    },
+    {
+      "text": "全骨干微调或个体化校准后的上限——官方明确这是保守下界，未报告任何微调结果",
+      "cite": [
+        "report@§5 Limitations",
+        "report@§4"
+      ]
+    },
+    {
+      "text": "临床诊断性能——六个数据集都是标准研究范式（运动想象、认知心算、听觉注意），不是疾病判别任务",
+      "cite": [
+        "report@Table 2 Panel B"
+      ]
+    },
+    {
+      "text": "一至两通道的稀疏临床监护场景——官方说明预训练至少需要六个有效头皮通道才能定义空间块掩码，超稀疏通道不在训练分布内",
+      "cite": [
+        "report@§5 Limitations"
+      ]
+    },
+    {
+      "text": "从非脑电模态（如文本、图像、语音）出发的统一表征能力——面板只覆盖脑电这一种信号",
+      "cite": [
+        "report@§3.2"
+      ]
+    }
+  ],
+  "dataset": {
+    "sample_count": 17,
+    "splits": [
+      "LargeMI：19 通道，6 任务 × 5 折，13 名被试（训练/验证/测试 = 9/2/2）",
+      "EEGMMIDB：64 通道，3 任务 × 5 折，109 名被试（65/22/22）",
+      "SHU-DB：32 通道，1 任务 × 5 折，25 名被试（15/5/5）",
+      "BCIC IV-2a：22 通道，3 任务 × 3 折，9 名被试（3/3/3）",
+      "EEGMAT：20 通道，1 任务 × 5 折，36 名被试（22/7/7）",
+      "DTU：64 通道，3 任务 × 5 折，18 名被试（11/3/4）"
+    ],
+    "languages": [
+      "en"
+    ],
+    "source_type": "六个公开发布的脑电数据集（原始论文：Kaya et al. 2018 / Schalk et al. 2004 + Goldberger et al. 2000 / Ma et al. 2022 / Brunner et al. 2008 + Tangermann et al. 2012 / Zyma et al. 2019 / Fuglsang et al. 2017），全部为被试互不相交的跨被试迁移解码设定",
+    "public_sample": true,
+    "totals": "6 个基准 / 17 个分类任务 / 79 个被试互不相交折 / 210 名被试；通道数 19～64；任务从二分类到五分类（BCIC IV-2a 与 LargeMI 含四类与五类任务）。面板本身不发布数据，数据来自六个原始公开数据集。",
+    "cite": [
+      "report@Table 2 Panel B",
+      "report@§3.2"
+    ],
+    "construction": [
+      {
+        "k": "选基准",
+        "text": "覆盖运动想象（LargeMI、EEGMMIDB、SHU-DB、BCIC IV-2a）、认知负荷（EEGMAT）与选择性听觉注意（DTU）三类解码范式，通道数从 19 到 64。",
+        "cite": [
+          "report@Table 2 Panel B",
+          "report@§3.2"
+        ]
+      },
+      {
+        "k": "切被试不相交的折",
+        "text": "每个数据集都按被试切成互不重叠的训练／验证／测试三段，六个数据集合计 79 个折。官方特别强调被试级隔离，因为脑电数据集常被跨库镜像转卖。",
+        "cite": [
+          "report@§3.2",
+          "report@Table 2 Panel B"
+        ]
+      },
+      {
+        "k": "冻结编码器、只训线性头",
+        "text": "编码器权重全程冻结，输出特征按该折训练被试的统计量做标准化（避免分布泄漏），再由单层线性分类器分类；学习率用折内 cross-fitting 选择。",
+        "cite": [
+          "report@§3.2",
+          "report@Figure 2a"
+        ]
+      },
+      {
+        "k": "多次重复取平均",
+        "text": "分数对 3 次探针初始化与 2 个独立预训练种子取平均，不做事后挑选检查点；官方附录给出每个种子的单独读数与两两一致性。",
+        "cite": [
+          "report@§3.2",
+          "report@Table 6",
+          "report@Appendix A"
+        ]
+      },
+      {
+        "k": "等权聚合",
+        "text": "任务在数据集内等权、数据集在 composite 内等权，避免任务多的大数据集主导总分；同时并报 BA 与 cnBA 两个口径。",
+        "cite": [
+          "report@§3.2"
+        ]
+      },
+      {
+        "k": "去污染审计",
+        "text": "预训练前把整条语料与六个评测基准做波形级匹配滤波互相关与溯源级审计，官方记录了每个基准的波形测试数与仅溯源审计数，并称该审计在训练前发现并剔除了一份 PhysioNet 运动想象队列的重新打包镜像。",
+        "cite": [
+          "report@§3.1",
+          "report@Table 6",
+          "report@Appendix A"
+        ]
+      }
+    ]
+  },
+  "default_protocol": {
+    "raw": "冻结编码器线性探针：预训练好的 EEG 编码器权重全程冻结，对每个时间片输出 512 维时空 token，用可学习查询 token 汇聚成 512 维试验级表征；该表征按当前折训练被试的统计量做标准化后，由单层线性分类器分类，学习率用折内 cross-fitting 选。分数对 3 次探针初始化 × 2 个独立预训练种子取平均，不做事后挑选检查点。指标并报 Balanced Accuracy（BA）与 Chance-Normalized Balanced Accuracy（cnBA =（BA − 1/K）/（1 − 1/K)）；任务在数据集内等权、数据集在 composite 内等权。置信区间与成对比较用 4,000 次数据集簇自助重采样，报 90% 百分位区间与「基线追平或超过参照模型」的自助抽样占比 p ≤ 0。",
+    "cite": [
+      "report@§3.2",
+      "report@§4",
+      "report@Table 3"
+    ],
+    "variants": [
+      {
+        "text": "被试级切分是面板的硬约束：六个数据集都按被试切成互不重叠的训练／验证／测试三段（合计 79 折），任何把同一被试的试次分到训练与测试两侧的做法都会让分数虚高。",
+        "cite": [
+          "report@§3.2",
+          "report@Table 2 Panel B"
+        ]
+      },
+      {
+        "text": "「冻结」限定了口径本身：只允许训练单层线性头，不做全骨干微调、不做个体化校准。官方明确这是表征质量的下界，因此跨模型比较成立的前提是各家都用同一套冻结探针流程。",
+        "cite": [
+          "report@§3.2",
+          "report@§5 Limitations"
+        ]
+      },
+      {
+        "text": "随机猜测基线随任务类别数变化：面板 composite BA 的随机基线是 0.4301（不是 0.5），因为多分类任务占多数；读 composite 绝对值时必须先看这个基线。",
+        "cite": [
+          "report@Table 3 Note",
+          "report@Table 4 Panel A"
+        ]
+      },
+      {
+        "text": "预训练侧的污染状况各家不同：官方指出 REVE 的预训练清单包含 EEGMMIDB、BCIC IV-2a 与 EEGMAT，LaBraM 包含 EEGMMIDB；HyEEG 侧做了波形级与溯源级审计并确认零重叠。这层差异不出现在分数里，但影响「谁的数字更可信」的判断。",
+        "cite": [
+          "report@§4.3",
+          "report@§3.1",
+          "report@Table 6"
+        ]
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "id": "balanced_accuracy",
+      "name": "Balanced Accuracy (BA)",
+      "direction": "越高越好",
+      "description": "各类别召回率的平均，用来抵消类别不均衡；面板 composite BA 的随机猜测基线为 0.4301（六个数据集等权平均后）",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "ratio",
+      "cite": [
+        "report@§3.2",
+        "report@Table 3",
+        "report@Table 4 Panel A"
+      ]
+    },
+    {
+      "id": "chance_normalized_balanced_accuracy",
+      "name": "Chance-Normalized Balanced Accuracy (cnBA)",
+      "direction": "越高越好",
+      "description": "把 BA 按类别数归一化：cnBA =（BA − 1/K）/（1 − 1/K)，随机猜测映射到 0、完美映射到 1；用来在二分类与五分类任务混在一起的面板上读「超随机水平的幅度」",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "ratio",
+      "cite": [
+        "report@§3.2",
+        "report@Table 4 Panel B"
+      ]
+    },
+    {
+      "id": "split_win_rate",
+      "name": "折级胜率",
+      "direction": "越高越好",
+      "description": "在 79 个被试互不相交折上逐一对比，记录自家模型赢下多少折；官方用 4,000 次数据集簇自助重采样给成对优势与 90% 置信区间",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "ratio",
+      "cite": [
+        "report@Table 5",
+        "report@§4.1"
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "issue": "冻结线性探针只衡量表征质量本身，比全骨干微调或个体化校准低",
+      "impact": "面板分数不能直接等同于「这个模型能做到多好」，跨论文比较时尤其容易把冻结探针成绩与微调成绩混读",
+      "severity": "高",
+      "response": "官方在正文与局限性节都写明这是保守下界；面板不对外提供任何微调成绩，本站收录的数值一律标注为冻结探针口径",
+      "reader": "读分数前先确认对方是冻结探针还是微调；若论文给的是微调数字，不能与本面板的数值并排比较",
+      "cite": [
+        "report@§5 Limitations",
+        "report@§3.2"
+      ]
+    },
+    {
+      "issue": "五个公开基线的预训练语料本身包含部分评测数据集，而 HyEEG 侧做了零重叠审计",
+      "impact": "跨模型比较时，基线可能带有「见过考题」的成分，而这一层差异不出现在分数上；官方指出 REVE 的预训练清单含 EEGMMIDB、BCIC IV-2a、EEGMAT，LaBraM 含 EEGMMIDB",
+      "severity": "高",
+      "response": "官方在 HyEEG 侧做了波形级与溯源级去污染审计（六个基准均零记录与零被试重叠）并公布了逐基准审计计数表；基线侧的污染状况只能引用官方陈述，无法独立复核",
+      "reader": "把面板上的「HyEEG 领先」读成「更干净地领先」时，务必意识到基线侧是未经同等审计的公开数字",
+      "cite": [
+        "report@§4.3",
+        "report@Table 6"
+      ]
+    },
+    {
+      "issue": "HyEEG-Large 的统计分离优势建立在更大的参数预算上",
+      "impact": "以「参数量更省」为卖点时，需要区分 Small/Base 档与大档；官方自述其相对更小基线（LUNA-B、LaBraM-B、CBraMod）的优势来自更大预算，小预算档的优势由 Base 与 Small 承担",
+      "severity": "中",
+      "response": "官方在局限性节写明这一点，并指出自家三档之间的自助重采样区间在六个基准上有重叠（Small 领先灶周运动想象、Large 领先认知与多类解码）",
+      "reader": "按资源预算选档时看 Small/Base 的读数，按精度上限看 Large 的读数，不要把大档的领先当成「同尺寸也领先」",
+      "cite": [
+        "report@§5 Limitations",
+        "report@§4.3"
+      ]
+    },
+    {
+      "issue": "面板由单一厂商定义与运营，尚无跨厂商统一口径",
+      "impact": "其它厂商的 EEG 模型若用各自的自建探针跑同一批数据集，分数不可直接与本面板对齐；面板目前只有 HyEEG 一组官方读数与五个公开基线的对照",
+      "severity": "中",
+      "response": "面板的协议被完整写进官方技术报告（含折切分、聚合方式、自助重采样设置），可供其它厂商按同一口径复跑；本站收录时全部标注 comparison_scope=only_same_protocol",
+      "reader": "把别处看到的 EEG 分数与本面板并列前，先确认探针协议、折切分与聚合口径是否一致",
+      "cite": [
+        "report@§3.2",
+        "report@§4"
+      ]
+    },
+    {
+      "issue": "官方未公布 API 定价与上下文长度，仅以 MIT 许可随 GitHub Release 分发权重",
+      "impact": "面板无法回答「托管服务的成本」与「长序列上下文」两类问题；只能作为开放权重模型的开箱即用评测依据",
+      "severity": "低",
+      "response": "官方在结论节写明计划以兼容上游开放数据许可的条款发布非商业研究用途权重；模型卡给出权重体积与 sha256 校验方式",
+      "reader": "成本敏感的场景另找定价来源，不要从评测面板反推服务价格",
+      "cite": [
+        "report@§5",
+        "card@Installation"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "date": "2026-11-17",
+      "label": "官方技术报告《HyEEG Technical Report》定稿（报告首页署名日期）",
+      "cite": [
+        "report"
+      ]
+    },
+    {
+      "date": "2026-11-20",
+      "label": "官方发布台账记入「HyEEG, a three-scale family of EEG foundation models, released with weights and code.」——面板随该次发布首次对外公布",
+      "cite": [
+        "repo"
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "label": "GitHub Release 权重资产（hyeeg-weights，含 Small/Base/Large 三份）发布",
+      "cite": [
+        "weights"
+      ]
+    }
+  ],
+  "notes": "面板由腾讯混元随 HyEEG 发布一并定义并公布官方读数，故本档的首次出现日期取 2026-11-20。站内 42 条官方读数（3 档模型 × 7 个口径 × BA/cnBA 两个指标）全部来自官方模型卡的 Markdown 真表与技术报告的文本表，逐格可机读；官方另印的 17 任务逐任务读数、79 折胜率表、去污染审计表与双种子复现表全部转录在归档 models/2026-11-20-hyeeg/index.md。",
+  "official_sources": [
+    {
+      "kind": "paper",
+      "url": "https://github.com/Tencent-Hunyuan/hyra-results/blob/main/AI4Science/hyeeg/HyEEG_Technical_Report.pdf"
+    },
+    {
+      "kind": "site",
+      "url": "https://github.com/Tencent-Hunyuan/hyra-results/tree/main/AI4Science/hyeeg"
+    },
+    {
+      "kind": "github",
+      "url": "https://github.com/Tencent-Hunyuan/hyra-results"
+    },
+    {
+      "kind": "repo",
+      "url": "https://github.com/Tencent-Hunyuan/hyra-results/releases/tag/hyeeg-weights"
+    }
+  ],
+  "related_benchmarks": [],
+  "content_status": "beta",
+  "last_verified_at": "2026-11-29",
+  "profile": {
+    "template": "benchmark-profile/v2",
+    "verified_at": "2026-11-29",
+    "sources": [
+      {
+        "id": "report",
+        "kind": "paper",
+        "title": "HyEEG Technical Report（Hyra Team，2026-11-17，13 页官方技术报告）",
+        "url": "https://github.com/Tencent-Hunyuan/hyra-results/blob/main/AI4Science/hyeeg/HyEEG_Technical_Report.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "card",
+        "kind": "site",
+        "title": "HyEEG 官方模型卡（hyra-results 仓 AI4Science/hyeeg 的 README 原文）",
+        "url": "https://github.com/Tencent-Hunyuan/hyra-results/tree/main/AI4Science/hyeeg",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "repo",
+        "kind": "repo",
+        "title": "Tencent-Hunyuan/hyra-results 官方仓（News 节是逐条带日期的发布台账）",
+        "url": "https://github.com/Tencent-Hunyuan/hyra-results",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "weights",
+        "kind": "repo",
+        "title": "GitHub Release：hyeeg-weights（HyEEG Small/Base/Large 三份权重资产）",
+        "url": "https://github.com/Tencent-Hunyuan/hyra-results/releases/tag/hyeeg-weights",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "header": {
+      "publisher": {
+        "v": "腾讯混元 AI4Science 团队（Hyra 研究智能体团队）",
+        "cite": [
+          "report",
+          "repo"
+        ]
+      },
+      "first_release": {
+        "v": "2026-11-20（官方仓 News 发布台账记入「released with weights and code」；技术报告定稿日期为 2026-11-17）",
+        "cite": [
+          "repo",
+          "report"
+        ]
+      }
+    },
+    "cites": {
+      "summary": [
+        "report@§3.2",
+        "report@Table 2 Panel B"
+      ],
+      "interpretation": [
+        "report@§3.2",
+        "report@Table 3",
+        "report@§4.2",
+        "report@§4.3"
+      ]
+    },
+    "problem": {
+      "text": "脑电信号要变成可用特征，难点不在模型大小而在三件事：真实采集的头皮电极数、三维位置、参考方式与信号质量在每项研究里都不一样（19 到 64 通道不等）；体积传导与时间自相关让掩码预训练很容易走捷径，从邻近电极插值就能糊过去；公开脑电数据集常被跨库镜像转卖，预训练语料很容易和评测集重叠。要衡量一个 EEG 基础模型「开箱即用的表征质量」，就必须先把变量钉死——同一套冻结编码器、同一批被试互不相交的折、同一套聚合与统计口径。",
+      "cite": [
+        "report@§1",
+        "report@§2.1",
+        "report@§3.1"
+      ]
+    },
+    "ladder": [
+      {
+        "label": "随机猜测",
+        "value": "composite BA 0.4301（cnBA 0.0000）——多分类任务占多数，基线低于二分类常见的 0.5",
+        "cite": [
+          "report@Table 3 Note",
+          "report@Table 4 Panel A"
+        ]
+      },
+      {
+        "label": "公开基线最好水平",
+        "value": "REVE-small composite BA 0.5370 / cnBA 0.1964（12.67M 参数）",
+        "cite": [
+          "report@Table 3"
+        ]
+      },
+      {
+        "label": "面板当前最好水平",
+        "value": "HyEEG-Large composite BA 0.5572 / cnBA 0.2293（25.23M 参数），折级胜率 76%–92%",
+        "cite": [
+          "report@Table 3",
+          "report@Table 5"
+        ]
+      }
+    ],
+    "misreadings": [
+      {
+        "text": "把 composite BA 0.557 读成「55.7 分」或「差了一点」——面板的随机猜测基线是 0.4301，0.557 意味着在多分类任务占多数的条件下仍然大幅超随机，是面板第一。",
+        "cite": [
+          "report@Table 3 Note",
+          "report@Table 4 Panel A"
+        ]
+      },
+      {
+        "text": "把 cnBA 0.2293 读成「只有 22.9% 正确」——cnBA 已按类别数归一，随机猜测为 0、完美为 1，它衡量的是超随机水平的幅度，不是准确率。",
+        "cite": [
+          "report@§3.2",
+          "report@Table 4 Panel B"
+        ]
+      },
+      {
+        "text": "把面板成绩当成 EEG 模型的端到端能力——全部读数都来自冻结编码器加单层线性头，官方称其为保守下界；全骨干微调或个体化校准通常更高。",
+        "cite": [
+          "report@§3.2",
+          "report@§5 Limitations"
+        ]
+      },
+      {
+        "text": "以为「更大的 HyEEG 全面更好」——深度收益会随解码范式换挡：HyEEG-Small 在 LargeMI / EEGMMIDB / SHU-DB 三个运动想象数据集上全部领先八模型，但 EEGMAT（认知心算）上三档里最低（BA 0.598），HyEEG-Large 在 BCIC IV-2a 与 DTU 上才拿到最高分。",
+        "cite": [
+          "report@§4.2",
+          "report@Table 4 Panel A"
+        ]
+      },
+      {
+        "text": "把五个公开基线的分数当作同等干净的对照——官方指出 REVE 与 LaBraM 的预训练语料本身就含部分评测数据集，而 HyEEG 侧做了波形级零重叠审计；这层差异不出现在分数上。",
+        "cite": [
+          "report@§4.3",
+          "report@Table 6"
+        ]
+      }
+    ],
+    "background": [
+      {
+        "k": "为什么脑电需要专门的基础模型",
+        "v": "脑电基础模型从无标签头皮记录里学通用表征，好让下游的临床与脑机接口任务复用同一个神经编码器；与文本或标准图像不同，真实脑电在电极数、三维位置、参考约定与信号质量上差异极大，因此「开箱即用的冻结特征」本身就是一个需要专门攻克的难题。",
+        "cite": [
+          "report@§1"
+        ]
+      },
+      {
+        "k": "体积传导与时间自相关带来的捷径",
+        "v": "体积传导让相邻电极互相耦合、皮层波在时间上强自相关，独立随机掩码会让模型直接从邻近电极插值补全空洞，学不到更广的神经动态；把掩码改成跨电极邻域、跨数秒时间段的连续块，并让块掩码与通道主序的 token 排布对齐，才能挡住这类捷径。",
+        "cite": [
+          "report@§2.2",
+          "report@§4.3"
+        ]
+      },
+      {
+        "k": "为什么去污染这么难",
+        "v": "只看数据集名字不足以排除重叠——经典队列常以别的名字在镜像站与社区整合包里重复流通；官方用 GPU 匹配滤波互相关做波形级审计，并用研究元数据、采集机构与会话时长做溯源级补查，审计在训练前就剔除了一份 PhysioNet 运动想象队列的重新打包镜像。",
+        "cite": [
+          "report@§3.1",
+          "report@Appendix A"
+        ]
+      },
+      {
+        "k": "深度为什么常常不单调",
+        "v": "官方对比 REVE 从 4 层加到 22 层时迁移精度反而下降（参数量增五倍以上），而 HyEEG 在掩码对齐、平坦通道清理与窗口归一化修好后恢复正向深度缩放——说明预训练卫生条件决定了加深是否真的带来收益。",
+        "cite": [
+          "report@§4.3"
+        ]
+      }
+    ],
+    "official_results": {
+      "table": {
+        "as_of": "2026-11-17",
+        "columns": [
+          "Model",
+          "Params",
+          "Composite BA [90% CI]",
+          "Composite cnBA [90% CI]",
+          "Δ BA vs HyEEG-Large [90% CI]",
+          "p ≤ 0"
+        ],
+        "rows": [
+          [
+            "HyEEG-Large",
+            "25.23M",
+            "0.5572 [0.5030, 0.6154]",
+            "0.2293 [0.1527, 0.3060]",
+            "Reference",
+            "Ref."
+          ],
+          [
+            "HyEEG-Base",
+            "9.53M",
+            "0.5483 [0.4948, 0.6044]",
+            "0.2126 [0.1386, 0.2853]",
+            "+0.0090 [−0.0023, +0.0219]",
+            "0.104"
+          ],
+          [
+            "HyEEG-Small",
+            "3.25M",
+            "0.5400 [0.4924, 0.5879]",
+            "0.1939 [0.1214, 0.2682]",
+            "+0.0172 [−0.0258, +0.0680]",
+            "0.268"
+          ],
+          [
+            "REVE-small",
+            "12.67M",
+            "0.5370 [0.4809, 0.6035]",
+            "0.1964 [0.1272, 0.2801]",
+            "+0.0202 [+0.0024, +0.0393]",
+            "0.027"
+          ],
+          [
+            "REVE-B",
+            "69.19M",
+            "0.5279 [0.4712, 0.5961]",
+            "0.1785 [0.1080, 0.2602]",
+            "+0.0293 [+0.0069, +0.0526]",
+            "0.014"
+          ],
+          [
+            "LUNA-B",
+            "6.57M",
+            "0.5078 [0.4597, 0.5609]",
+            "0.1423 [0.1013, 0.1877]",
+            "+0.0494 [+0.0266, +0.0725]",
+            "0.000"
+          ],
+          [
+            "LaBraM-B",
+            "5.82M",
+            "0.4896 [0.4346, 0.5570]",
+            "0.1103 [0.0594, 0.1940]",
+            "+0.0676 [+0.0362, +0.0998]",
+            "0.000"
+          ],
+          [
+            "CBraMod",
+            "4.88M",
+            "0.4867 [0.4375, 0.5438]",
+            "0.1039 [0.0562, 0.1649]",
+            "+0.0705 [+0.0363, +0.1086]",
+            "0.000"
+          ]
+        ]
+      },
+      "cite": [
+        "report@Table 3"
+      ]
+    }
+  }
+}
