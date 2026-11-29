@@ -5425,3 +5425,72 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 18 家）
 - **候选数**：759 → **762**（+1 入口扫描 +1 reconcile 合成候选 +1 本批排除候选）；`need_reverify = 0`；未决候选 **0**
 - **检查点**：`last_scan_at=2026-11-28`（本轮执行期间 UTC 跨零点）；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-23 小于原锚点，锚点只前进不回退）
+
+---
+
+## 第八十二批（2026-11-29 CST / 2026-11-29 UTC 增量窗口 2026-11-11 ~ 2026-11-29：新增 1 个官方发布 — 腾讯混元 HyEEG（42 条 evidence，全部 verified）+ 新建「EEG 冻结线性探针评测面板」实体）
+
+- **窗口**：本轮开工于 2026-11-29 09:00 CST（= 2026-11-29 01:00 UTC），按检查点锚点 `last_max_release_date=2026-11-25` 回退 14 天重叠，算出的增量窗口为 **2026-11-11 ~ 2026-11-29**。本批入库的最大官方发布日 = HyEEG 的 **2026-11-20**，**小于**原锚点 2026-11-25，按「锚点只前进不回退」规则 `last_max_release_date` **保持 2026-11-25 不变**；`last_scan_at` 由 2026-11-28 推进到 **2026-11-29**，覆盖页窗口随之由 2026-11-28 前移到 **2026-11-29**。官方 release 总数 266 → **267**；official evidence edges 5149 → **5191**（+42，全部 verified）；benchmarks 515 → **516**（新建实体 1 个）。
+- **开工前收口（情况 B）**：开工时 `gh pr list --state open` 为空，无待合并的上一批 PR；本地当前分支 `model-release-daily-20261127T010035Z` 的产物（第八十一批）已随 squash 提交 `4351190` 进入 `origin/main` → 判定上一批已收口，本批**未重跑第八十一批、未改动其任何产物**，直接从更新后的 `origin/main`（`f157b3a`）开本轮新分支 `model-release-daily-20261129T010054Z`。
+- **本批最重要的发现（渠道漏检复盘）**：**HyEEG（2026-11-20）此前连续多轮被漏掉**。第八十、八十一批的「腾讯混元」巡检只做了「GitHub `Tencent-Hunyuan` 组织仓按 created/pushed 排序」+「HF `tencent` 组织仓 API」两条，**没有直读 `Tencent-Hunyuan/hyra-results` 仓根 README 的「## News」发布台账**——而该节才是 AI4Science 线（HyPDE / HyCell / HyFF / HyEEG / HyProver 等）的权威发布台账，逐条带日期。`hyra-results` 仓根 README 自 2026-11-11 起连续记录了 `- **2026-11-20**: HyEEG, a three-scale family of EEG foundation models, released with weights and code.`，但因为 `hyra-results` 本身**创建于 2026-11-02 之前**、按组织仓「按建仓时间排序」根本排不进前 30，两条巡检通道同时看不到它。**该教训已回写 `references/discovery-channels.md`**：腾讯 AI4Science 线必须逐轮直读 `hyra-results` 的 News 节，不再依赖组织仓排序。
+- **入口复扫（Step 1）**：对 `data/vendors.json` 的 18 家在册厂商逐通道实取并逐条判读——OpenAI news RSS（1,430 条，`lastBuildDate` = Sun, 29 Nov 2026 00:26:57 GMT，窗口内 51 条逐条判读）、DeepMind RSS（100 条，窗口内 6 条）、Google 根 RSS（20 条）+ AI 栏 RSS（20 条）、Mistral RSS（94 条，最新 2026-11-05）与官方 changelog `.md`（最新分组 2026-10-30）、Anthropic newsroom（最新条目为 11-29 的 IPO 收盘公告，非模型发布）与平台模型总表、腾讯混元官方接口 `publicList`（14 条，最新 Hy4 flash 已建档）+ GitHub `Tencent-Hunyuan` 组织仓 + `hyra-results` 的 News 节 + HF `tencent` 组织、xAI docs 模型总表（旗舰仍为已建档的 Grok 4.7）、Meta `research.meta.ai/blog`（最新 2026-11-09，窗口外）、微软 `new-sitemap.xml`（46 条，最新 2026-11-24）、智谱 `docs.z.ai` release notes（最新 2026-08-26）与 `z.ai/blog`、DeepSeek `/updates`（最新 2026-11-13 的应用 API 套件）、MiniMax 平台 release notes（最新 2026-11-10 的 H3 Image，已建档）与官网新闻、Kimi 博客（最新 2026-10-24）、Qwen 博客与 HF `Qwen` 组织、字节跳动 `sitemap.xml`（35 条）、小米博客（最新 2025-12-16）、StepFun 文档、Particle 文档、Thinking Machines news + sitemap（最新条目 2026-11-24），以及 18 个 Hugging Face 官方组织仓 API 与 7 个 GitHub 官方组织仓的查漏扫描。
+- **窗口结论：1 组未建档的新官方发布**（官方一级来源）：腾讯混元 **HyEEG**（三档 EEG 基础模型 Small / Base / Large，官方模型卡 `hyra-results` 仓 `AI4Science/hyeeg/README.md` + 官方技术报告《HyEEG Technical Report》，发布日 **2026-11-20**）。
+
+### 本批建档情况
+
+| 项目 | 数量 | 说明 |
+|---|---|---|
+| 新建 release 文件 | **1** | `tencent/hyeeg.json`（含 3 个 model 条目：hyeeg-small / hyeeg-base / hyeeg-large） |
+| 新增 evidence 行 | **42** | **42 verified + 0 pending**（3 档模型 × 7 个口径〔六基准 composite + 6 个数据集〕× 2 个指标〔BA / cnBA〕；全部来自官方 Markdown 真表与技术报告文本表，逐格可机读，**无图表位图行**） |
+| 新建归档目录 | **1** | `models/2026-11-20-hyeeg/`（官方模型卡 README 原文 + 官方技术报告 PDF 原件 + `hyra-results` 仓根 README 原文 + 全量转录表 + manifest） |
+| 新建 benchmark 实体 | **1** | `eeg-frozen-linear-probe`（实体数 515 → 516；带 `benchmark-profile/v2` 档案）；`auto-benchmark-ids` 的 id 集合**不变**（384 个，仅 `updated` 日期戳刷新）——因本档建了实体，不再走自动兜底页 |
+| 候选处置 | 1 条 | reconcile 自动合成 `release-hyeeg` 候选并回填 `archive_path`；`need_reverify = 0`；**未决候选 = 0** |
+
+#### 逐条发布与取数口径
+
+- **HyEEG**（发布日证据：官方仓 `Tencent-Hunyuan/hyra-results` 根 README 的「## News」发布台账原文 `- **2026-11-20**: HyEEG, a three-scale family of EEG foundation models, released with weights and code.`；官方技术报告首页署名 **2026-11-17** 互证；GitHub Release `hyeeg-weights` 的 `published_at` = **2026-11-28** 属**权重资产上传时刻**、晚于官方台账 → 按本仓既有先例（HyPDE：台账 2026-11-04 / Release 2026-11-05）取 **2026-11-20**，day）
+  - **三档规格（官方模型卡「Model scales」节 + 技术报告 Table 1）**：HyEEG-Small（3,247,616 参数 / 1 层 / 512 宽 / 0.51 GFLOPs per window / 13.0 MB FP32）、HyEEG-Base（9,527,808 / 3 层 / 1.48 / 38.1 MB）、HyEEG-Large（25,228,288 / 8 层 / 3.91 / 100.9 MB）；三档同宽、同分词、同坐标嵌入器，仅深度不同；预训练语料 64,091 小时、117 个公开来源；MIT 许可、权重随 GitHub Release 分发。
+  - **42 行的取数口径**：官方只报了**冻结编码器线性探针**下的成绩，编码器全程冻结、只训练单层线性分类头，分数对 3 次探针初始化 × 2 个独立预训练种子取平均且不做事后挑选检查点；官方明确这是表征质量的**保守下界**（未做全骨干微调或个体化校准对照）→ 42 行全部按 `comparison_scope: "only_same_protocol"` 记录，**跨协议不可横比**。
+  - **一个 benchmark 行 = 一条 evidence 的具体落地**：本档的评测面板是「六个公开 EEG 基准（LargeMI / EEGMMIDB / SHU-DB / BCIC IV-2a / EEGMAT / DTU；17 个分类任务、79 个主体不相交折、210 名被试）」，故按**基准（数据集）粒度**建行，`benchmark_variant` 写明「数据集 · 指标」；三个 HyEEG 档位用 `model_id` + `model_variant` 区分（与本仓双模型 release 如 `openai/gpt-6-2-astra-and-sol` 的做法一致）。
+  - **竞品列一律进 notes、不另立行**：同表五个公开基线（REVE-B 69.19M / REVE-small 12.67M / LUNA-B 6.57M / LaBraM-B 5.82M / CBraMod 4.88M）在每行的 `notes` 里逐个列出该列读数；官方 Table 3 的 4 位小数与 90% 置信区间、相对 HyEEG-Large 的成对自助重采样差值与 p ≤ 0，也逐行写进 notes（模型卡 README 只印 3 位小数，账本取模型卡值、更高精度留在备注）。
+  - **未建行项**：推理吞吐 / GFLOPs / 参数量（属规格与计算成本，不是基准读数 → 只进 models[] 规格字段与归档转录表）；Table 5 的任务级与折级胜率（属统计对照摘要）；Table 6 的双种子复现数值（其均值即已收录的 composite 值）；Table 7 / Table 8 的 17 任务逐任务读数（官方按任务给出的更细粒度结果，**全部转录在归档 index.md**，账本按基准粒度建行，与 HyPDE 先例一致）。
+  - **协议口径的唯一性提醒**：官方在 §4.3 明确指出 REVE 的预训练清单本身包含 EEGMMIDB / BCIC IV-2a / EEGMAT、LaBraM 包含 EEGMMIDB，而 HyEEG 侧做了波形级与溯源级去污染审计（六个基准均零记录与零被试重叠）——**这层差异不出现在分数上**，已写进 notes 与 benchmark 实体的 `limitations`。
+  - **归档**：`models/2026-11-20-hyeeg/` = `README.md`（官方模型卡原文）+ `HyEEG_Technical_Report.pdf`（13 页官方技术报告原件）+ `hyra-results-README.md`（仓根 README 原文，发布日的日期证据）+ `index.md`（Table 1/2/3/4/5/6/7/8 全量转录）+ `manifest.json`（含逐文件 sha256，已并入 `tests/model-selection.test.mjs` 的归档哈希校验清单）。PDF 正文用阅读工具逐页取文本（其内容流为子集字体字形 ID，无法直接抽字），故未把 Figure 1/2/3 单独转录为图片文件，图表信息以正文与 Table 4 的数值形式保留。
+
+### 跳过清单
+
+- **腾讯混元 · HyProver**（官方 News 台账 **2026-11-26**）：官方原文定义它是「an agent workflow for pure mathematics」——**研究智能体工作流与 CLI 工具**，不含模型权重发布，`AI4Science/hyprover/README.md` 只有安装与文档导航、无任何基准读数表 → 按「非独立模型发布」排除（与本批同仓的 `hyqec`、`EmoReward`、`ORAV-Bench`、`AppCIF-Bench`、`MovieRoll`、`FlashTopK` 同类）。
+- **腾讯混元 · HY-WorldPlay / HunyuanWorld-Voyager / HunyuanWorld-Mirror**：仓库 `pushed_at` 为 11-25 属**近期更新**，但 HY-World 1.5 的官方 News 条目日期是 **2025-12-17**、HY-World 2.0 是 **2026-04-16**，均在本增量窗口之外 → 属存量模型，不在本批建档（WorldMirror 为 ICML 2026 论文仓，创建于 2025-10-16）。
+- **腾讯混元 · MovieRoll**（代码与权重 2026-11-16 发布）：官方仓 README 只有 Model Zoo 与下载表，**无任何基准评测表**，官方自述为「A Systematic Framework for Rolling Out Long-Form Videos」的研究框架 → 无可机读评测数值，不建档（第七十九批已归为研究仓）。
+- **字节跳动 · SeedRealtime 音视频全双工**：官方 `sitemap.xml` 的 `lastmod=2026-11-26` 是**改版戳**，实取页面后确认正文印刷日为 **2026-08-05**、且已有独立档案 `doubao/seedrealtime.json` 与归档 `models/2026-08-05-seedrealtime/` → **不是新发布**（与第八十一批结论一致，本批复核实取页面确认）。
+- **Qwen · FlashQLA / Qwen-Live-\***：官方 GitHub 仓的 `pushed` 落在窗口内，但为工具与内核库（`qwen-code` 插件、推理内核），非模型发布 → 跳过。
+- **OpenAI**：窗口内 RSS 51 条逐条判读，**无一为未建档的模型发布**——11-24「GPT-6 models demonstrate intrinsic protein-design capabilities」已建档为 `openai/gpt-6-protein-design.json`，11-23「OpenAI and Cisco introduce Shirudo」是开源 Linux 运行时（已归档登记为范围外），其余为研究 / 安全 / 合作 / 客户案例 / 产品条目；RSS `lastBuildDate` = 2026-11-29 00:26 GMT（抓取时刻前数分钟刚更新），窗口内无遗漏。
+- **Anthropic**：newsroom 最新条目为 11-29 的 IPO 收盘公告（非模型发布），11-27/11-28 无新条目；最新模型发布仍是 11-09 的 Fable 5.2 / Mythos 5.2（已建档）；平台模型总表中的 Opus 5.5 / Sonnet 5.5 / Haiku 5.5 均已建档。
+- **Google / DeepMind**：RSS 最新条目仍是 2026-11-24 的 Mass Spec Skills（第八十批已建档），窗口内无新的模型发布；11-23「Finding faster quantum algorithms…」与 11-18「Genie 4 is now available」分别为研究文章与已建档模型的可用性公告。
+- **Microsoft**：`new-sitemap.xml` 最新 11-24 的两条分别为权重授权说明与 RL 基础设施文章，非模型发布；`microsoft-ignite-2026` 汇总页点名的七款模型全部已有独立档案。
+- **其余厂商**（Mistral / DeepSeek / MiniMax / Kimi / Qwen / StepFun / 小米 / Particle / Meta / xAI）：官方渠道与 Hugging Face / GitHub 组织 API 巡检后**窗口内无未建档的新模型发布**（Mistral RSS 最新 2026-11-05、MiniMax 平台日志最新 2026-11-10 的 H3 Image 已建档、Meta research blog 最新 2026-11-09 在窗口外、xAI docs 旗舰仍为已建档的 Grok 4.7）。
+
+### 待人工核验
+
+**无**。本批 42 行全部来自官方 Markdown 真表（模型卡「Benchmark summary」）与技术报告文本表（Table 3 / Table 4），逐格可机读，**不含任何图表位图行**，因此没有「人工读图后才能翻 verified」的待办项。唯一待人工确认的是**非数值缺口**：官方未公布上下文长度与 API 定价（权重以 MIT 许可随 GitHub Release 分发、无托管推理服务），故 `context_window` 与 `pricing` 均为 null。
+
+### 门禁结果
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；候选 762 → **763**（+1 reconcile 合成候选 `release-hyeeg`）；`need_reverify = 0`；**未决候选 = 0** |
+| `node --test tests/*.test.mjs` | ✓ **188 项全通过**（含本批新增归档 `models/2026-11-20-hyeeg/` 的 manifest 哈希校验） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 281（official 267）** / **evidence edges 5191**；模板档案 515 个通过校验，待升级存量 1 个（backlog 只减不增） |
+| `npm run build` | ✓ EPUB（32 章）+ 全站构建 + `validate-site` 全部通过：链接检查 1,261 个 HTML / 51,143 个内部引用；时序单调性 331 个时间轴 / 2,637 张事件卡片；统一档案模板渲染 515 个评测页；实体页 516 张 + 自动兜底页 384 张 |
+| `npm run sync:skills:check` | ✓ 零漂移（本批改动了 `.claude/skills/` 的渠道地图，已执行 `npm run sync:skills` 单向同步） |
+
+### 汇总
+
+- **新增 release**：**1** 个 = 腾讯混元 1（`hyeeg`，三档模型）
+- **新增 evidence**：**42** 条 = **42 verified + 0 pending**
+- **新增 benchmark id**：**1** 个（`eeg-frozen-linear-probe`，**同步建实体** + `benchmark-profile/v2` 档案）
+- **新增 benchmark 实体**：**1** 个（实体数 515 → **516**）；`auto-benchmark-ids` 的 id 集合不变（384 个）
+- **新增归档目录**：**1** 个（`models/2026-11-20-hyeeg/`）
+- **新增厂商**：无（仍为 18 家）
+- **候选数**：762 → **763**；`need_reverify = 0`；未决候选 **0**
+- **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-20 小于原锚点，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-29**
