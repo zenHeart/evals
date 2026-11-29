@@ -5494,17 +5494,22 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 18 家）
 - **候选数**：762 → **763**；`need_reverify = 0`；未决候选 **0**
 - **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-20 小于原锚点，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-29**
-## 第八十二批（2026-11-29 CST / 2026-11-28 UTC 增量窗口 2026-11-11 ~ 2026-11-28：新增 1 个腾讯官方开源发布 MovieRoll（85 条 evidence = 84 verified + 1 pending）；窗口内其余渠道确无新的未建档模型发布）
+## 第八十三批（2026-11-29 CST / 2026-11-28 UTC 增量窗口 2026-11-11 ~ 2026-11-28：新增 1 个腾讯官方开源发布 MovieRoll（85 条 evidence = 84 verified + 1 pending）；本轮**可达**渠道内确无其他新的未建档模型发布——发现覆盖为**部分**，见「通道事实」）
+
+> **批次编号说明（并发批次撞号 · rule D）**：另一实例的并发批次分支 `model-release-daily-20261129T010054Z`（squash 合入 main 为 `085634a`，另有一条勘误提交 `12d285c`）在本轮开工**之后**开工并先合入 main，其批次编号为「**第八十二批**」，归档的是**腾讯混元 HyEEG**（42 条 evidence，全部 verified + 新建「EEG 冻结线性探针评测面板」实体）。本轮与它撞号，按「两批编号撞车时本轮编号顺延」的规则，本批顺延为「**第八十三批**」。
+>
+> **两批为何不矛盾**：① 两批归档的是**不同的 release**（并发批 = `tencent/hyeeg`，本批 = `tencent/movieroll`），官方来源、归档目录与证据条目互不重叠；② 并发批先合入 main 属 rule D 场景，本批**未重跑、未覆盖**它的任何产物，只把它的提交并进来后重跑全部门禁，沿用同一分支与同一个 PR；③ 本批**未发现** HyEEG——它所在的官方通道（腾讯混元 `hyra-results` README，host 为 `raw.githubusercontent.com`）**在本机网络不可达**（见下「通道事实」），即本轮发现覆盖是**部分**而非穷尽，本批如实报告该限制、**不声称穷尽窗口**。
 
 ### 本批结论
 
 - **新增 release**：**1** 个 = 腾讯混元 1（`movieroll`，MovieRoll-Base / MovieRoll-Distilled 两档）
 - **新增 evidence**：**85** 条 = **84 verified + 1 pending**
 - **新增 benchmark id**：**3** 个（`heliosbench` / `heliosbench-naturalness-evaluator` / `heliosbench-user-study`，均为 new-benchmark，**不建实体**、由兜底页承载，并已在 `data/compare-rules.json` 的 `unmapped_ids` 登记不进对照的理由）
-- **新增 benchmark 实体**：**0** 个（实体数 515 不变）
+- **新增 benchmark 实体**：**0** 个（实体数 516 不变；并发批次新建的「EEG 冻结线性探针评测面板」实体已随合并进来）
 - **新增归档目录**：**1** 个（`models/2026-11-16-movieroll/`：官方 GitHub README 原样存档 + 官方 arXiv LaTeXML HTML 原样存档 + 转录表 `index.md` + `manifest.json`）
 - **新增厂商**：无（仍为 18 家）
-- **候选数**：762 → **763**（+1 reconcile 合成的 `release-movieroll` 候选）；`need_reverify = 0`；未决候选 **0**
+- **候选数**：763 → **764**（+1 reconcile 合成的 `release-movieroll` 候选；基线为并发批次合入后的 main @ `12d285c`）；`need_reverify = 0`；未决候选 **0**
+- **发现覆盖**：**部分**——本轮 `raw.githubusercontent.com` / `huggingface.co` / `mistral.ai` / `docs.x.ai` / `research.meta.ai` / `z.ai` 六个 host 在本机网络不可达（见「通道事实」）；窗口内的**腾讯混元 HyEEG（2026-11-20）由并发批次经可达通道建档，本批未发现**，不重复建档
 - **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-16 小于原锚点，锚点只前进不回退）；覆盖页窗口 `window_since=2026-11-11` → `window_until=2026-11-29`
 
 ### 为什么本批把 MovieRoll 建档（前两批「研究仓」的判定被本批拿到的官方证据推翻）
@@ -5564,6 +5569,7 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 
 | 候选 | 判定 |
 |---|---|
+| 腾讯混元 HyEEG（2026-11-20） | **并发批次已建档**（`tencent/hyeeg`，42 条 evidence + 新建「EEG 冻结线性探针评测面板」实体，合入 main 的 `085634a`）；本批**未发现**该发布——其官方来源 `raw.githubusercontent.com`（混元 `hyra-results` README）在本机网络不可达，本轮未取回，故不重复建档 |
 | Google「Humanity's First Exam」（2026-11-24） | **已在第七十七批建档**：benchmark 实体 `humanitys-first-exam` + 25 个 release 上的 29 条 evidence 回填；本批只做查重，不重复建档、不重复写数 |
 | Google「Finding faster quantum algorithms with agents and formal verification」（2026-11-23） | 研究文章，无模型发布与模型评测数据；第七十六批已归为非独立模型发布 |
 | Google「Introducing Tool Retrieval in the Gemini API」/「Introducing file slicing controls in the Gemini API」 | 产品功能更新（product），非模型发布 |
@@ -5596,6 +5602,7 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 ### 开工前收口与互斥证据
 
 - **情况 B（上一批已收口）**：开工时 `gh pr list --state open` 为空（无待合并的上一批 PR），`origin/main` 头为 `f157b3a`（第八十一批之后的 handoff 提交），判定上一批已收口 → 本批**未重跑第八十一批、未改动其任何产物**。
+- **并发批次（rule D）**：本轮开工后，另一实例的 `model-release-daily-20261129T010054Z` 已先合入 main（`085634a` + 勘误 `12d285c`）→ 按规则**不重跑、不重开分支**：把 `origin/main` 并入本轮分支（merge 提交 `a7cf980`），README 批次节按「先旧后新」拼接、`model-coverage.json` / `ingest-checkpoint.json` 取较新一侧再跑 `reconcile-coverage.mjs` 重建、`evals.epub` 与 `auto-benchmark-ids.json` 用构建重建，然后重跑全部门禁，沿用同一分支与同一个 PR。
 - **隔离工作树**：本轮全部改动落在独立 worktree `C:/Users/cheng/code/github/.worktrees/evals/model-release-daily-20261128T233120Z`（分支 `model-release-daily-20261128T233120Z`，基于 `origin/main` @ `f157b3a`），主检出 `C:/Users/cheng/code/github/evals` 未被改动。
 - **legacy OpenClaw 声明**：`workflow:daily-model-releases-and-provider-refresh`（job_id `db2e30ef-541a-49e2-af4a-bcdff12831e9`）在本轮开工前**已是禁用状态**（OpenClaw 状态库 `cron_jobs.enabled = 0`，且 job JSON 的 `enabled = false`），与本仓 `task-routing.yaml` 的 `schedule_legacy_exclusive` 声明一致 → **两个执行器不会跑同一个 cycle**。本轮未启用任何新的定时执行器。
 - **本地门禁互斥**：调度器的 `evals-model-release-cwr.lock` 与 `project-evals.lease` 两个锁在本轮执行期间由调度器持有。
@@ -5606,7 +5613,7 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 |---|---|
 | `node scripts/reconcile-coverage.mjs` | ✓ exit 0；候选 763、`need_reverify = 0`、未决候选 0 |
 | `node scripts/validate-model-coverage.mjs` | ✓ exit 0 |
-| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 515** / **releases 281（official 267）** / **evidence edges 5234**；模板档案 514 个通过校验，待升级存量 1 个（backlog 只减不增） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 282（official 268）** / **evidence edges 5276**；模板档案 514 个通过校验，待升级存量 1 个（backlog 只减不增） |
 | `node --test tests/*.test.mjs` | ⚠️ **188 项中 187 项通过**；唯一失败项是 `tests/learning-agent-run-eval.test.mjs` 的「importing the evaluator produces no CLI output or process exit」——该用例把 Windows 盘符路径 `C:\...` 直接喂给 `await import()`，Node 抛 `ERR_UNSUPPORTED_ESM_URL_SCHEME`（POSIX 路径无盘符，故 Linux CI 不受影响）。已在**未含本批任何改动的 pristine `origin/main`（f157b3a）独立 worktree** 上复现同一失败 → **属存量环境问题，与本批改动无关**；本批不改动测试代码、不做掩盖。 |
 | `npm run build` | ⚠️ 在本 Windows 主机上**止步于第一步 `npm run test`**（同上存量失败）；其余各步单独执行全绿：`npm run sync:skills:check` ✓ / `npm run validate:data` ✓ / `npm run validate` ✓ / `npm run build:epub:official` ✓ / `npm run build:web` ✓ / `npm run validate:site` ✓。CI（Linux）不受影响。 |
 | `npm run sync:skills:check` | ✓ 零漂移（本批未改 `.claude/skills/`） |
@@ -5618,10 +5625,10 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增 release**：**1** 个 = 腾讯混元 1（`movieroll`，Base / Distilled 两档）
 - **新增 evidence**：**85** 条 = **84 verified + 1 pending**（pending 的 1 条是 5.4 节用户研究，胜率只在位图中，未做视觉转写）
 - **新增 benchmark id**：**3** 个（`heliosbench`、`heliosbench-naturalness-evaluator`、`heliosbench-user-study`；new-benchmark，兜底页已生成，不建实体）
-- **新增 benchmark 实体**：**0** 个（实体数 515 不变）
+- **新增 benchmark 实体**：**0** 个（实体数 516 不变）
 - **新增归档目录**：**1** 个（`models/2026-11-16-movieroll/`）
 - **新增厂商**：无（仍为 18 家）
-- **候选数**：762 → **763**；`need_reverify = 0`；未决候选 **0**
-- **official release 数**：266 → **267**；official evidence edges 5149 → **5234**（+85）
+- **候选数**：763 → **764**；`need_reverify = 0`；未决候选 **0**
+- **official release 数**：267 → **268**；official evidence edges 5125 → **5210**（+85；validate-data 口径 5191 → **5276**）
 - **自动基准 id 索引**：`data/generated/auto-benchmark-ids.json` 384 → **387**（+3 个 helios 兜底页 id）
 - **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-16 小于原锚点，锚点只前进不回退）
