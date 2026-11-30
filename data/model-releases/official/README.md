@@ -5494,3 +5494,97 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 18 家）
 - **候选数**：762 → **763**；`need_reverify = 0`；未决候选 **0**
 - **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-20 小于原锚点，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-29**
+
+## 第八十四批（2026-11-30 CST / 2026-11-30 UTC 增量窗口 2026-11-11 ~ 2026-11-30：可实取通道内无新增未建档的官方模型发布；复核并发批次 PR #109 的 MovieRoll 官方证据链 + 记录本轮渠道可达性回退）
+
+### 批次编号说明（与并发批次的关系）
+
+- 本批编号为 **第八十四批**。编号 **第八十三批** 由同日并发的另一轮占用，对应 PR **#109**（分支 `model-release-daily-20261128T233120Z`，标题「feat(releases): 增量入库第八十三批（腾讯混元 MovieRoll 建档 85 条 evidence）」），该 PR 截至本批开工时仍为 **OPEN / MERGEABLE / 未合并**。
+- 按契约「不重跑、不重开分支、不改动他人批次产物」：本批**未重跑第八十三批、未建档 MovieRoll、未改动 PR #109 的任何文件**，只从更新后的 `origin/main`（`12d285c`）开新分支 `model-release-daily-20261129T232419Z`。
+- **两批结论的分歧与本批复核结论见「并发批次的官方证据复核」一节**：第八十二批把 MovieRoll 记为跳过，第八十三批把 MovieRoll 建档，两者依据不同的一级来源。本批不裁决、不合并，把两条证据链都写清，**交人审裁决**。
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-11-30 07:15 CST（= 2026-11-29 23:15 UTC），按检查点锚点 `last_max_release_date=2026-11-25` 回退 14 天重叠，开工时 `checkpoint.mjs status` 实读窗口为 **2026-11-11 ~ 2026-11-29**（`today=2026-11-29`、`ledger_max_release_date=2026-11-25`、`official_release_count=267`、`window_since=2026-11-11`）。本轮扫描**横跨 UTC 日界**（入口扫描实取于 2026-11-29T23:26Z、收口落账于 2026-11-30T00:2xZ），`checkpoint.mjs` 的 `today()` 用 UTC 口径，故落账窗口记为 **2026-11-11 ~ 2026-11-30**（`last_scan_at=2026-11-30`、`window_until=2026-11-30`）——两者口径一致，差别只在收账时刻落在下一 UTC 日。
+- 本批**没有新的官方发布入库**，故入库最大发布日仍取原锚点 **2026-11-25**（锚点只前进不回退；`checkpoint.mjs commit --max-release-date 2026-11-25` 落账后锚点不变）；`last_scan_at` 由 **2026-11-29** 推进到 **2026-11-30**；覆盖页展示窗口随之更新为 **2026-11-11 ~ 2026-11-30**。
+- **执行器互斥（本轮开工前已确认）**：OpenClaw 声明 `workflow:daily-model-releases-and-provider-refresh`（cron id `db2e30ef-541a-49e2-af4a-bcdff12831e9`，cron `15 7 * * *` Asia/Shanghai，agent `walle`）本轮再次显式 `disable` 并**回读确认 `enabled=false`**；原生 Windows 计划任务 `Workflow.Schedule.evals-model-release-cwr` 本轮 `LastRun 2026-11-30 07:15:01`、`NextRun 2026-12-01 07:15:00`，且 `Get-ScheduledTask 'Workflow.Schedule.*'` 下**没有第二个指向同一轮的执行器** → 两个执行器不会跑同一轮。
+
+### 入口复扫（Step 1）
+
+- **逐通道实取到的官方入口**：OpenAI news RSS（**1,430 条**，`lastBuildDate` = **Sun, 29 Nov 2026 23:01:37 GMT**，抓取时刚刷新；窗口内 **51 条**逐条判读，最新条目日期 **2026-11-24**）、OpenAI `sitemap.xml/release/`（本轮实取 **HTTP 200 / 533,700 字节**）、Anthropic newsroom 与 `docs.anthropic.com` 模型总表（**HTTP 200 / 311,031 字节**）、Google `blog.google/rss/`、腾讯混元 `Tencent-Hunyuan/hyra-results` 根 README 的「## News」发布台账、腾讯混元 GitHub 官方组织仓 API（60 仓）、字节跳动 `seed.bytedance.com/sitemap.xml` 与 `seedrealtime` 产品页、微软 `microsoft.ai/blog/` 与 `new-sitemap.xml`、MiniMax 平台 release notes、DeepSeek `api-docs.deepseek.com/updates`、小米 `mimo.xiaomi.com/blog`、Kimi 博客、StepFun 文档、Particle 文档、Thinking Machines news，以及 **16 个厂商的 GitHub 官方组织仓**（`api.github.com` 逐组织仓的建仓/推送与 Releases 巡检）作为开源权重线的替代查漏通道。
+- **本轮不可达通道（诚实落账，不作「无遗漏」声称）**：
+  - **`huggingface.co` 全部官方组织仓 API**：本机 DNS 将 `huggingface.co` 解析到 **31.13.76.99**（Meta 网段，非 Hugging Face 真实地址），连接全部超时 → `tencent` / `Qwen` / `zai-org` / `moonshotai` / `stepfun-ai` / `mistralai` / `thinkingmachines` 七个官方组织仓的模型列表**本轮取不到**（开源权重线的主通道失效，已用官方 GitHub 组织仓 API 顶替查漏，但**不能等同穷尽**）。
+  - **Anthropic 平台模型总表**：`platform.claude.com/docs/en/models/overview` 从本机出口被重定向到白名单外主机 `claude.com/app-unavailable-in-region`（区域限制）→ 该条记 `inaccessible`，改用官方 `docs.anthropic.com` 同源页面实取（字节数与平台域返回一致）。
+  - **xAI**（`x.ai/news`、`docs.x.ai`）、**Meta**（`ai.meta.com/blog`、`research.meta.ai`）、**Mistral**（`mistral.ai/news`）：连接超时 → `inaccessible`。
+  - **DeepMind 官方博客 RSS**（`deepmind.google/blog/rss.xml`）、**Mistral RSS**：fetch 失败 → `inaccessible`。
+  - **智谱**（`z.ai/blog`）→ HTTP 404；**StepFun**（`stepfun.ai/research/`）→ 重定向到白名单外主机。
+  - 上述状态已由 `scan.mjs --write` 逐条落进 `data/model-coverage.json`（本轮统计：**partial 25 / inaccessible 13 / needs_render 8**，共 46 条入口），覆盖页对不可达通道只标状态与失败原因，**不写「已穷尽」**。
+
+### 窗口结论
+
+- **在可实取的官方通道上，增量窗口 2026-11-11 ~ 2026-11-29 内无新增未建档的官方模型发布**：本批 **新增 release 0 个、新增 evidence 0 条、新增 benchmark 0 个、新增归档目录 0 个**。
+- 逐条判读要点：**OpenAI** 窗口内 RSS 51 条，最新 2026-11-24 的「GPT-6 models demonstrate intrinsic protein-design capabilities」已建档为 `openai/gpt-6-protein-design.json`，其余为研究 / 合作 / 客户案例 / 产品条目；**Anthropic** 模型总表内 11 月唯一日期串为「November 20, 2026」，窗口内无新模型发布（旗舰 Opus 5.5 / Sonnet 5.5 / Haiku 5.5、Fable 5.2 / Mythos 5.2 均已建档）；**Google** 窗口内条目为 11-23 / 11-24 / 11-26，11-24 的「Humanity's First Exam + Kaggle hackathon」对应的基准实体 `benchmarks/humanitys-first-exam.json` 已在库，11-26 为公司新闻；**腾讯混元** `hyra-results` 的 News 台账最新条目是 **2026-11-26 的 HyProver**（研究智能体工作流，无权重、无基准表 → 非模型发布），上一条 11-20 的 HyEEG 已建档；**字节跳动** `sitemap.xml` 上 11-26 的 `lastmod` 经实取页面确认是**改版戳**，页面正文印刷日为 **2026-08-05** 且已有独立档案 `doubao/seedrealtime.json` → 不是新发布。
+
+### 并发批次的官方证据复核（本批唯一实质产出）
+
+- **复核对象**：PR #109（第八十三批）的 `data/model-releases/official/tencent/movieroll.json`（发布日 2026-11-16，85 条 evidence，`status: verified`）。
+- **与第八十二批的分歧**：第八十二批（已合入 `main`）在跳过清单里写「腾讯混元 · MovieRoll（代码与权重 2026-11-16 发布）：官方仓 README 只有 Model Zoo 与下载表，**无任何基准评测表** → 无可机读评测数值，不建档」；第八十三批改以**官方技术报告**为取数来源建档 85 条。两者看的是**同一模型的不同官方材料**，不是互相矛盾的事实断言。
+- **本批复核结论（逐条实取官方一级来源）**：
+  - **官方代码仓**：`Tencent-Hunyuan/MovieRoll` 确实存在（建仓 **2026-11-11**，最近推送 **2026-11-17**），仓根 README 的「News」节逐字印有 `- **[2026.11.16]** 🎉 We release the MovieRoll code!` 与 `- **[2026.11.16]** 🚀 Day-0 support for SGLang Diffusion and vLLM-Omni` → **发布日 2026-11-16 成立**，与第八十三批账本 `release_date` 一致。
+  - **官方技术报告**：arXiv API 查询 `2611.21339` 返回标题《MovieRoll: A Systematic Framework for Rolling Out Long-Form Videos》，`published` = **2026-11-16T16:21:07Z** → 与仓内印刷日互相印证，**发布日期证据链闭合**。
+  - **模型描述吻合度**：官方 README「Overview」节的 Base→Distilled 训练路线（窗口式教师强制 → ODE 初始化 + CuLT-DMD 蒸馏）、长程滚动生成（joint window denoising + hierarchical KV caching + cache recomputation）、AnnealCFG、单事件与多事件控制、T2V 与 I2V 双权重，与第八十三批账本 `models[]` 的两档描述与 `key_traits` **逐项对应**。
+  - **口径合规性**：证据行带 `locator`（Table 3 / Table 4 级定位）、竞品分数只进 `notes` 不单列行、`heliosbench` 标 `new-benchmark` 不自建实体、`comparison_scope: "only_same_protocol"` → 符合本仓既有口径。
+  - **第八十二批的判断也成立**：仓根 README 确实只有 Model Zoo 与下载表、无评测表 → 只看仓 README 得出「无可机读评测数值」并没错；**差别在于第八十三批多取了一层官方材料（arXiv 技术报告的表）**。按「官方一级来源」口径，**第八十三批的建档成立**；第八十二批的跳过理由与它不冲突（仅材料范围不同）。
+- **本批处置**：**不重复建档、不改动 PR #109 任何产物**；本节把两条证据链与分歧点写清，作为**人审裁决项**移交。
+
+### 跳过清单（本批逐条判读后不入账）
+
+| 厂商 | 条目 | 官方日期 / 依据 | 跳过原因 |
+|---|---|---|---|
+| 腾讯混元 | HyProver | `hyra-results` News 台账 **2026-11-26** | 研究智能体工作流与 CLI，**无模型权重、无基准读数表** → 非独立模型发布 |
+| 腾讯混元 | UniRL | 官方仓推送 2026-11-27（建仓 2026-06-08） | 多模态强化学习**训练框架**，非模型发布 |
+| 腾讯混元 | ORAV-Bench | 官方仓推送 2026-11-26（建仓 2026-11-05） | 基准仓，非模型发布 |
+| 腾讯混元 | HunyuanWorld-Mirror / HunyuanWorld-Voyager / HY-WorldPlay | 官方仓推送 2026-11-25 | 存量模型（官方发布日 2025-12-17 / 2026-04-16），**窗口外**，不越窗建档 |
+| MoonshotAI | KHA | 建仓 2026-11-09 / 推送 2026-11-23 | Kimi Hosted Agents 的 **Go SDK 与 CLI**，工具非模型 |
+| google-deepmind | DISCO | 建仓 2026-11-16 | 论文《Reliable Behavior Discovery via False Discovery Rate Control》的**算法代码实现**，非模型发布 |
+| google-deepmind | gemma | 最近推送 2026-11-25 | 最新 tag 仍为 `v4.0.1`；11-23 / 11-25 的提交信息均为「Internal」，无新模型发布 |
+| QwenLM | FlashQLA / Qwen-Live-Harness / Qwen-Live-Delivery-Plugin / qwen-code 系列 | 推送落在窗口内 | 推理内核、agent harness、插件与 CLI，**非模型发布** |
+| 智谱 zai-org | ZCode / zcode-plugins | 推送 2026-11-23 / 11-24 | 编码 agent 工具链，非模型发布 |
+| mistralai | client-python / client-ts / cookbook / mistral-common / mistral-vibe | 推送落在窗口内 | 客户端与工具库；`timestral` 早已建档 |
+| deepseek-ai | FlashMLA / DeepEP / DeepGEMM / 3FS 等 | 推送落在窗口内 | 内核与基础设施仓，非模型发布 |
+| 字节跳动 | SeedRealtime 音视频全双工 | `sitemap.xml` `lastmod=2026-11-26` | **改版戳**：实取页面正文印刷日 **2026-08-05**，且已有 `doubao/seedrealtime.json` → 非新发布（与第八十二批结论一致） |
+| OpenAI | Aardvark | 官方日期 **2025-10-30** | 存量回填缺口（agentic security researcher 产品），**窗口外**，本轮不越窗建档 |
+| OpenAI | IndQA | 官方日期 **2025-11-03** | 发布的是**基准**而非独立模型，**窗口外** |
+| Google | 「15 years of investing in Colombia's talent and future」 | 官方日期 **2026-11-26** | 公司新闻，非模型发布 |
+
+### 待人工核验
+
+- **数值层面无待办**：本批新增 evidence 0 行，不存在「图表位图行待人工读图」的情况。
+- **人审裁决项 1 项**：PR #109（第八十三批）的 MovieRoll 建档是否按「官方技术报告（arXiv 2611.21339）口径」接受——本批已把仓库印刷日与技术报告日期的双向印证写在「并发批次的官方证据复核」一节，请审阅者据此裁决，并决定第八十二批跳过清单是否需要同步补记说明（属既有批次内容，本轮**只追加不改**）。
+- **人审裁决项 1 项（渠道可达性）**：本轮 `huggingface.co` 在本机被 DNS 污染到 31.13.76.99、Anthropic 平台域被区域限制重定向、xAI / Meta / Mistral 连接超时 → 开源权重线与三家的官方入口本轮**未被实取**。是否需要在 cwr 侧补一条出网代理或换用可达出口，属于 Workflow 侧配置，本轮**未改动任何 Workflow 配置**（非目标），仅在覆盖页与本节如实落账。
+
+### 门禁结果
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；候选数 **763** 不变（未新增 / 未删除候选）；重复执行无 diff（幂等）；`need_reverify = 0`、未决候选 = 0 |
+| `node --test tests/*.test.mjs` | ⚠ **报出唯一一处失败**：`tests/learning-agent-run-eval.test.mjs:127`「importing the evaluator produces no CLI output or process exit」——**Windows 主机专属的存量兼容性问题**（Node 24 在 Windows 上不能 `import()` 绝对路径 `C:\...`，须用 `file://` URL，报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`）。本批已在 **pristine `origin/main`（`12d285c`，零改动）基线 worktree 上复现同一失败**，证明与本批改动无关；Linux CI 全绿（PR #109 的「Build EPUB & Web」pass） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 281（official 267）** / **evidence edges 5191**（与第八十二批完全一致，本批未动数据层）；模板档案 515 个通过校验，待升级存量 1 个（backlog 只减不增） |
+| `npm run sync:skills:check` | ✓ 零漂移（`.claude/skills/` 与 `.agent/skills/` 严格一致） |
+| `npm run validate`（书稿 32 章） | ✓ 退出码 0（warning 级提示为存量） |
+| `npm run build:epub:official` | ✓ EPUB 486 KB / 32 章 |
+| `npm run build:web` | ✓ 32 章页面 + **516** 实体页 + **384** 自动兜底页 + sitemap 836 URL |
+| `npm run validate:site` | ✓ 全部通过：链接检查 **1,260** 个 HTML / **51,121** 个内部引用；时序单调性 **331** 个时间轴 / **2,637** 张事件卡片；统一档案模板渲染 **515** 个评测页 |
+| `npm run build`（整链） | ⚠ 退出码 1 —— 其第一步 `npm run test` 撞上上述 Windows 存量失败而中断；**其余步骤已逐项单独跑通**（见上表），Linux CI 走同一条链且全绿 |
+
+### 汇总
+
+- **新增 release**：**0** 个（本批为「窗口内无新增未建档发布」的复核批）
+- **新增 evidence**：**0** 条 = 0 verified + 0 pending
+- **新增 benchmark id**：无；**新增 benchmark 实体**：无（仍为 **516**）
+- **新增归档目录**：无
+- **新增厂商**：无（仍为 **18** 家）
+- **候选数**：**763**（与第八十二批持平）；`need_reverify = 0`；未决候选 **0**
+- **入口状态统计**：18 家厂商共 **46** 条官方入口 → **partial 25 / inaccessible 13 / needs_render 8**（不可达原因逐条落进 `data/model-coverage.json`，覆盖页只标状态与失败原因，**不写「已穷尽」**）
+- **检查点**：`last_scan_at` 2026-11-29 → **2026-11-30**；`last_max_release_date` **保持 2026-11-25**（本批无新发布入库，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-30**
+- **交付形态**：分支 `model-release-daily-20261129T232419Z`（自 `origin/main` = `12d285c` 开出，隔离 worktree）→ PR **未合并**（按 owning Issue 的「人工 review 后再接受 / 发布，不自动合并」契约）
