@@ -21,7 +21,7 @@
 |---|---|---|
 | kimi | www.kimi.com/en/blog/ + www.kimi.com/code/docs/en/kimi-code/whats-new.html（预览版也在此发布）；历史发布走 HF model card（moonshotai org，A 级）；旧域 kimi.ai/blog/ | 索引只挂最近 ~9 篇链接；国内/海外域名存在别名对账；表格有时非 DOM 组件（正文有 Evaluations 却无分数 → 先怀疑渲染遗漏，Playwright DOM 扫描 `table` 与 `img`） |
 | deepseek | api-docs.deepseek.com/zh-cn/news/（slug 含日期如 `news250821`）；**公告通道用 `api-docs.deepseek.com/updates`** | 分数常在 webp 图：图行 pending + 视觉转写进 notes；slug 裸格式会重定向到文档首页。**2026-10-25 实测：`/zh-cn/news/` 与 `/news/rss.xml` 静态 GET 都会落到文档首页（"Your First API Call"），只在侧栏留一条 news slug；真正的公告流在 `/updates`**（静态可取，日期串 2026-10-17 / 09-10 / 08-21 / 08-13 / 07-31 / 07-24 / 04-24），判新发布看它，不要只盯 `/news/` |
-| glm | z.ai/blog/ | 完整 DOM 表 + 每表独立协议脚注是常见形态（verified 密度最高的来源）；无头浏览器兜底 |
+| glm | **z.ai/blog/（2026-11-30 实测已下线，nginx 404）→ 改走 `docs.z.ai/llms.txt` + `docs.z.ai/guides/llm/glm-5`** | 完整 DOM 表 + 每表独立协议脚注是常见形态（verified 密度最高的来源）；无头浏览器兜底。**2026-11-30 实测：`z.ai/blog`、`/blog/feed`、`/rss.xml` 全部 404（站点改版后博客路径下线），但 `docs.z.ai/llms.txt`（9 KB 模型清单）与 `docs.z.ai/guides/llm/glm-5`（377 KB）均可直取且列出在售型号（本轮为 GLM-5.4 / 5.3 / 5.3-Flash / 5.3-FlashX / 5.3-FlashX-Legal / 5.2 / 5-Turbo）→ 型号有无新发布改用这两个文档页判断，别再把 z.ai/blog 记成唯一通道** |
 | minimax | minimax.io/news/（新版）；agent.minimax.cn/tools/* 与 agent.minimax.io/tools/*（Agent/IDE 工具落地页）；platform.minimax.io/docs/release-notes/models（开发者平台模型日志）；旧 /blog/ slug 带时间戳后缀（后缀≠发布时间戳） | **防遗漏要点**：MiniMax 具备多子域矩阵（官网、开发者文档、Agent 工具平台），模型发布形态不仅限于博客长文，亦会作为 Agent 落地页（如 `/tools/m3-1-flash-preview`）或文档日志直接上线；扫描白名单需囊括 `agent.minimax.*` 与 `platform.minimax.io`；JS 渲染站：大结果表多为整图或产品实战案例，无离散基准打分表时行记 pending。**2026-10-24 实测：`platform.minimax.io/docs/release-notes/models` 是唯一带日期的官方模型日志**（`Oct. 19, 2026 / MiniMax M3.1 Flash` 这种「月份. 日, 年 + 模型名 + 一句话」结构，倒序排列，静态 GET 即可取全部条目）——比 `minimax.io/news` 的卡片墙更好取证 |
 | qwen | qwen.ai/blog?id=<model>（research 索引分页找 id，勿猜）；旧域 qwenlm.github.io 部分存活 | id 体系不规律（qwen3.8 / qwen3-max 并存，qwen3.7-max 空壳）；多模态有独立 Qwen-Image / Qwen-Omni 线；DOM 表多且机读，必须逐张转录 |
 | doubao | seed.bytedance.com/en/blog/ + **seed.bytedance.com/sitemap.xml**（全量博客 URL + lastmod）+ 各专项 Landing Pages（seedream / seedance / seedrealtime / seed audio） | **防遗漏要点**：字节跳动除通用豆包/Seed 外，多模态采用独立品牌前缀（Seedance 视频 / Seedream 图像设计 / SeedRealtime 全双工实时音视频 / Seed Audio 音频创作）；散文少分数、分数图多：图行 pending；正文明确论断行可 verified + not_extracted。**2026-10-24 实测：博客索引是 SPA（静态 GET 只出 11KB 壳），但 `/sitemap.xml` 静态可取**——35 条 URL 覆盖全部模型发布文 + 专项页，配 `<lastmod>`；注意 **lastmod 是页面更新时间不是发布日**（如 seedream 5.0 pro 的 lastmod 2026-09-18 而实际发布日是 2026-07-08），只能用「lastmod 不早于窗口起点」做排除，不能当发布日 |
@@ -62,7 +62,7 @@
 
 | 站点 | 现象 | 可用绕行 |
 |---|---|---|
-| `z.ai/blog` | 静态 GET 返回 nginx 404；`/blog/feed`、`/rss.xml` 均 404；无头渲染只得 152 字节挑战页 | 只能靠 `zai-org` 模型仓 + 官方 GitHub 判断有无新模型；本轮窗口内无法巡检公告 |
+| `z.ai/blog` | 静态 GET 返回 nginx 404；`/blog/feed`、`/rss.xml` 均 404；无头渲染只得 152 字节挑战页。**2026-11-30 实测：这不是反爬而是路径下线**——`z.ai/` 首页与 `z.ai/models` 都能 200，博客路径整体 404 | 改走 `docs.z.ai/llms.txt` 与 `docs.z.ai/guides/llm/glm-5`（两个文档页本轮均 200，且 `llms.txt` 直接列在售型号）；辅以 `zai-org` 模型仓 + 官方 GitHub 判断有无新模型。**不要再把 z.ai/blog 记成「本轮无法巡检公告」的盲区** |
 | `microsoft.ai/blog` / `microsoft.ai/models` / `microsoft.ai/news` / `microsoft.ai/*-sitemap.xml` | 403 Cloudflare 挑战页。**命中不稳定**（2026-10-25 23:19 实测同一 URL 恢复 200、321 KB 全文可取）。**2026-10-29 曾定位到「加 `-H 'accept: text/html'` 即可」，2026-10-30 逐项对照实验推翻**：决定因素是 **UA 字符串**——Windows Chrome 128 那条 UA 一律 403，macOS Chrome 141 或不设 UA 则 200 全文；Accept 头与 redirect 模式均无关。curl 静态 GET 仍全站 403 | **绕行：Node `fetch`（undici）+ macOS Chrome 141 UA 或不设 UA**，同一 URL 即 200 全文；`web_fetch`（web reader）同样可通，两路可交叉核对。`scan.mjs` 的 UA 已改，本厂商扫描通道由 inaccessible 升为 partial。另可用 `new-sitemap.xml`（38 条 news URL + lastmod）/ `model-sitemap.xml`（7 条模型落地页）做发现——**但 lastmod ≠ 发布日**，日期取文章页 JSON-LD `datePublished`。⚠️ **新闻列表页是客户端渲染，静态 HTML 只有精选条目，静态扫描会漏文章**，巡检必须靠 sitemap。`/wp-json/wp/v2/*` 仍 401 需鉴权 |
 | `stepfun.ai/research` | 301 跳到白名单外主机 `platform.stepfun.ai`，扫描通道记 `inaccessible`（`redirect host outside official allowlist`） | 改走官方 `platform.stepfun.com/docs/zh/guides/models/*.md`（`.md` 变体可静态 GET，直出正文，含模型 ID、计费与明文评测数值，如 StepAudio 3 ASR 的错误率/CER）；**注意 `platform.stepfun.com/docs/sitemap.xml` 的 `lastmod` 是站点重建戳（全部模型指南条目同为一天），不能当发布日** |
 | `qwen.ai/sitemap.xml` | **返回的是 SPA 的 HTML，不是 XML sitemap**（`<url>` 条目数为 0），拿它当 sitemap 解析会得到空结果 | 别在这条路上耗时间；官方 GitHub `QwenLM/Qwen-Image-2.1` 的 README 更新日志是可靠日期来源（2026-10-25 实测最新条目 `2026.10.09` Turbo），配合 `Qwen` HF 组织 |
@@ -191,3 +191,46 @@ while(true){
 6. 新厂商接入**必须同步 `data/model-coverage.json` 的 `vendors[]`**（`vendor_id` + `allowed_hosts` + `entries[]`）——`scan.mjs` 遍历的是覆盖文件里的 `vendors[]`，不是 `data/vendors.json`；只改注册表会导致 `validate-data.mjs` 报「<vendor>: 需要唯一的覆盖入口记录」。
 
 图标铁律：**必须真实厂商彩色 logo，禁止字母占位**——这是用户明确红线（GLM/stepfun/阿里曾因字母替换被打回）。
+
+## 官方来源 URL 存活巡检：账本链接会烂，巡检要分清「死链」与「反爬」（2026-11-30 实测）
+
+官方发布文会改版、会合并家族页、会撤下 PDF，**账本里的 `primary_sources[].url` 会随之失效**，读者点「官方来源」就撞 404。本轮对全库 **389 个 `primary_sources` URL** 做了一次存活巡检（Node `fetch` + macOS Chrome 141 UA，并发 10，逐个 GET），18 条异常里**只有 6 条是真死链**。
+
+### 一、必须先把「异常」分成三类，别把反爬当死链去修
+
+| 症状 | 真实含义 | 处置 |
+|---|---|---|
+| `400`（`ai.meta.com/blog/*`）、`403`（`x.ai/blog/*`） | Cloudflare 挑战页 / 反爬，页面活着 | **不改链接**，在批次报告里记「该入口需渲染或换通道」 |
+| `429`（GitHub PDF 链接） | 限流 | 不改，重取即可 |
+| `ERR fetch failed`（HF 模型页） | 本机代理抖动（HF 全站此前不可达的那轮也会这样） | 不改，隔轮复测 |
+| `404` + **同厂商其它官方路径能定位到同一篇文** | 真死链 | 走下面的勘误流程 |
+
+### 二、真死链的勘误流程（只换链接，不动数值）
+
+1. 先确认**同一篇文**的新地址：优先用厂商自带的 `sitemap.xml` / RSS / 同名 deepmind 文章 301 落点，不要凭 slug 猜。
+2. 抓新页确认**账本 `locator` 引用的章节与数值仍在**（逐条核对，不改一个数）。
+3. 改 `primary_sources[].url` **和** 该 release 内所有引用同一 URL 的 `benchmark_evidence[].source_url`。
+4. 在该 release 的 `revisions[]` 追加 `{date, field, from, to, reason}`，写清「旧地址 → 新地址 + 复核结论」。
+5. **行级 `last_verified_at` 只在确实复核到数值时才推进**；只换链接、数值已不在 live 页的，**保持原值**并在 `notes` 注明「数值以 `models/` 归档为准」。
+6. ⚠️ **改 URL 会牵动 reconcile 的 slug 回填**：`reconcile-coverage.mjs` 对**没有 `release_id`** 的候选会用 URL 末段 slug 反查 release（`slugOf(official_urls[0])` 命中该 release 的 `primary_sources` 末段即唯一命中 → 自动挂上去并**清掉 `exclusion_reason`**）。本轮实测：`mai-voice-2-1` 档把落地页改指现行家族页 `https://microsoft.ai/models/mai-voice-2/` 后，其末段 slug「mai-voice-2」与**另一型号（MAI Voice 2 基础版）的两条候选**同 slug → 那两条候选被误挂成 2.1、「尚未建档 + 待历史审计」的缺口信号消失（候选数从 764 掉到 763）。
+   - **处置**：把「其实是另一个型号」的候选加 `release_match: "manual"`（reconcile 遇 manual 直接 `continue`，不再自动覆写 `release_id` / `exclusion_reason`），并在 `note` 里写清「为什么必须人工判定」；改完**必须核对候选总数与缺口信号都还在**，再跑 `reconcile-coverage.mjs` 验幂等。
+   - **反向提醒**：候选 `official_urls[0]` 是「发现渠道」记录，改它同样会触发上述 slug 回填；**同一 URL 不得同时出现在两条候选上**（`tests/release-ingest.test.mjs` 断言「同一模型不得因噪声参数重复入账」），否则要么合并、要么换链接。
+
+### 三、改版会让「官方文 → 数值」的定位失效（两种形态，处置不同）
+
+- **数值被官方撤下**：`Gemini 3.8 Flash` 的官方文改版后**不再展示** Terminal-Bench 2.1 90.8% / SWE-Bench Pro 61.6% / SWE-Atlas 51.9%（2026-11-30 实取确认页面已无这三个数）→ 数值依据改为本地归档 `models/2026-09-02-gemini-3-8-flash/`，`locator` 保留原小节名以便对账，**不推进行级核验日期**。
+- **小节改名、数值仍在**：`Gemini 3.8 Live` 把「Evaluations」小节并入「Experience more fluid, intelligent conversations」正文，四个读数（82.6 / 68.6% / 35.1% / 97.7%）逐条复核未变 → 链接与 `locator.heading` 一起更新，行级 `last_verified_at` 推进到实核日。
+
+### 四、本轮实测到的三条新通道
+
+- `platform.claude.com/docs/en/models/overview.md`：**`.md` 变体直出模型总表**（19 KB，比同页 HTML 的 684 KB 轻得多），`Latest models` / `All models` 两张表列出在售型号（含 Mythos / Fable 同源双列）；**判断「Anthropic 有没有新型号」用这份 md，不要去抠 HTML 的 RSC 载荷**。
+- `docs.z.ai/llms.txt` + `docs.z.ai/guides/llm/glm-5`：**z.ai/blog 下线后的智谱替代通道**（见上文 glm 行）。
+- `deepmind.google/blog/rss.xml`：**gzip 压缩**，curl 不加 `--compressed` 会拿到乱码（Node `fetch` 自动解压）；本轮实测 100 条、可回溯 3 个月，是 Google 系（Gemini / Genie / AlphaGenome / Robotics）的巡检主干——`blog.google/rss/` 只覆盖博客，**漏掉 deepmind.google 的独立发布文**。
+
+### 五、HF 通道可达性每轮必须实测，不要沿用上一轮结论
+
+上一轮 `huggingface.co` 被本机 DNS 解析到 **31.13.76.99**（Meta 网段，非 HF 真实地址），7 个官方组织仓 API 全挂；**同一台机器本轮解析到 198.18.1.38**（代理 TUN），`tencent`/`Qwen`/`zai-org`/`moonshotai`/`stepfun-ai`/`mistralai`/`thinkingmachines` 全部 200。→ **每轮先探一次 DNS + 一个 API，再决定「HF 查漏通道」是否可用**；本轮 HF 通道给出的 67 个窗口内新仓里，只有 2 个是未建档候选（`tencent/Hy-Embodied-Apexio-1.0` = 仅含 `.gitattributes` 的空壳仓；`tencent/TiMiHOKGameTranslator` = 翻译工具链 + 评测集工程），**其余全是已建档模型或量化版本**。
+
+### 六、HF / GitHub 上「看着像模型仓」的仓，多半不是新模型发布
+
+判据（按顺序过）：① 仓里有没有权重或模型卡正文（`/raw/main/README.md` 直出，**404 = 空壳仓**）；② 是不是**已建档模型**的量化版本（`-GPTQ` / `-GGUF` / `-AWQ` / `-FP8` / `-NVFP4` / `-MLX` / `-PE` 后缀）；③ 是不是**工具链 / 框架 / 基准仓 / 插件仓**（翻译工具链、RL 框架、benchmark 仓、coding agent 插件）；④ 才是真正的独立模型发布。**GitHub 仓的 `pushed_at` 不是发布日**——`Tencent-Hunyuan/HY-Motion-1.0` 本轮仍在推送（2026-11-13），但仓创建于 2025-12-29、技术报告是 arXiv 2512.23464（2025-12），属**存量模型**，不越窗建档。

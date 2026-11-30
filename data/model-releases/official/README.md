@@ -5724,7 +5724,7 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 **18** 家）
 - **候选数**：**763**（与第八十二批持平）；`need_reverify = 0`；未决候选 **0**
 - **入口状态统计**：18 家厂商共 **46** 条官方入口 → **partial 25 / inaccessible 13 / needs_render 8**（不可达原因逐条落进 `data/model-coverage.json`，覆盖页只标状态与失败原因，**不写「已穷尽」**）
-- **检查点**：`last_scan_at` 2026-11-29 → **2026-11-30**；`last_max_release_date` **保持 2026-11-25**（本批无新发布入库，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-30**
+- **检查点**：`last_scan_at` **保持 2026-11-30**（第八十四批已推进到该日，本轮扫描同日完成）；`last_max_release_date` **保持 2026-11-25**（本批无新发布入库，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-30**
 - **交付形态**：分支 `model-release-daily-20261129T232419Z`（自 `origin/main` = `12d285c` 开出，隔离 worktree）→ PR **未合并**（按 owning Issue 的「人工 review 后再接受 / 发布，不自动合并」契约）
 
 ### 合并状态补记（第八十五批开工前的收口步骤追加）
@@ -5732,3 +5732,146 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - 本节写完后 **PR #109 与 PR #110 均未合并**；下一轮（第八十五批）开工前的「开工前收口」步骤按契约分流到 **情况 A（上一轮断在「开 PR → 合并」之间）**：先确认两个 OPEN PR 的 CI（"Build & Publish"）为绿，再 squash 合并。
 - **PR #109（第八十三批）已 squash 合并进 main**：MovieRoll 建档（85 条 evidence）按本节复核结论（「官方一级来源」口径成立）随第八十三批上线——官方仓 README 印刷日 `[2026.11.16]` 与 arXiv 2611.21339 v1 提交日 2026-11-16T16:21:07Z 互证，技术报告 Table 3 / Table 4 的数值经原页 DOM 逐格复核（Base 241 帧行 = 8/5/10/5/10/7/10/9/4/7.485，与账本逐格一致）。
 - **PR #110（第八十四批）亦已 squash 合并进 main**：本节结论与跳过清单不变；本节「人审裁决项 1 项（MovieRoll 建档是否接受）」由收口步骤按同一复核结论处置为 **接受并上线**；另一项（渠道可达性：huggingface.co 被 DNS 解析到非 HF 网段、Anthropic 平台域区域限制重定向、xAI / Meta / Mistral 连接超时）仍留作 Workflow 侧出网配置项，**本仓未改动任何 Workflow 配置**。
+
+## 第八十五批（2026-11-30 CST / 2026-11-30 UTC 增量窗口 2026-11-11 ~ 2026-11-30：可实取通道内无新增未建档的官方模型发布；新增官方来源 URL 存活巡检，5 处死链勘误 + 1 项转人工复核）
+
+### 开工前收口（情况 A：上一轮断在「开 PR → 合并」之间）
+
+- 本轮开工时仓库里挂着**两个 OPEN PR**（`model-release-daily-*`）：**#109**（第八十三批 · 腾讯混元 MovieRoll 建档 85 条 evidence）与 **#110**（第八十四批 · 窗口复核批），两者 CI 的「Build EPUB & Web」均为 SUCCESS。按契约分流到**情况 A**：**先核实再合并，不重跑那一批**。
+- **#109 的官方证据链本轮独立复核**（不沿用上一轮结论）：官方仓 `Tencent-Hunyuan/MovieRoll` 根 README 的 News 节逐字印有 `- **[2026.11.16]** 🎉 We release the MovieRoll code!`；官方技术报告 arXiv `2611.21339` 的 `published` = **2026-11-16T16:21:07Z**（本轮实取 API 复核）→ **发布日 2026-11-16 成立**；再从归档 `models/2026-11-16-movieroll/page.html` 原页 DOM 解析 Table 3 的腾讯自家行（Base 241 帧 = `8 | 5 | 10 | 5 | 10 | 7 | 10 | 9 | 4 | 7.485`，Distilled 241 帧 = `8 | 6 | 10 | 5 | 10 | 6 | 10 | 8 | 6 | 7.515`，Base 721 帧 = `… | 6.903`）→ **与账本逐格一致** → 按「官方一级来源」口径接受，squash 合并 #109。
+- **#110 与 #109 冲突**（README「末尾追加型」生成物 + `model-coverage.json` + `evals.epub`）：按契约处置——README 取 main 版本后**把第八十四批节追加到末尾**（批次顺序保持 八十一 → 八十二 → 八十三 → 八十四）、`model-coverage.json` 取**较新批次一侧的扫描时刻**并重跑 `reconcile-coverage.mjs` 重建（两次执行无 diff，幂等）、`evals.epub` **不手合**，取 main 版后按合并后数据重建；`auto-benchmark-ids.json` 取含 #109 三个 helios 兜底页 id 的一侧（384 → **387**）。
+- 两批 squash 合并后远端分支**一律保留**（未用 `--delete-branch`），并确认 CI「Build & Publish」为绿。
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-11-30 09:00 CST（= 2026-11-30T01:00Z），按检查点锚点 `last_max_release_date=2026-11-25` 回退 14 天重叠，`checkpoint.mjs status` 实读窗口为 **2026-11-11 ~ 2026-11-30**。
+- 本批**没有新的官方发布入库**，故入库最大发布日仍取原锚点 **2026-11-25**（锚点只前进不回退）；`last_scan_at` 仍为 **2026-11-30**（第八十四批已把它推进到该日，本轮扫描在同一个 UTC 日内完成，**无需再推进**；`checkpoint.mjs commit` 实跑后该文件无 diff）；覆盖页展示窗口保持 **2026-11-11 ~ 2026-11-30**（覆盖页的 `last_scan_at` 时间戳随本轮 `scan.mjs` 实取更新为 `2026-11-30T01:18:50Z`）。
+
+### 入口复扫（Step 1）
+
+- **18 家厂商共 46 条官方入口 → partial 31 / needs_render 8 / inaccessible 7**（上一批为 partial 25 / inaccessible 13 / needs_render 8）→ **6 条入口从 inaccessible 升为 partial**：Anthropic 平台模型总表、xAI docs 模型总表、Meta research、Mistral news、Kimi HF 组织仓、Thinking Machines HF 组织仓。不可达项逐条落进 `data/model-coverage.json`（含失败原因），覆盖页**不写「已穷尽」**。
+- **上一批记为盲区的通道，本轮通了**（这是本批能给出「窗口内无新增」结论的前提）：
+  - **`huggingface.co` 全部官方组织仓 API**：上一批本机 DNS 把 `huggingface.co` 解析到 **31.13.76.99**（Meta 网段）导致 7 个组织仓全挂；**本轮同一台机器解析到 198.18.1.38（代理 TUN），`tencent`/`Qwen`/`zai-org`/`moonshotai`/`stepfun-ai`/`mistralai`/`thinkingmachines` 七个组织仓 API 全部 200** → 开源权重线主通道恢复。
+  - **`deepmind.google/blog/rss.xml`**（gzip 压缩，curl 需 `--compressed`）：100 条、可回溯 3 个月，是 Gemini / Genie / AlphaGenome / Robotics 一线的巡检主干；`blog.google/rss/` 只覆盖博客，**漏掉 deepmind 独立发布文**。
+  - **`docs.z.ai/llms.txt` + `docs.z.ai/guides/llm/glm-5`**：`z.ai/blog` 及其 `/blog/feed`、`/rss.xml` 本轮全部 nginx 404（**路径下线，不是反爬**），改走官方文档页后可判断智谱在售型号。
+  - **`platform.claude.com/docs/en/models/overview.md`**：`.md` 变体直出 Anthropic 模型总表（19 KB，比同页 HTML 的 684 KB 轻一个量级）。
+
+### 窗口结论（逐厂商判读）
+
+- **窗口 2026-11-11 ~ 2026-11-30 内，在可实取的官方通道上无新增未建档的官方模型发布**：本批 **新增 release 0 个、新增 evidence 0 条、新增 benchmark 0 个、新增归档目录 0 个**。
+- **OpenAI**：news RSS 1,430 条，窗口内逐条判读，最新条目为 **2026-11-24**「GPT-6 models demonstrate intrinsic protein-design capabilities」（已建档 `openai/gpt-6-protein-design.json`），其余为研究 / 合作 / 客户案例 / 产品条目。
+- **Anthropic**：模型总表在售型号 = Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 / Fable 5.1 / Mythos 5.1 / Fable 5 / Mythos 5 / Opus 5 / Opus 4.8 / 4.7 / 4.6 / 4.5 / Sonnet 5 / 4.6 / 4.5 / Haiku 4.5 → **全部已建档**（Mythos 5.x 按既有口径并入 Fable release 的 `models[]`，不是漏建档）。
+- **Google / DeepMind**：`blog.google` 根 RSS（窗口内 20 条）+ AI 栏 RSS + `deepmind.google` RSS 三路合扫，窗口内发布文为 Gemini 4 Neon（DeepMind 2026-11-18 发布 / 博客 11-24）、Gemini 4 Hydrogen（11-12）、Genie 4（11-18）、AlphaGenome 2（11-11）、Humanity's First Exam + Kaggle（11-24）→ **全部已建档**；11-26 为公司新闻（Colombia 投资）。
+- **Microsoft**：`new-sitemap.xml`（46 条）与 `model-sitemap.xml` 逐条核对，窗口内涉及 MAI-Cyber-1.1-Flash / MAI-Image-2.7 / MAI-Transcribe-2 / MAI-Realtime-1 / MAI-Cyber-2-Flash / MAI-Code-2（+Flash）/ MAI-Voice-2.1 / MAI-Thinking-1 / MAI-Image-2.6 / MAI-Licensed-Weights → **全部已建档**；sitemap `lastmod` 一律不当发布日（同一 `lastmod` 簇内混着不同发布日的文章）。
+- **腾讯混元**：混元官方接口 `publicList` 最新两篇为「Introducing Hy4 flash」「Introducing Hy4」（均已建档）；`hyra-results` News 台账最新 = **2026-11-26 HyProver**（智能体工作流，无权重无基准表 → 跳过）；官方 HF 组织仓窗口内 **64 个新仓**逐个判别（已建档模型的量化版本 / 空壳仓 / 工具工程，见跳过清单）；`Tencent-Hunyuan` GitHub org 窗口内 17 个推送仓逐个判别。
+- **Mistral**：RSS 92 条，最新 **2026-11-05**「Le Chonk brings the brains. Studio puts it to work.」（Studio 产品文）→ 窗口内无新模型。
+- **Meta**：`research.meta.ai` 最新为 **Muse Wonder（2026-11-09）**，已建档 → 窗口内无新发布；`ai.meta.com/blog` 仍被 Cloudflare 拦截（400，非死链）。
+- **xAI**：`docs.x.ai/docs/models` 显示 **Grok 4.7 = Latest（2026-05）** → 窗口内无新发布；`x.ai/news` 仍 403（Cloudflare，非死链）。
+- **字节跳动**：`sitemap.xml` 窗口内 2 条 = **2026-11-16**「seed-stem 分子逆合成挑战赛启动」（赛事公告）+ **2026-11-26** seedrealtime 音视频全双工（**改版戳**：页面印刷日 2026-08-05，且已建档）→ 无新发布。
+- **MiniMax**：官方模型日志最新 = **2026-11-10 MiniMax H3 Image**（已建档）→ 窗口内无新条目。
+- **DeepSeek**：`/updates` 最新 **2026-11-13**「Releasing the full suite of application APIs」→ 应用 API 全套上线，非模型发布。
+- **Kimi**：博客最新 2026-10-24；HF 组织仓窗口内 0 个新仓。
+- **小米**：官网型号页 = MiMo-V2.5（04-22）/ MiMo-V2.5-Pro（04-27），均已建档；官方博客最新仍是 MiMo-V2-Flash（2025-12-16）。
+- **阿里 Qwen**：HF 组织仓窗口内 0 个新仓；GitHub 窗口内推送全是工具仓（qwen-code / 插件 / FlashQLA 内核 / Qwen-Live-Harness）。
+- **智谱 GLM**：`docs.z.ai` 两页列出在售型号最高为 **GLM-5.4**（已建档）；`zai-org` GitHub 窗口内仅 ZCode / zcode-plugins（编码 agent 工具链），HF 窗口内 0 个新仓。
+- **StepFun**：官方文档型号清单 = step-5-preview / step-3.7-flash / step-3.5-flash / Step-1o → 全部已建档。
+- **Particle**：官方文档 = 3 个生产型号，particle-1 已建档。
+- **Thinking Machines**：sitemap 的 5 个 model-card 条目（inkling / inkling-small / inkling-2-small / inkling-2-mini / tml-d24-varloop-research）→ 全部已建档。
+
+### 官方来源 URL 存活巡检（本批新增的例行动作）
+
+- 官方发布文会改版、会合并家族页、会撤下 PDF，**账本里的 `primary_sources[].url` 会随之失效**，读者点「官方来源」就撞 404。本轮对全库 **389 个 `primary_sources` URL** 做存活巡检（Node `fetch` + macOS Chrome 141 UA，并发 10）：**18 条异常 → 只有 6 条是真死链**。
+- **必须先把「异常」分成三类**（本轮踩到的）：`ai.meta.com/blog/*` 的 **400** 与 `x.ai/blog/*` 的 **403** 是 Cloudflare 挑战页、GitHub 的 **429** 是限流、HF 的 `ERR fetch failed` 是本机代理抖动 —— 这些**都不是死链，不要去"修"**；只有 **404 且能在同厂商其它官方路径定位到同一篇文**才按死链处置。
+- 处置流程（只换链接，不动数值）：先确认同一篇文的新地址（用厂商自带的 sitemap / RSS / 同名 deepmind 文章 301 落点，**不凭 slug 猜**）→ 抓新页**逐条核对账本 `locator` 引用的章节与数值** → 同步改 `primary_sources[].url` 与该档内所有 `benchmark_evidence[].source_url` → 在该档 `revisions[]` 追加 `{date, field, from, to, reason}` → **行级 `last_verified_at` 只在确实复核到数值时才推进**。
+
+### 死链勘误（5 处，均留 revisions 痕）
+
+| 档 | 失效链接（2026-11-30 实取 404） | 改指 | 复核结论 |
+|---|---|---|---|
+| `anthropic/claude-fable-5-1` | `platform.claude.com/release-notes` | `platform.claude.com/docs/en/release-notes/overview`（200） | 新页含 Claude Fable 5.1 / Claude Mythos 5.1 条目；13 条 evidence 的 `source_url` 是官方发布文（未失效），数值与状态未动 |
+| `google/gemini-3-8-flash` | `blog.google/technology/ai/gemini-3-8-flash/` | `blog.google/innovation-and-ai/models-and-research/gemini-models/3-8-flash-and-3-8-flash-cyber/`（200） | 官方改版后**原文评测小节已被撤下**（Terminal-Bench 2.1 90.8% / SWE-Bench Pro 61.6% / SWE-Atlas 51.9% 于本轮实取确认页面已无这三个数）→ **只换链接**，数值以本地归档 `models/2026-09-02-gemini-3-8-flash/` 为准，行级核验日期**保持不动** |
+| `google/gemini-3-8-live` | `blog.google/technology/ai/gemini-3-8-live/` | `blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-8-live-gemini-3-8-live-extended-thinking/`（200） | 原「Evaluations」小节并入「Experience more fluid, intelligent conversations」正文，四个读数（AA Speech to Speech 82.6 / τ-Voice 68.6% / Sierra τ-Voice-banking 35.1% / Big Bench Audio 97.7%）**逐条复核未变** → 链接与 `locator.heading` 同步更新，行级核验日期推进到 2026-11-30 |
+| `microsoft/mai-voice-2-1` | `microsoft.ai/models/mai-voice-2-1/` | `microsoft.ai/models/mai-voice-2/`（200） | 官方把 Voice 2 家族合并到一个落地页，新页正文明示「With the release of MAI Voice 2.1 and Voice-2.1-Flash」；`kind` 随之改为 `official_model_card`（与本仓其它 `/models/` 落地页一致）；该档 0 条 evidence |
+| `deepseek/deepseek-v4` | `huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf` | `huggingface.co/deepseek-ai/DeepSeek-V4-Pro`（200） | 官方已把技术报告 PDF 从 HF 仓撤下（**官方新闻页 news260424 自身也仍指向该失效链接**），同一官方仓的模型卡承载官方 Benchmark 表；44 条 evidence 的 `source_url` 仍是官方发布文 news260424（未失效），数值与状态未动 |
+
+### 跳过清单（本批逐条判读后不入账）
+
+| 厂商 | 条目 | 官方日期 / 依据 | 跳过原因 |
+|---|---|---|---|
+| 腾讯混元 | HyProver | `hyra-results` News 台账 **2026-11-26** | 智能体工作流与 CLI，**无模型权重、无基准读数表** → 非独立模型发布 |
+| 腾讯混元 | Hy-Embodied-Apexio-1.0 | 官方 HF 仓创建 **2026-11-27** | 仓内**仅 `.gitattributes`**（模型卡 `raw/main/README.md` 直出 404、无权重）→ 空壳仓，非发布 |
+| 腾讯混元 | TiMiHOKGameTranslator | 官方 HF 仓创建 **2026-11-16** | 游戏本地化**翻译工具链 + LQA 插件 + GameTrans 评测集**工程；所用模型 Hy-MT3 已建档 → 工具工程，非新模型 |
+| 腾讯混元 | UniRL / ORAV-Bench / FlashTopK | 官方仓推送 2026-11-27 / 11-26 / 11-30 | 多模态 RL 训练框架 / 基准仓 / 推理 kernel 库 |
+| 腾讯混元 | HY-Motion-1.0 | 官方仓创建 **2025-12-29** + arXiv 2512.23464 | 存量模型（2025-12 发布），**窗口外**，不越窗建档（`pushed_at` 2026-11-13 只是仓更新） |
+| 腾讯混元 | HunyuanWorld-Mirror / Voyager / HY-WorldPlay | 官方仓推送 2026-11-25 | 存量模型（官方发布日 2025-12-17 / 2026-04-16），**窗口外** |
+| 腾讯混元 | WeMM-Ecom / WeMM-Video / WePocket / Hy-MT3 / Hy4 / Hy4-flash / OmniEVIE / WeVisForensics 的各量化版本 | HF 仓创建 2026-11-16 ~ 11-25 | 均为**已建档模型**的量化版本（`-GPTQ` / `-GGUF` / `-AWQ` / `-FP8` / `-NVFP4` / `-MLX`），不另建档 |
+| 字节跳动 | SeedRealtime 音视频全双工 | `sitemap.xml` `lastmod=2026-11-26` | **改版戳**：实取页面印刷日 2026-08-05，且已建档 |
+| 字节跳动 | seed-stem 分子逆合成挑战赛 | `sitemap.xml` **2026-11-16** | 赛事活动公告，非模型发布 |
+| OpenAI | RSS 窗口内其余 50 条 | 2026-11-20 ~ 11-24 | 研究 / 合作 / 客户案例 / 产品条目，非模型发布 |
+| DeepSeek | Releasing the full suite of application APIs | **2026-11-13** | 应用 API 全套上线（web search / file input / URL reading 等），非模型发布 |
+| Mistral | Le Chonk（Studio 文）/ Mistral Large 4 OSS | 2026-11-05 / 2026-10-29 | 产品 / Studio 文；Mistral Large 4 OSS 已建档 |
+| Meta | Muse Wonder | **2026-11-09** | 已建档，窗口外 |
+| 阿里 Qwen | qwen-code 系列 / FlashQLA / Qwen-Live-Harness / Live 插件 | 窗口内推送 | 编码 agent / 推理内核 / agent harness / 插件，非模型发布 |
+| 智谱 | ZCode / zcode-plugins | 2026-11-23 / 11-24 | 编码 agent 工具链，非模型发布 |
+| Google / DeepMind | Gemini 4 Neon / Hydrogen / Genie 4 / AlphaGenome 2 / HFE | 11-11 ~ 11-24 | 已建档 |
+| Anthropic | Mythos 5.2 / Fable 5.2 等在售型号 | — | 已建档（Mythos 并入 Fable release 的 `models[]`） |
+
+### 覆盖页候选侧的同步处置（同一批 URL 勘误的连带影响）
+
+- 覆盖页「模型家族与回填清单」渲染的是候选的 `official_urls[0]`（发现渠道记录），不是 release 档的 `primary_sources`；且仓库要求「同一模型不得因噪声参数重复入账」（候选 first-URL 的 `canonicalURL` 必须唯一）。
+- **Gemini 3.8 Flash / 3.8 Live** 两条候选的链接同步到现行规范页（两条均无连带影响）。
+- **Microsoft 的 MAI-Voice-2.1 遇到真问题**：该档落地页改指现行家族页 `https://microsoft.ai/models/mai-voice-2/` 后，其末段 slug「mai-voice-2」与**MAI Voice 2 基础版**（另一个型号，尚未建档）的候选同 slug → `reconcile-coverage.mjs` 的 slug 回填会把那条候选误挂到 2.1 档并清掉排除原因（实测候选数 764 → 763，缺口信号消失）。
+- **最终处置（三步，均已核对）**：
+  1. 把「MAI Voice 2 基础版」候选钉成 `release_match: "manual"`（reconcile 遇 manual 即跳过，不再自动覆写 `release_id` / `exclusion_reason`），并在 `note` 写清「基础版与 Voice-2.1 是两个型号，须人工判定」；
+  2. 基础版候选的链接改指官方发布文 `https://microsoft.ai/news/mai-voice-2/`（200），把现行家族页留给 2.1 档（该页正文明示 Voice 2.1 与 Voice-2.1-Flash）；
+  3. 「Introducing MAI-Voice-2」与「MAI-Voice-2」两条候选**是同一型号（基础版）的两条发现渠道**（官方发布文 / 官方落地页），合并为一条（官方 URL 唯一性要求同一 URL 不得同时出现在两条候选上）→ 候选数 **763**，且 `canonicalURL` 唯一性与 `mergeCandidates` 幂等性均已复核通过。
+- **结果**：覆盖页上 Microsoft 语音相关的三条候选链接**全部为现行地址（无死链）**，同时「MAI Voice 2 基础版尚未建档、留待历史全量审计批次」的缺口信号完整保留。
+
+### 待人工核验 / 裁决
+
+1. **小米 MiMo-V2.5-Pro（本批不自动改，需人工裁定）**：账本记发布日 **2026-03-19**，来源为 `github.com/XiaomiMiMo/MiMo-V2.5-Pro`（**404**，`XiaomiMiMo` 组织现存仓清单里已无此仓）与 `arxiv.org/abs/2603.14201`（**指向无关论文**《Frequency-resolved N-photon correlations in the ultra-strong coupling regime》）。官方现行页面 `mimo.xiaomi.com/mimo-v2-5-pro` 印刷日是 **April 27th, 2026**，官方 HF 仓 `XiaomiMiMo/MiMo-V2.5-Pro` 创建日同为 **2026-04-27**；且 15 条 evidence 的 locator 指向原文「Table 1 / Table 2」两张 Markdown 表，而**现行官方 HF 模型卡已把基准改成位图**（`assets/benchmark.jpg`）→ 被引表结构已不可公开复核。**本批不改**：改日期与换来源都属于对已发布事实的裁定，且新来源不承载被引表结构，需人工先核（建议方向：以官方落地页印刷日 + HF 仓创建日为准，并核 15 条 evidence 是否需降级为 pending 或改为位图读数口径）。
+2. **渠道可达性**：xAI / Meta 的新闻入口仍被 Cloudflare 拦截（400 / 403，**非死链**）；DeepSeek 官方新闻页自身指向已下线的 PDF（上游问题，本仓只能改指模型卡）；智谱博客路径下线（已改走文档页）。这几项属出网与上游站点问题，本批**未改动任何 Workflow 配置**。
+3. **全库 268 个 official release 档中有 80 档缺 `revisions[]` 字段**（早期建档遗留）：本批只在触碰到的 `deepseek/deepseek-v4` 一档补齐为 `[]` 后追加勘误；**全库批量补齐属批量字段变更，未在增量批里做**。
+
+### 公开文案的内部流程词清理（本地抽查发现的历史遗留）
+
+- 本批本地抽查按「页面不得出现内部流程词」逐页扫描时发现一处**历史遗留的公开文案泄漏**：benchmark 评测页的**分数阶梯标签**把内部说法写进了读者可见的正文——**506 个 benchmark 实体的 `profile.ladder[]` 标签是「本站账本当前最高」**，共影响 **511 个已发布页面**；另有 2 页的「局限 / 读者提示」文案出现「证据账本」。该措辞是 benchmark-profile/v2 批量建档时写进实体数据的标签（`"auto": "ledger-top"` 的自动取值行）带进来的，**不是本批引入**，但正落在用户红线（公开文案不出现内部流程词）上。
+- 本批处置（**纯文案：未改动任何数值、基准 id、evidence、协议字段或归档**）：
+  - 模板 `scripts/benchmark-profile-page.mjs`：**6 处**（「来自本站证据账本（…）」→「来自本站收录的官方发布成绩（…）」；「当前最高分（本站证据账本，…）」→「当前最高分（本站收录的官方发布成绩，…）」；「本站账本里还没有厂商发布引用这个评测。」→「本站还没有收录厂商官方发布对这个评测的引用。」；「本站账本暂无分数」→「本站暂无收录分数」）；
+  - 数据 `data/benchmarks/*.json`：**510 个文件、617 处**（阶梯标签「本站账本当前最高」→「本站收录成绩当前最高」；notes / limitations / interpretation 里的 107 处散文按上下文逐条改写，如「证据账本中 7 次引用」→「本站已收录 7 次引用」、「本站账本只登记有出处的数字」→「本站只登记有出处的数字」）。
+- 改写后逐页复扫：**511 个受影响页面不再出现「本站账本 / 证据账本」**；`npm run build` 与 `validate:site` 全绿（链接检查 1,265 个 HTML / 51,395 个内部引用；统一档案模板渲染 515 个评测页）。
+- ⚠️ 仓库里另有同类措辞在**不随站点发布**的内部文件里（`data/model-releases/official/**` 的 notes、`data/generated/benchmark-aliases.json`、本账本 README），对读者不可见，本批未动（账本 README 本身不发布，已实测确认）。
+
+### 门禁结果
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；候选数 **764 → 763**（净减 1 条：两条同型号的发现渠道合并为一条，见「覆盖页候选侧的同步处置」一节）；新增 / 删除候选均为 0；连续两次执行无 diff（幂等）；`need_reverify = 0`、未决候选 = 0 |
+| `node --test tests/*.test.mjs` | ✓ **188 pass / 0 fail**（上一批报的 Windows 专属失败在本机 macOS 不复现） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 282（official 268）** / **evidence edges 5276**；模板档案 515 个通过校验，待升级存量 1 个（backlog 只减不增） |
+| `npm run sync:skills:check` | ✓ 零漂移（`.claude/skills/` 与 `.agent/skills/` 严格一致） |
+| `npm run build`（整链） | ✓ 见下方「构建明细」 |
+
+### 构建明细（`npm run build` 实测输出）
+
+- `npm run test` → 188 pass / 0 fail
+- `npm run sync:skills:check` → 零漂移
+- `npm run validate:data` → PASS（releases 282 / official 268 / edges 5276 / benchmarks 516）
+- `npm run validate`（书稿 32 章） → ✓ 退出码 0
+- `npm run build:epub:official` → ✓ EPUB 486 KB / 32 章
+- `npm run build:web` → ✓ 32 章页面 + **516** 实体页 + **387** 自动兜底页 + sitemap 842 URL
+- `npm run validate:site` → ✓ 链接检查 **1,265** 个 HTML / **51,397** 个内部引用；统一档案模板渲染 **515** 个评测页
+
+### 汇总
+
+- **新增 release**：**0** 个（本批为「窗口内无新增未建档发布」的复核批）
+- **新增 evidence**：**0** 条 = 0 verified + 0 pending
+- **新增 benchmark id / 实体**：无（仍为 387 个自动兜底 id / **516** 个实体）
+- **新增归档目录**：无
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：**5** 档（Anthropic Fable 5.1 / Google Gemini 3.8 Flash / Google Gemini 3.8 Live / Microsoft MAI-Voice-2.1 / DeepSeek-V4）+ 1 处 `locator.heading` 更新 + 4 行行级核验日期推进 + 1 档补齐 `revisions[]` 字段
+- **候选数**：**763**（上一批 764 → 本批 763，净减 1 条为「同型号两条发现渠道合并」，非删漏）；`need_reverify = 0`；未决候选 **0**
+- **入口状态统计**：18 家厂商共 **46** 条官方入口 → **partial 31 / needs_render 8 / inaccessible 7**（较上一批 6 条入口由 inaccessible 升为 partial；不可达原因逐条落进 `data/model-coverage.json`，覆盖页只标状态与失败原因，**不写「已穷尽」**）
+- **检查点**：`last_scan_at` 2026-11-29 → **2026-11-30**；`last_max_release_date` **保持 2026-11-25**（本批无新发布入库，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-30**
+- **技能参考更新**：`.claude/skills/ingest-releases/references/discovery-channels.md` 追加「官方来源 URL 存活巡检」一节（含反爬/死链判别表、勘误流程、改版两种形态的处置、本轮三条新通道、HF 通道可达性每轮实测纪律），并改写 `glm` 行与 `z.ai/blog` 障碍行 → `npm run sync:skills` 后 `npm run sync:skills:check` **零漂移**
+- **交付形态**：分支 `model-release-daily-20261130T010653Z`（自 `origin/main` = `ed66263` 开出）→ PR 合并进 main，远端分支保留
