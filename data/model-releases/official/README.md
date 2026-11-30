@@ -5494,3 +5494,141 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 18 家）
 - **候选数**：762 → **763**；`need_reverify = 0`；未决候选 **0**
 - **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-20 小于原锚点，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-29**
+## 第八十三批（2026-11-29 CST / 2026-11-28 UTC 增量窗口 2026-11-11 ~ 2026-11-28：新增 1 个腾讯官方开源发布 MovieRoll（85 条 evidence = 84 verified + 1 pending）；本轮**可达**渠道内确无其他新的未建档模型发布——发现覆盖为**部分**，见「通道事实」）
+
+> **批次编号说明（并发批次撞号 · rule D）**：另一实例的并发批次分支 `model-release-daily-20261129T010054Z`（squash 合入 main 为 `085634a`，另有一条勘误提交 `12d285c`）在本轮开工**之后**开工并先合入 main，其批次编号为「**第八十二批**」，归档的是**腾讯混元 HyEEG**（42 条 evidence，全部 verified + 新建「EEG 冻结线性探针评测面板」实体）。本轮与它撞号，按「两批编号撞车时本轮编号顺延」的规则，本批顺延为「**第八十三批**」。
+>
+> **两批为何不矛盾**：① 两批归档的是**不同的 release**（并发批 = `tencent/hyeeg`，本批 = `tencent/movieroll`），官方来源、归档目录与证据条目互不重叠；② 并发批先合入 main 属 rule D 场景，本批**未重跑、未覆盖**它的任何产物，只把它的提交并进来后重跑全部门禁，沿用同一分支与同一个 PR；③ 本批**未发现** HyEEG——它所在的官方通道（腾讯混元 `hyra-results` README，host 为 `raw.githubusercontent.com`）**在本机网络不可达**（见下「通道事实」），即本轮发现覆盖是**部分**而非穷尽，本批如实报告该限制、**不声称穷尽窗口**。
+
+### 本批结论
+
+- **新增 release**：**1** 个 = 腾讯混元 1（`movieroll`，MovieRoll-Base / MovieRoll-Distilled 两档）
+- **新增 evidence**：**85** 条 = **84 verified + 1 pending**
+- **新增 benchmark id**：**3** 个（`heliosbench` / `heliosbench-naturalness-evaluator` / `heliosbench-user-study`，均为 new-benchmark，**不建实体**、由兜底页承载，并已在 `data/compare-rules.json` 的 `unmapped_ids` 登记不进对照的理由）
+- **新增 benchmark 实体**：**0** 个（实体数 516 不变；并发批次新建的「EEG 冻结线性探针评测面板」实体已随合并进来）
+- **新增归档目录**：**1** 个（`models/2026-11-16-movieroll/`：官方 GitHub README 原样存档 + 官方 arXiv LaTeXML HTML 原样存档 + 转录表 `index.md` + `manifest.json`）
+- **新增厂商**：无（仍为 18 家）
+- **候选数**：763 → **764**（+1 reconcile 合成的 `release-movieroll` 候选；基线为并发批次合入后的 main @ `12d285c`）；`need_reverify = 0`；未决候选 **0**
+- **发现覆盖**：**部分**——本轮 `raw.githubusercontent.com` / `huggingface.co` / `mistral.ai` / `docs.x.ai` / `research.meta.ai` / `z.ai` 六个 host 在本机网络不可达（见「通道事实」）；窗口内的**腾讯混元 HyEEG（2026-11-20）由并发批次经可达通道建档，本批未发现**，不重复建档
+- **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-16 小于原锚点，锚点只前进不回退）；覆盖页窗口 `window_since=2026-11-11` → `window_until=2026-11-29`
+
+### 为什么本批把 MovieRoll 建档（前两批「研究仓」的判定被本批拿到的官方证据推翻）
+
+腾讯混元官方 GitHub 组织 `Tencent-Hunyuan/MovieRoll` 在**第七十批**的跳过清单里被记为「官方 GitHub 组织下的研究仓与数据集仓，非独立模型发布」（日期取的是仓的 `createdAt` 2026-11-11），**第八十批**再次记为「研究仓，第七十九批已归为非独立模型发布，均非本轮新发布」；两批都**未建档**。本批复核后判定该结论**建立在不完整事实上**：本批在同一个官方来源里读到了三条此前几批没有记录的、彼此独立的「独立模型发布」证据。
+
+1. **官方仓 README 的 News 段印有发布日**：`[2026.11.16] 🎉 We release the MovieRoll code!`（同日另一条为 `[2026.11.16] Day-0 support for SGLang Diffusion and vLLM-Omni`）。前两批取的是 GitHub 仓的 `createdAt`（2026-11-11T07:35:36Z）——那是**发布前预置的仓壳时间**，不是发布日；本批改用官方印刷日期，并与官方技术报告 arXiv 2611.21339 的 v1 提交时间（2026-11-16 16:21:07 UTC）互证。
+2. **官方自己把「发布权重」列为已完成项**：README 的 TODO 清单已勾选 `Release training and inference code` 与 `Release model weights`，Model Zoo 给出三份可直接下载的权重（MovieRoll-Base 的 T2V / I2V、MovieRoll-Distilled 的 T2V / I2V）。这是**独立模型发布**，不是研究代码。
+3. **官方技术报告给出该发布的量化评测数据**：报告 Table 3 / Table 4 的 HeliosBench 逐格读数可机读转录（见下）。
+
+本仓对**同一形状**的腾讯官方发布已有先例且均为建档：`refrain`（官方代码仓 + arXiv，28 条 evidence）、`wemm-video`（官方模型卡 + 代码仓 + 技术报告，30 条）、`omnievie-4b`（77 条）、`wepocketmodel-1-0`（6 条）、`hy-mt3`（12 条）、`wevisforensics`。MovieRoll 与它们同形状（官方 GitHub 组织仓 + 官方权重 + 官方技术报告），按同一口径应建档。
+
+> 口径留痕：本批**不改动**第七十 / 第八十批的既有批次节，也不改写任何既有 release / benchmark 档案；MovieRoll 是**新增** release（`data/model-releases/official/tencent/movieroll.json`），前几批的「跳过」记录原样保留在案，以供审计对照。
+
+### 新增 release：腾讯混元 MovieRoll
+
+| 项 | 值 |
+|---|---|
+| release id | `movieroll` |
+| 官方标题 | MovieRoll: A Systematic Framework for Rolling Out Long-Form Videos |
+| 发布日 | **2026-11-16**（`date_precision=day`） |
+| 模型档 | MovieRoll-Base（T2V + I2V，480p，50 步，AnnealCFG）、MovieRoll-Distilled（T2V / I2V，480×864，5 步，无 CFG） |
+| 归档 | `models/2026-11-16-movieroll/` |
+| evidence | 85 条（84 verified + 1 pending） |
+
+发布日期证据链：官方 GitHub 仓 News 段印刷日期「2026.11.16」× 官方技术报告 arXiv 2611.21339 v1 提交时间（2026-11-16 16:21:07 UTC）；官方仓 `createdAt` 2026-11-11T07:35:36Z 为发布前预置的仓壳、`last push` 2026-11-17T06:18:56Z，**均不作发布日证据**。
+
+### 新增 evidence（85 条）
+
+| 来源 | 条数 | 口径 | 状态 |
+|---|---|---|---|
+| 官方技术报告 Table 3（单事件 241 / 721 / 1441 帧） | 50 | DOM 表逐格转录，取自家模型行 | verified |
+| 官方技术报告 Table 4（多事件 721 / 1441 帧） | 30 | DOM 表逐格转录，取自家模型行 | verified |
+| 官方技术报告附录 B（自然度评审器对照研究） | 4 | DOM 表逐格转录 | verified |
+| 官方技术报告 5.4（成对偏好用户研究） | 1 | 正文点名，胜率只在图 21 / 22 位图，本轮未做视觉转写 | **pending**（value=null） |
+
+分档计数：MovieRoll-Base **32** 条、MovieRoll-Distilled **53** 条。
+
+口径说明：
+
+- Table 3 / Table 4 的表结构是「**方法为行**、九项评级 + 总分为列」，本仓按「一个 benchmark 行 = 一条 evidence、取自家模型列」拆成 (模型档 × 档位) × 10 条；**竞品行分只进 notes，不单列行**。
+- 九项评级与总分是官方换算后的 **1–10 整数评级**口径（漂移项数值越大表示首尾漂移越小），总分是五项全片质量（0.030 / 0.030 / 0.030 / 0.255 / 0.255）与四项漂移（各 0.099）的加权合成；跨模型比较须对齐同一档位与同一评测条件。
+- 5.4 节用户研究的胜率**只出现在位图**，本轮未归档该位图、也**未做人工视觉转写**，故该行记 pending、数值置 null，不臆造任何胜率（红线 1 / 红线 4）。
+- 官方未印参数规模与上下文长度，`params` / `context_window` 留 null；未印 temperature / top_p / 运行次数等协议键，`protocol` 对应字段一律 null。
+
+### 新 benchmark id（3 个，均不建实体）
+
+| id | 条数 | 官方协议公开程度 | 处置 |
+|---|---|---|---|
+| `heliosbench` | 80 | 部分（论文附录 B 给出九项指标的定义、测量方式与权重，但题集、跑测样本与榜单未公开） | new-benchmark，不建实体、由兜底页承载；已在 `unmapped_ids` 登记不进对照的理由 |
+| `heliosbench-naturalness-evaluator` | 4 | 同上（附录 B.3 的评审器选择研究） | 同上 |
+| `heliosbench-user-study` | 1 | 否（人工偏好胜率） | 同上 |
+
+> 本仓已有 **101** 个 release 走同一条「new-benchmark + 兜底页」路径（如 `wepm-embedding-average`、`wemm-video` 的各项读数），本批沿用该形状，不新建实体。
+
+### 跳过清单（本轮窗口内检索到、但不建档）
+
+| 候选 | 判定 |
+|---|---|
+| 腾讯混元 HyEEG（2026-11-20） | **并发批次已建档**（`tencent/hyeeg`，42 条 evidence + 新建「EEG 冻结线性探针评测面板」实体，合入 main 的 `085634a`）；本批**未发现**该发布——其官方来源 `raw.githubusercontent.com`（混元 `hyra-results` README）在本机网络不可达，本轮未取回，故不重复建档 |
+| Google「Humanity's First Exam」（2026-11-24） | **已在第七十七批建档**：benchmark 实体 `humanitys-first-exam` + 25 个 release 上的 29 条 evidence 回填；本批只做查重，不重复建档、不重复写数 |
+| Google「Finding faster quantum algorithms with agents and formal verification」（2026-11-23） | 研究文章，无模型发布与模型评测数据；第七十六批已归为非独立模型发布 |
+| Google「Introducing Tool Retrieval in the Gemini API」/「Introducing file slicing controls in the Gemini API」 | 产品功能更新（product），非模型发布 |
+| 字节跳动 SeedRealtime 音频-视觉全双工 LLM | 官方博客页正文印刷日为 **2026-08-05**，账本已建档（`seedrealtime`）；本轮 sitemap 的 `lastmod=2026-11-26` 是**页面修订时间不是发布日**，按口径排除 |
+| 字节跳动「seed-stem 分子逆向合成挑战赛」 | 赛事公告，非模型发布（前批已归类） |
+| 腾讯 FlashTopK / ORAV-Bench / AppCIF-Bench / EmoReward（2026-11-02 ~ 11-05） | 官方 GitHub 组织下的研究仓与数据集仓，非独立模型发布（第七十批已归类） |
+| 微软 new-sitemap 窗口内条目（`introducing-mai-licensed-weights` / `rl-infrastructure-at-microsoft-ai`） | 前者账本已建档，后者是基础设施类文章，均非新模型发布 |
+| 智谱 GLM-5.5 / GLM-6 / GLM-5-4-1 / GLM-5-4-mini 等 slug 探测 | 全部 404；`docs.z.ai` 可达但新版本清单未更新，GLM 最新仍是账本已有的 GLM-5.4（2026-11-23） |
+| Anthropic `anthropic-prices-initial-public-offering`（2026-11-18） | 公司公告，非模型发布；模型总览页本轮只解析出 Opus 5.5 / Fable 5.2 两个型号标识，均已建档 |
+| DeepSeek 2026-11-13 的「全套应用 API」条目 | 平台 API 更新，非模型发布；DeepSeek 最新模型仍是账本已有的 V4.1-Flash |
+| 字节跳动 Seedream-5-5 / 豆包专项线、谷歌 Gemini 4 Neon / Hydrogen / Carbon、智谱 GLM-5.4、腾讯 Hy4 / Omnie / WeMM 系列 | 账本已建档，窗口内无新版本 |
+| StepFun 13 个模型指南页 | 全部命中账本已有条目，无新模型 |
+| Thinking Machines sitemap（19 news / 5 model-card） | 5 个 model-card 全部命中账本已有条目，无新发布 |
+| 小米 MiMo 博客页 | JS 渲染，入口可达但取不到新增条目；账本最新仍是 Mimo v2.6 |
+| Particle（`particle.ai/blog` 仅 particle-1 一篇） | 无新发布 |
+
+### 通道事实（本轮实际不可达 / 降级的渠道）
+
+本轮以下渠道在**本机网络层不可达**（Node `fetch` 与 `curl.exe` 均返回连接失败，非 UA 或渲染问题），相关厂商**只做到入口回读**，不得声称穷尽：
+
+| 渠道 | 事实 |
+|---|---|
+| `huggingface.co`（15 个官方组织 API 全量扫描） | 连接失败（Node 与 curl 一致）→ HF 侧「查漏」通道本轮不可用 |
+| `mistral.ai`（RSS 与 `docs.mistral.ai` changelog） | 连接失败 → Mistral 本轮只做到入口回读；账本最新仍是 Mistral Large 4 OSS（2026-10-29） |
+| `docs.x.ai` / `research.meta.ai` / `ai.meta.com` | 连接失败 → xAI 与 Meta 本轮只做到入口回读；账本最新分别是 Grok 4.7（2026-08-10）与 Muse Ember（2026-11-09） |
+| `raw.githubusercontent.com`（QwenLM README） | 连接失败 → Qwen 本轮只做到入口回读；账本最新仍是 Qwen3-8-Max（2026-08-03） |
+| `z.ai/blog`（含 `glm-5-4` 等已知 slug） | 静态 GET 返回 nginx 404（渠道表已记的脾气），`docs.z.ai` 可达但新版本清单未更新 |
+| OpenClaw CLI `cron get / list` | 需要本机 gateway（`ws://127.0.0.1:18789`），本轮 gateway 不可达 → legacy 声明的启用状态改由 OpenClaw 状态库只读回读确认（见下） |
+
+### 开工前收口与互斥证据
+
+- **情况 B（上一批已收口）**：开工时 `gh pr list --state open` 为空（无待合并的上一批 PR），`origin/main` 头为 `f157b3a`（第八十一批之后的 handoff 提交），判定上一批已收口 → 本批**未重跑第八十一批、未改动其任何产物**。
+- **并发批次（rule D）**：本轮开工后，另一实例的 `model-release-daily-20261129T010054Z` 已先合入 main（`085634a` + 勘误 `12d285c`）→ 按规则**不重跑、不重开分支**：把 `origin/main` 并入本轮分支（merge 提交 `a7cf980`），README 批次节按「先旧后新」拼接、`model-coverage.json` / `ingest-checkpoint.json` 取较新一侧再跑 `reconcile-coverage.mjs` 重建、`evals.epub` 与 `auto-benchmark-ids.json` 用构建重建，然后重跑全部门禁，沿用同一分支与同一个 PR。
+- **隔离工作树**：本轮全部改动落在独立 worktree `C:/Users/cheng/code/github/.worktrees/evals/model-release-daily-20261128T233120Z`（分支 `model-release-daily-20261128T233120Z`，基于 `origin/main` @ `f157b3a`），主检出 `C:/Users/cheng/code/github/evals` 未被改动。
+- **legacy OpenClaw 声明**：`workflow:daily-model-releases-and-provider-refresh`（job_id `db2e30ef-541a-49e2-af4a-bcdff12831e9`）在本轮开工前**已是禁用状态**（OpenClaw 状态库 `cron_jobs.enabled = 0`，且 job JSON 的 `enabled = false`），与本仓 `task-routing.yaml` 的 `schedule_legacy_exclusive` 声明一致 → **两个执行器不会跑同一个 cycle**。本轮未启用任何新的定时执行器。
+- **本地门禁互斥**：调度器的 `evals-model-release-cwr.lock` 与 `project-evals.lease` 两个锁在本轮执行期间由调度器持有。
+
+### 门禁
+
+| 门禁 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ exit 0；候选 763、`need_reverify = 0`、未决候选 0 |
+| `node scripts/validate-model-coverage.mjs` | ✓ exit 0 |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 282（official 268）** / **evidence edges 5276**；模板档案 514 个通过校验，待升级存量 1 个（backlog 只减不增） |
+| `node --test tests/*.test.mjs` | ⚠️ **188 项中 187 项通过**；唯一失败项是 `tests/learning-agent-run-eval.test.mjs` 的「importing the evaluator produces no CLI output or process exit」——该用例把 Windows 盘符路径 `C:\...` 直接喂给 `await import()`，Node 抛 `ERR_UNSUPPORTED_ESM_URL_SCHEME`（POSIX 路径无盘符，故 Linux CI 不受影响）。已在**未含本批任何改动的 pristine `origin/main`（f157b3a）独立 worktree** 上复现同一失败 → **属存量环境问题，与本批改动无关**；本批不改动测试代码、不做掩盖。 |
+| `npm run build` | ⚠️ 在本 Windows 主机上**止步于第一步 `npm run test`**（同上存量失败）；其余各步单独执行全绿：`npm run sync:skills:check` ✓ / `npm run validate:data` ✓ / `npm run validate` ✓ / `npm run build:epub:official` ✓ / `npm run build:web` ✓ / `npm run validate:site` ✓。CI（Linux）不受影响。 |
+| `npm run sync:skills:check` | ✓ 零漂移（本批未改 `.claude/skills/`） |
+
+> **本批自身引入并已修好的一处失败**（留痕供审计对照）：首轮跑 `npm run test` 时另有**一个由本批引入**的失败——`tests/compare-audit.test.mjs` 要求每个记录到的评估 id 都能对上评估档案、别名，或已在 `data/compare-rules.json` 的 `unmapped_ids` 说明为何不进对照。本批新增的 `heliosbench` / `heliosbench-naturalness-evaluator` 当时未登记 → **已在本批内补登记**（连同 `heliosbench-user-study`），复跑后该用例通过。
+
+### 汇总
+
+- **新增 release**：**1** 个 = 腾讯混元 1（`movieroll`，Base / Distilled 两档）
+- **新增 evidence**：**85** 条 = **84 verified + 1 pending**（pending 的 1 条是 5.4 节用户研究，胜率只在位图中，未做视觉转写）
+- **新增 benchmark id**：**3** 个（`heliosbench`、`heliosbench-naturalness-evaluator`、`heliosbench-user-study`；new-benchmark，兜底页已生成，不建实体）
+- **新增 benchmark 实体**：**0** 个（实体数 516 不变）
+- **新增归档目录**：**1** 个（`models/2026-11-16-movieroll/`）
+- **新增厂商**：无（仍为 18 家）
+- **候选数**：763 → **764**；`need_reverify = 0`；未决候选 **0**
+- **official release 数**：267 → **268**；official evidence edges 5125 → **5210**（+85；validate-data 口径 5191 → **5276**）
+- **自动基准 id 索引**：`data/generated/auto-benchmark-ids.json` 384 → **387**（+3 个 helios 兜底页 id）
+- **检查点**：`last_scan_at=2026-11-29`；`last_max_release_date` **保持 2026-11-25**（本批入库最大发布日 2026-11-16 小于原锚点，锚点只前进不回退）
