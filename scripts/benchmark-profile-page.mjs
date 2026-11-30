@@ -78,7 +78,7 @@ export function renderProfile(b, profile, ctx) {
   const links = profile.sources
     .map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(KIND_LABEL[s.kind] || s.kind)} ↗</a>`).join("");
 
-  const ledger = ctx.ledgerRows.length ? `<div class="table-wrap"><table class="pf-table"><thead><tr><th>发布日期</th><th>模型</th><th>分数</th><th>口径</th><th>来源</th></tr></thead><tbody>${ctx.ledgerRows.map(r => `<tr><td class="num">${esc(r.date || "—")}</td><td><a href="${esc(r.modelHref)}">${esc(r.model)}</a><br><span class="refs">${esc(r.vendor)}</span></td><td class="num">${esc(r.score)}${r.status === "verified" ? "" : " <span class=\"refs\">（图表读数）</span>"}</td><td>${esc(r.protocol || "未写明")}</td><td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.attr)} ↗</a>` : esc(r.attr)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="pf-missing">本站账本里还没有厂商发布引用这个评测。</p>`;
+  const ledger = ctx.ledgerRows.length ? `<div class="table-wrap"><table class="pf-table"><thead><tr><th>发布日期</th><th>模型</th><th>分数</th><th>口径</th><th>来源</th></tr></thead><tbody>${ctx.ledgerRows.map(r => `<tr><td class="num">${esc(r.date || "—")}</td><td><a href="${esc(r.modelHref)}">${esc(r.model)}</a><br><span class="refs">${esc(r.vendor)}</span></td><td class="num">${esc(r.score)}${r.status === "verified" ? "" : " <span class=\"refs\">（图表读数）</span>"}</td><td>${esc(r.protocol || "未写明")}</td><td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.attr)} ↗</a>` : esc(r.attr)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="pf-missing">本站还没有收录厂商官方发布对这个评测的引用。</p>`;
 
   const toc = [...PROFILE_SECTIONS.filter(d => profile.sections[d.key]).map(d => [d.key, d.title]), ["ledger", "本站收录的发布成绩"], ["adoption", "发布引用时间轴"], ["links", "官方链接"], ["refs", "参考来源"]]
     .map(([k, t]) => `<a href="#p-${k}">${esc(t)}</a>`).join("");
@@ -88,7 +88,7 @@ export function renderProfile(b, profile, ctx) {
   <nav class="pf-toc" aria-label="本页目录">${toc}</nav>`,
     sections: PROFILE_SECTIONS.map(secHtml).join("\n"),
     ledger: `<section class="pf-sec" id="p-ledger"><h2 class="detail-sec">本站收录的发布成绩</h2>
-  <p class="refs">来自本站证据账本（厂商官方发布中的原始数值，按分数从高到低）。厂商自报与上方官方榜单的脚手架、推理档位可能不同，只有口径一致时才可横向比较。</p>${ledger}</section>`,
+  <p class="refs">来自本站收录的官方发布成绩（厂商官方发布中的原始数值，按分数从高到低）。厂商自报与上方官方榜单的脚手架、推理档位可能不同，只有口径一致时才可横向比较。</p>${ledger}</section>`,
     links: `<section class="pf-sec" id="p-links"><h2 class="detail-sec">官方链接</h2><div class="ext-links">${links}<a href="../">← 返回评估大全</a></div></section>`,
     refs: `<section class="pf-sec" id="p-refs"><h2 class="detail-sec">参考来源</h2><ol class="pf-refs">${profile.sources.map(s => `<li id="src-${esc(s.id)}"><span class="kind">${esc(KIND_LABEL[s.kind] || s.kind)}</span>${esc(s.title)} · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="refs">（访问于 ${esc(s.accessed)}）</span></li>`).join("")}</ol></section>`,
   };
@@ -176,7 +176,7 @@ export function renderProfileV2(b, ent, ctx) {
   const table = (cols, rows, stack = true) => `<div class="table-wrap"><table class="pf-table${stack ? " pf2-table-stack" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td data-th="${esc(cols[i])}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const tops = ledgerTops(ctx.ledgerRows);
   const topLine = (r, label) => r ? `${label} <b>${esc(r.score)}</b> · ${esc(r.modelName)} · ${esc(r.date || "日期未写明")} · ${esc(r.attr)}` : "";
-  const topHTML = [topLine(tops.with, "带工具"), topLine(tops.no, "无工具")].filter(Boolean).join("<br>") || "本站账本暂无分数";
+  const topHTML = [topLine(tops.with, "带工具"), topLine(tops.no, "无工具")].filter(Boolean).join("<br>") || "本站暂无收录分数";
   const ds = ent.dataset || {};
   const m0 = (ent.metrics || [])[0];
 
@@ -187,7 +187,7 @@ export function renderProfileV2(b, ent, ctx) {
   <div><div class="k">首次发布</div><div class="v">${esc(p.header.first_release.v)}${cite(p.header.first_release.cite)}</div></div>
   <div><div class="k">题量</div><div class="v"><b>${esc(ds.sample_count.toLocaleString("en-US"))}</b> 题（公开集）${cite(ds.cite)}</div></div>
   <div><div class="k">主要指标</div><div class="v">${esc(m0.name)}（${esc(m0.direction)}）${cite(m0.cite)}</div></div>
-  <div class="wide"><div class="k">当前最高分（本站证据账本，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
+  <div class="wide"><div class="k">当前最高分（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
 </div>`;
   const body = PROFILE_V2_LAYOUT.filter(d => !d.appendix);
   const apx = PROFILE_V2_LAYOUT.filter(d => d.appendix && !(d.optional && !p[d.key]));
@@ -220,7 +220,7 @@ export function renderProfileV2(b, ent, ctx) {
     if (l.auto === "ledger-top") {
       const t = tops.with || tops.no;
       const body = [tops.with && `带工具 ${tops.with.score}（${tops.with.modelName}，${tops.with.date || "日期未写明"}）`, tops.no && `无工具 ${tops.no.score}（${tops.no.modelName}，${tops.no.date || "日期未写明"}）`].filter(Boolean).join("；");
-      return `<li><div><b>${esc(l.label)}</b> · <span class="val">${t ? esc(t.score) : "暂无"}</span></div><div class="note">${esc(body || "本站账本暂无分数")}。厂商自报，口径见附录 C。</div></li>`;
+      return `<li><div><b>${esc(l.label)}</b> · <span class="val">${t ? esc(t.score) : "暂无"}</span></div><div class="note">${esc(body || "本站暂无收录分数")}。厂商自报，口径见附录 C。</div></li>`;
     }
     return `<li><div><b>${esc(l.label)}</b> · <span class="val">${esc(l.value)}</span>${cite(l.cite)}</div>${l.note ? `<div class="note">${esc(l.note)}</div>` : ""}</li>`;
   }).join("");
@@ -245,11 +245,11 @@ export function renderProfileV2(b, ent, ctx) {
   const or = p.official_results;
   const vB = or ? part("official_results", "B · 官方结果快照", table(or.table.columns, or.table.rows.map(r => r.map(v => esc(v ?? "—"))), false) + `<p class="refs">快照日期 ${esc(or.table.as_of)}${cite(or.cite)}</p>`) : "";
   const lr = ctx.ledgerRows;
-  const vC = part("ledger", "C · 本站收录的发布成绩", `<p class="refs">来自本站证据账本（厂商官方发布中的原始数值，按分数从高到低）。厂商自报与官方结果的脚手架、推理档位可能不同，只有口径一致时才可横向比较。</p>` + (lr.length ? table(["发布日期", "模型", "分数", "口径", "来源"], lr.map(r => [
+  const vC = part("ledger", "C · 本站收录的发布成绩", `<p class="refs">来自本站收录的官方发布成绩（厂商官方发布中的原始数值，按分数从高到低）。厂商自报与官方结果的脚手架、推理档位可能不同，只有口径一致时才可横向比较。</p>` + (lr.length ? table(["发布日期", "模型", "分数", "口径", "来源"], lr.map(r => [
     `<span class="num">${esc(r.date || "—")}</span>`, `<a href="${esc(r.modelHref)}">${esc(r.model)}</a><br><span class="refs">${esc(r.vendor)}</span>`,
     `<span class="num">${esc(r.score)}</span>${r.status === "verified" ? "" : ' <span class="refs">（图表读数）</span>'}`,
     esc([r.variant, r.protocol].filter(Boolean).join(" · ") || "未写明"),
-    r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.attr)} ↗</a>` : esc(r.attr)]), false) : `<p class="pf-missing">本站账本里还没有厂商发布引用这个评测。</p>`) + ctx.comparabilityHTML);
+    r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.attr)} ↗</a>` : esc(r.attr)]), false) : `<p class="pf-missing">本站还没有收录厂商官方发布对这个评测的引用。</p>`) + ctx.comparabilityHTML);
   const vD = part("adoption", "D · 发布引用时间轴", ctx.adoptionHTML);
   const vE = part("related", "E · 相关评测", ctx.relatedHTML || `<p class="pf-missing">暂无同类别评测。</p>`);
   const vF = part("refs", "F · 参考来源", `<ol class="pf-refs">${p.sources.map(s => `<li id="src-${esc(s.id)}"><span class="kind">${esc(KIND_LABEL[s.kind] || s.kind)}</span>${esc(s.title)} · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="refs">（访问于 ${esc(s.accessed)}）</span></li>`).join("")}</ol>`, `<span class="pf2-meta">${p.sources.length} 个权威来源 · 核验于 ${esc(p.verified_at)}</span>`);
