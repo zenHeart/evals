@@ -31,7 +31,7 @@
 | **MMLU** | 57 学科四选一，测通识知识覆盖面（已近饱和） | [huggingface.co/datasets/cais/mmlu](https://huggingface.co/datasets/cais/mmlu) | 第 9 章 |
 | **MMLU-Pro** | 10 选项 + 强制 CoT 的 MMLU 强化版，抗猜测与饱和 | [huggingface.co/datasets/TIGER-Lab/MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) | 第 9 章 |
 | **MMLU-Redux** | 人工修订 MMLU 错标注子集，修复噪声标签 | [github.com/Felhof/MMLU-Redux](https://arxiv.org/abs/2406.04127) | 第 9 章 |
-| **WinoGrande** | 44k 代词消歧常识题 | [leaderboard.allenai.org/winogrande](https://leaderboard.allenai.org/winogrande) | 第 9 章 |
+| **WinoGrande** | 44k 代词消歧常识题 | [leaderboard.allenai.org/winogrande](https://github.com/allenai/winogrande) | 第 9 章 |
 | **HellaSwag** | 情境续写常识推理（已饱和 95%+） | [rowanzellers.com/hellaswag](https://rowanzellers.com/hellaswag/) | 第 9 章 |
 | **DROP** | 段落阅读 + 数值推理（计数/排序/算术） | [allenai.org/data/drop](https://allenai.org/data/drop) | 第 9 章 |
 | **GPQA 主站** | GPQA 官方主站与论文入口 | [gpqa.github.io](https://github.com/idavidrein/gpqa) | 第 10 章 |
@@ -78,7 +78,7 @@
 | **GAIA** | 通用助手多步推理 + 工具使用 | [huggingface.co/spaces/gaia-benchmark/leaderboard](https://huggingface.co/spaces/gaia-benchmark/leaderboard) | 第 14 章 |
 | **BFCL v3** | 函数调用能力专项（单/并行/嵌套/多轮） | [gorilla.cs.berkeley.edu/leaderboard.html](https://gorilla.cs.berkeley.edu/leaderboard.html) | 第 11 章 |
 | **MLE-bench** | 75 个 Kaggle 真实比赛端到端 | [github.com/openai/mle-bench](https://github.com/openai/mle-bench) | 第 14 章 |
-| **Cybench** | 40 个真实 CTF 网络安全任务 | [cybench.cs.berkeley.edu](https://cybench.cs.berkeley.edu/) | 第 14 章 |
+| **Cybench** | 40 个真实 CTF 网络安全任务 | [cybench.cs.berkeley.edu](https://cybench.github.io/) | 第 14 章 |
 | **AndroidWorld** | Android 真机 / 模拟器 116 任务 | [android-world.github.io](https://github.com/google-research/android_world) | 第 14 章 |
 | **AgentBench** | 8 环境综合 Agent 评测（OS/DB/网页/游戏） | [github.com/THUDM/AgentBench](https://github.com/THUDM/AgentBench) | 第 14 章 |
 

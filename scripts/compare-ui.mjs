@@ -166,6 +166,21 @@ export function compareHTML(res,A,B,uc,rel='../',opt={}){
   ${ref||refRest?`<details class="csec sub ref" id="cmp-ref-wrap" open><summary><h2 id="cmp-ref">仅作参考 <span class="n">${res.reference.length}</span></h2></summary><p class="csec-hint">这些评估属于${title}，但没有可靠的 0–100 换算（含厂商内部评测、Elo 或胜率这类相对读数），只列原始分数，不判胜负，也不进入同题对照（不按 0 计）。</p>${ref?`<ul class="clist" role="list">${ref}</ul>`:''}${refRest}</details>`:''}`;
 }
 
+/** 多模型排序结果：先显示同一领域固定分母上的分数，再单列证据覆盖和可排序状态。 */
+export function rankHTML(res,uc,rel='../'){
+  const rows=res.models||[];
+  const fmtScore=v=>Number.isFinite(v)?(Math.round(v*10)/10).toFixed(1):'—';
+  const fmtPct=v=>Number.isFinite(v)?`${Math.round(v*100)}%`:'—';
+  const status={high:'证据充分',medium:'证据中等',low:'覆盖偏低',insufficient:'证据不足'};
+  const body=rows.map((item,index)=>{
+    const m=item.model;
+    const rank=item.rank===null?'—':String(item.rank);
+    const cls=item.rankable?'':' muted';
+    return `<tr class="${item.rankable?'':'unranked'}"><td class="rank-no">${rank}</td><td><a href="${rel}models/${esc(m.release_id)}/#${esc(m.id)}">${esc(m.name)}</a><small>${esc(m.vendor_label)}</small></td><td class="rank-score${cls}">${fmtScore(item.score)}<small>0–100</small></td><td class="rank-coverage">${fmtPct(item.coverage)}<small>${item.evidenceCount}/${res.eligibleCount} 项有已核验分数</small></td><td><span class="rank-quality ${item.quality}">${status[item.quality]}</span></td></tr>`;
+  }).join('');
+  return `<section class="rank-section" aria-labelledby="rank-title"><div class="rank-intro"><h2 id="rank-title">同一领域的多模型排序</h2><p>分母固定为本领域全部 ${res.eligibleCount} 项可计分评估的引用权重。引用权重按有来源 URL、A/B 来源等级、已核验数值的不同发布计数并去重，${res.eligibleCount?'每项权重为 cᵢ / Σcⱼ':'当前没有可计分评估'}。缺失分数会降低能力分，同时保留覆盖率，证据不足的模型不强行给排名。</p></div><div class="rank-scroll"><table class="rank-table"><thead><tr><th>排名</th><th>模型</th><th>能力分</th><th>证据覆盖</th><th>状态</th></tr></thead><tbody>${body}</tbody></table></div><p class="rank-footnote">能力分公式为 Σ(wᵢ × 归一化分数ᵢ) / Σwᵢ，归一化方向、单位、评测版本和测试条件沿用逐项对照规则。排序结果仅适用于当前领域和当前数据快照。</p></section>`;
+}
+
 export const COMPARE_CSS=`
 .choose-main{max-width:1040px}
 .choose-main h1{margin:.2em 0 .3em}
@@ -183,10 +198,12 @@ export const COMPARE_CSS=`
 @media (max-width:560px){.choose-main fieldset.domain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.domain label{padding:7px 4px;font-size:14px}}
 .dom-stat{margin:6px 0 0;padding-left:1.1em}.dom-stat li{margin:2px 0}
 .duo{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+.more-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.add-model{justify-self:start;font-size:13px;padding:7px 11px;border-radius:7px}
 .cbx{position:relative;min-width:0}
 .cbx label{display:block;font-size:13px;font-weight:600;color:var(--graphite);margin-bottom:4px}
 .cbx .tag-a,.cbx .tag-b{display:inline-block;inline-size:9px;block-size:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.tag-a{background:var(--ink)}.tag-b{background:var(--pin)}
+.tag-a{background:var(--ink)}.tag-b{background:var(--pin)}.tag-c{background:var(--ok)}.tag-d{background:var(--warn)}.tag-e{background:var(--graphite)}
 .cbx-field{display:flex;gap:6px}
 .choose-main .cbx input{flex:1;min-width:0;width:100%;font-size:16px;padding:10px 12px;border-radius:8px}
 .choose-main .cbx button.clr{flex:none;padding:0 12px;border-radius:8px;color:var(--graphite)}
@@ -209,6 +226,7 @@ export const COMPARE_CSS=`
 .mh-sub{display:block;font-size:12.5px;color:var(--graphite)}
 .cmp-head .tools{display:flex;gap:8px;flex-wrap:wrap}
 .cmp-head .tools button{font-size:13px;padding:5px 10px;border-radius:6px}
+.rank-head{margin:0 0 14px;padding:10px 0;border-bottom:2px solid var(--ink)}.rank-head .tools{display:flex;gap:8px;flex-wrap:wrap}.rank-head .tools button{font-size:13px;padding:5px 10px;border-radius:6px}.rank-head-title{margin:8px 0 0;color:var(--graphite);font-size:14px}
 .verdict{padding:22px 0 18px;border-bottom:1px solid var(--rule)}
 .vd-k{font-weight:700;font-size:15px}.vd-k small{display:block;font-weight:400;color:var(--graphite);font-size:12.5px}
 .vd-v{text-align:end;font-variant-numeric:tabular-nums}
@@ -261,8 +279,12 @@ export const COMPARE_CSS=`
 .method{margin:34px 0 0;border-top:1px solid var(--rule);padding-top:14px;color:var(--graphite);font-size:14px}
 .method summary{cursor:pointer;font-weight:600;color:var(--ink)}
 .method li{margin:4px 0}
+.rank-section{margin:26px 0 0;padding:18px 0;border-top:1px solid var(--rule)}
+.rank-intro h2{font-size:18px;margin:0 0 6px}.rank-intro p,.rank-footnote{margin:0;color:var(--graphite);font-size:14px;max-width:78ch;line-height:1.6}
+.rank-scroll{overflow-x:auto;margin-top:12px}.rank-table{width:100%;border-collapse:collapse;min-width:650px;font-size:14px}.rank-table th,.rank-table td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:start;vertical-align:middle}.rank-table th{font-size:12px;color:var(--graphite);font-weight:600}.rank-table td small{display:block;color:var(--graphite);font-size:12px;margin-top:2px}.rank-table .rank-no{font:700 18px/1 var(--mono);width:48px}.rank-score{font:700 18px/1 var(--mono);white-space:nowrap}.rank-score.muted,.rank-table .unranked .rank-no{color:var(--graphite)}.rank-quality{display:inline-block;padding:3px 7px;border-radius:999px;font-size:12px;background:var(--pin-soft)}.rank-quality.high{color:var(--ok)}.rank-quality.low,.rank-quality.insufficient{color:var(--warn)}.rank-footnote{margin-top:10px;font-size:12.5px}
 @media (max-width:720px){
   .duo{grid-template-columns:1fr;gap:8px}
+  .more-models{grid-template-columns:1fr;gap:8px}
   .choose-main button.swap{justify-self:center;block-size:36px;inline-size:36px;transform:rotate(90deg)}
   .cmp-grid,.vd-row,.crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px}
   .cmp-head{padding:8px 0}

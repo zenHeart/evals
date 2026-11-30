@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
+import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,rankModels,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
 import {compareHTML,scoreText} from '../scripts/compare-ui.mjs';
 import {chipScoreText,chipScoreTip,chipTip,chipBenchName} from '../scripts/model-ui.mjs';
 
@@ -51,6 +51,20 @@ test('计分规则：use-case 声明优先；档案只认唯一的有界指标�
 test('引用次数按不同发布计数，同一发布多个变体只算一次',()=>{
   const rel=[{id:'r1',evidence:[{benchmark_id:'hot'},{benchmark_id:'hot'},{benchmark_id:'cold'}]},{id:'r2',evidence:[{benchmark_id:'hot'}]},{id:'r3',evidence:[]}];
   assert.deepEqual(citationCounts(rel,['hot','cold','x']),{hot:2,cold:1,x:0});
+});
+test('多模型排序：引用权重固定、覆盖率单列、加入无关候选不改变已有分数',()=>{
+  const A=M('a',[ev('hot',80),ev('cold',60)]);
+  const B=M('b',[ev('hot',70),ev('cold',70)]);
+  const C=M('c',[ev('inhouse',100)]);
+  const empty=M('empty',[]);
+  const one=rankModels(dom,[A,B,C],{minCoverage:.1,minEvidence:1});
+  const two=rankModels(dom,[A,B,C,empty],{minCoverage:.1,minEvidence:1});
+  const a1=one.models.find(x=>x.model.key==='a'),a2=two.models.find(x=>x.model.key==='a');
+  assert.ok(a1.rankable&&a1.evidenceCount===2);
+  assert.equal(a1.score,a2.score,'无关候选不能改变既有模型分数');
+  assert.equal(a1.coverage,40/50);
+  assert.equal(one.models.find(x=>x.model.key==='c').rankable,true,'有一项证据时仍可展示候选，但覆盖率单独暴露');
+  assert.equal(two.models.find(x=>x.model.key==='empty').rank,null);
 });
 test('全目录加权平均：缺失记 0，分母是全部可计分评估的权重',()=>{
   const A=M('a',[ev('hot',80)]),B=M('b',[ev('cold',70)]);
@@ -144,6 +158,13 @@ test('URL 参数可复现，非法 key 丢弃',()=>{
   const s=readCompareParams(new URLSearchParams('task=w&a=x--1&b=nope'),ucs,models);
   assert.deepEqual(s,{task:'w',a:'x--1',b:''});
   assert.deepEqual(readCompareParams(compareParams(s),ucs,models),s);
+});
+test('URL 参数支持 2、3、5 个模型并去重',()=>{
+  const models=[M('x--1',[]),M('y--2',[]),M('z--3',[]),M('q--4',[]),M('r--5',[])],ucs={coding:dom};
+  const s=readCompareParams(new URLSearchParams('task=coding&models=x--1,y--2,z--3,x--1,q--4,r--5'),ucs,models);
+  assert.deepEqual({task:s.task,a:s.a,b:s.b},{task:'coding',a:'x--1',b:'y--2'});
+  assert.deepEqual(s.models,['x--1','y--2','z--3','q--4','r--5']);
+  assert.equal(compareParams(s).get('models'),'x--1,y--2,z--3,q--4,r--5');
 });
 test('搜索：本领域有分数的优先，没有分数的仍可搜到',()=>{
   const ms=[{...M('a--1',[]),name:'Claude Opus',vendor_label:'Anthropic'},{...M('b--1',[ev('hot',3)]),name:'Claude Sonnet',vendor_label:'Anthropic'},{...M('c--1',[]),name:'Qwen',vendor_label:'Alibaba'}];

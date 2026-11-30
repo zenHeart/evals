@@ -16,11 +16,40 @@ description: evals 仓的模型发布增量入库流程：自动发现自上个�
 
 ## Step 0 · 前置与增量窗口
 
-1. 记录 `git status` 与基线 commit。独立入库要求干净；与用户授权的 issue 修复同批执行时，记录任务开始时的状态并仅提交本任务变更，不回滚或混入无关工作。
-2. 计算扫描窗口：
+1. **开工前收口**（先做，不要跳过）：
 
 ```bash
-node .Codex/skills/ingest-releases/scripts/checkpoint.mjs status
+git fetch origin --prune
+git status --porcelain
+git branch --show-current
+gh pr list --state open --limit 20
+```
+
+按三种情况分流，**不要**一律"停止并报告"：
+
+| 情况 | 判据 | 动作 |
+| --- | --- | --- |
+| A 上一轮断在「开 PR → 合并」之间 | 存在 OPEN PR，且其 head 分支是比本地当前分支更新的 `model-release-daily-*` | **先**确认那个 OPEN PR 的 CI（"Build & Publish"）为绿，**再** squash 合并它（远端分支保留不删除）；然后从更新后的 `origin/main` 开本轮新分支。**不要**重跑那一批 |
+| B 上一轮已收口 | 当前分支是已合并的 `model-release-daily-*`，且没有 OPEN PR | 直接从 `origin/main` 开本轮新分支；当前分支的产物已在 main 里，不要重复提交 |
+| C 别人留下的脏工作树 | `git status --porcelain` 非空 | **立即停止并报告**：不 stash、不切换分支、不覆盖别人的产物 |
+| D **同日并发跑批**（另一实例把同一任务跑了一遍并先合入 main） | `git fetch origin --prune` 后 `git log -1 --format=%cI origin/main` 的时间**晚于本轮开工时间**，且其提交信息是另一条批次的 `model-release-daily-*`；典型症状是本轮 PR 一开就 `mergeable: CONFLICTING`、或 `gh run list --branch <本轮分支>` 查不到自己的 workflow 运行 | **不要重跑、也不要重开分支**：`git merge origin/main` 把并发批次并进来，冲突按「只追加」处理（见下），再重跑全部门禁后继续用原 PR |
+
+**D 的冲突处置（三处各有规矩，不要手合）**：
+
+- `data/model-releases/official/README.md`：双方都是「往文件末尾追加批次节」→ 取 main 的版本，再把本轮批次节**追加到末尾**；两批编号撞车时**本轮编号顺延**（如 main 已是「第六十一批」则本轮编「第六十二批」），并在本批节开头加一段「批次编号说明」写清并发分支名、对方结论与两批为何不矛盾。
+- `data/model-coverage.json`：多为自动合并；合并后**必须重跑 `node scripts/reconcile-coverage.mjs`** 并确认幂等（连续两次 diff 为空），确认对方的候选与本轮的候选都在。
+- `evals.epub` 等**二进制产物**：永不手合——取 main 的版本后按合并后的数据**重新 `npm run build`** 生成。
+
+2. **分支策略**：一律 `git switch -c model-release-daily-<UTC时间戳，如 20261029T010113Z> origin/main`。
+   - **禁止使用本地 main**：它与 origin/main 长期分叉且已落后数十个提交，一律不用。
+   - 禁止 `git branch -D`、禁止 `git push --delete`、禁止删除任何远端分支或历史：**远端分支一律保留**。
+   - 本机 git 身份已按仓库配好（local `zenheart <zenheart_register@163.com>`），直接 commit 即可；若仍报 Author identity unknown，用 `git config --local` 按 `git log -1 --format='%an <%ae>'` 设成仓库既有身份，**不要写全局配置**。
+
+3. 记录基线 commit。独立入库要求干净；与用户授权的 issue 修复同批执行时，记录任务开始时的状态并仅提交本任务变更，不回滚或混入无关工作。
+4. 计算扫描窗口：
+
+```bash
+node .claude/skills/ingest-releases/scripts/checkpoint.mjs status
 ```
 
 输出里的 `window_since → window_until` 就是本次发现窗口（锚点回退 14 天重叠，防止发布文事后补印日期或搜索索引滞后）。
@@ -36,7 +65,7 @@ node .Codex/skills/ingest-releases/scripts/checkpoint.mjs status
 - 模型分类为 `general / vertical / product / unknown`。翻译、语音、图像、视频、OCR 等专项模型必须允许建档；分类只影响任务适配与分数比较，不是排除条件。纯定价、开发者工具或应用功能更新按 product 记录排除原因。
 - **厂商全产品线监测（防遗漏铁律）**：不可将厂商等同于单一旗舰品牌。如 Google 必须覆盖 Gemini 与 Gemma 开源双线；字节跳动必须覆盖豆包与 Seedance/Seedream/SeedRealtime/Seed Audio 专项全模态；微软必须覆盖 MAI 图像/语音/转录与 Phi；Meta 必须覆盖 Llama 与 Muse；Mistral 必须覆盖通用、端侧 Small、OCR 文档智能与代码。
 - **多变体完整性校验**：官方页面或模型卡包含多个尺寸/参数变体时，必须逐列逐行核对大表（如 Gemma 4 涵盖 E2B/E4B/12B Unified/26B/31B，严禁遗漏中间列）。人工后增变体使用 `release_match: "manual"`，不误并首发档案。
-- 运行 `node .Codex/skills/ingest-releases/scripts/scan.mjs --write`，按在册厂商官方域名白名单扫描入口，并把失败/空壳与未扫描分别记录到 `data/model-coverage.json`。此脚本只发现候选，不证明来源内容或模型身份。动态页需 reader/浏览器降级并记录方法。
+- 运行 `node .claude/skills/ingest-releases/scripts/scan.mjs --write`，按在册厂商官方域名白名单扫描入口，并把失败/空壳与未扫描分别记录到 `data/model-coverage.json`。此脚本只发现候选，不证明来源内容或模型身份。动态页需 reader/浏览器降级并记录方法。
 - **双轨发现机制**：增量窗口仅用于发现近期新发布（过去 14 天）；存量回填审计由 `node scripts/reconcile-coverage.mjs` 常态对账，不受增量窗口排除，防止历史模型永久滑脱。
 - 每个 active vendor 都必须有入口状态、扫描时间、失败原因及候选清单；partial 只代表检查过入口，不能声称穷尽历史与分页。
 
@@ -46,6 +75,15 @@ dry-run 到此为止：输出候选清单后结束。
 
 对每个候选，**先归档、后写账本**（`models/` 是一切转写与复核的依据）：
 
+0. **建档前先查既有（防重复建档，红线级）**：写任何文件之前，先按 release id、模型名、来源 URL 三条线索查既有账本与归档目录：
+   `ls data/model-releases/official/<vendor_id>/`、`ls models/ | grep -i <slug>`、以及全库 grep 候选标题关键词。
+   **「本轮窗口内新发现」≠「账本未覆盖」**——窗口只管发现，不管是否已入库。
+   2026-11-14 实测踩坑：OpenAI LifeVal（2026-11-02）在窗口内被重新发现，动手前若不查，
+   会重复新建 `openai/lifeval` release（与第四十八批的 18 条 evidence 重复）并**覆盖**既有的
+   `models/2026-11-02-lifeval/` 归档。查证后发现第四十八批已建 benchmark 实体 + 把 evidence 补录进
+   GPT-5.4/5.5/5.6/6-Astra 四个 release + 已建归档 → 本批撤回重建，不重复写数。
+   **判断口径**：若既有档已用另一种形状覆盖同一批证据（如「benchmark 实体 + 补录进各模型 release」而非「单独建一个 release」），
+   以既有形状为准，只补真正缺的部分，**不改写既有归档**。
 1. **抓取原文**，按降级链：web reader → 备用 reader → 无头浏览器渲染后直读 DOM。
    渠道表已标明各家脾气；"正文有 Evaluations 章节却看不到分数"时先怀疑渲染漏了表格/图片，不要判定为无数据。
 2. **归档**到 `models/YYYY-MM-DD-<model-slug>/`（page.html + images/ + index.md 转录表 + manifest.json），
@@ -79,6 +117,8 @@ npm run build                     # 书校验 + EPUB + 全站构建 + validate-s
 
 > **环境提示**：在 Windows PowerShell 下调试执行脚本时，避免在命令行直接拼接含反引号或复杂 JSON 的命令，建议写入临时 `.mjs` 或通过参数文件运行；系统维护时严禁使用广谱杀进程命令。
 
+> **本批合法回填可能让「真实数据回归」用例失效**（第七十七批实测：给两个模型回填同一基准 HFE 后，原本断言「没有共同评估」的用例变成 k=1，CI 直接红）。处置顺序：**① 先确认数据变化是有据的**（来源、口径、逐条可核），不是回填出错；② **保住原守卫覆盖**——另找一对仍满足该形状的真实模型对替换夹具（可用引擎本身扫候选对后按新断言筛选），别让「无共同评估/数据不足」这条分支失去真实数据覆盖；③ **新增**一条锁住新能力的用例；④ 用例名与注释写明「因 XX 回填，前提不再成立，换到 YY 对」。**禁止为了让 CI 变绿而删断言或直接把期望改成新结果。**
+
 然后本地起服务（如 `npx serve dist` 或既有预览方式）抽查：
 
 - `/releases/` 时间轴出现新结点，徽章为**真实厂商彩色 logo**且居中于脊线；
@@ -90,18 +130,45 @@ npm run build                     # 书校验 + EPUB + 全站构建 + validate-s
 1. 记录扫描检查点（锚点只前进不回退；历史回填不得拉回增量窗口，也不能拿今天冒充发布日期）：
 
 ```bash
-node .Codex/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date <本批最大发布日>
+node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date <本批最大发布日>
 ```
 
-2. 若更新或优化了 `.Codex/skills/` 下的技能定义或脚本，执行：
+   该命令会**一并把覆盖页的展示窗口落账**（`data/model-coverage.json` 的 `window_since` / `window_until` / `last_scan_at`，
+   口径与 `checkpoint.mjs status` 完全一致）。这两个字段曾经是纯手写型元数据——每批漏写就让覆盖页长期显示上一批的窗口，
+   现已自动化。**收口后仍要在 live 覆盖页 grep 一次窗口字符串复核**（数据改了但页面没跟上＝没做完）。
+
+2. 若更新或优化了 `.claude/skills/` 下的技能定义或脚本，执行：
 
 ```bash
 npm run sync:skills               # 自动单向同步镜像至 .agent/skills/
 ```
 
 3. 在 `data/model-releases/official/README.md` **末尾追加**本批报告节（只追加，不改既有批次内容；格式沿用既有批次）。
-4. 提交并推送：commit message 沿用仓内风格（中文、`feat:`/`fix:` 前缀、一行说清本批增量），push 到 main，等 CI 绿。
-5. 向用户交付报告。
+4. **提交与合并**（不直接 push 到 main）：
+   - commit message 沿用仓内风格（中文、`feat:`/`fix:` 前缀、一行说清本批增量）；
+   - `git push -u origin <分支名>` → `gh pr create --base main --title "<中文标题>" --body "<本批报告摘要>"` → `gh pr merge <PR号> --squash --subject "<中文标题>" --delete-branch=false`；
+   - `--delete-branch=false` 若解析异常就**直接省略该 flag**（默认不删分支），**任何情况下都不得使用 `--delete-branch`**；远端分支一律保留。
+   - 推完分支后 GitHub 的 mergeable 会短暂返回 UNKNOWN，等约 10 秒再查，别误判成冲突。
+   - **两批同时改同一批「末尾追加型」生成物时的冲突解法**（README 批次节、`model-coverage.json`、`ingest-checkpoint.json`、`evals.epub`、`auto-benchmark-ids.json`）：**不要用 git 的整块拼接**（会把两批的行粘到同一行）。README 按 `## 第N批（` 标题把两个分支原文各切一段、先旧后新拼接；coverage / checkpoint 取较新批次的一侧，再跑 `node scripts/reconcile-coverage.mjs` 重建；epub / web 产物**不手解**，用 `npm run build:epub:official`、`npm run build:web` 重建。冲突块很多时**循环到 `<<<<<<<` 全部消失**，不要只解第一处。
+
+5. **等 CI 绿**：工作流 "Build & Publish"（`gh run list --branch main`、`gh run watch <run-id>`）。
+   - CI 失败就读日志定位、修好重推，直到绿；runner 池排队十几分钟是常态，不要因为慢就重复推分支。
+   - **REST API 限流（403）读不出结论时**，不要硬等重置，改用不占限流额度的等价证据：① `https://github.com/zenHeart/evals/actions/workflows/build-epub.yml/badge.svg` 的 `<title>`；② `https://github.com/zenHeart/evals/commits/main.atom` 里的发布提交（Publish 是最后一步，它成功才会产生 deploy 提交）。
+
+6. **部署后线上校验**（必须逐条做，不能只看 CI 绿）：
+
+```bash
+curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/releases/
+curl -sL https://evals.zenheart.site/releases/ | grep -c "<新结点 slug>"
+curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/models/<新结点 slug>/
+```
+
+   - 本批若还做了**存量补录**（把此前留空的绝对分值补齐），还要在 live 详情页 grep 具体数值，确认每个数值都出现——补录不上线 = 没做完。
+   - **GitHub Pages 有 CDN 传播延迟**：CI 绿后站点可能还要 1~5 分钟才反映；此时 Last-Modified 与章节数仍是旧值，先等一会儿再判失败。
+   - 本仓部署走 GitHub Pages 官方 action（`actions/deploy-pages`），**远端没有 `gh-pages` 分支**，不要去 fetch 它。
+   - **部署步骤的 artifact 可见性**：deploy-pages 读的是 artifact service 的索引，与 REST 列表各自传播（REST 可见 ≠ 索引已跟上），且它只查一次不重试。工作流现已把等待步骤改为「同通道轮询，取不到就 REST 可见 + 90s 沉降」、部署失败自动重试一次，并以「必须产出 page_url」的断言收口。**若 deploy job 仍失败**：先看等待步骤日志走了哪条通道（`ACTIONS_RESULTS_URL` 只注入 action、不注入 `run:` 步骤），再用 `gh workflow run build-epub.yml --ref main` 重投一次部署（workflow_dispatch 也走部署分支），不要改构建脚本。
+
+7. 向用户交付报告。
 
 ## 交付报告模板
 

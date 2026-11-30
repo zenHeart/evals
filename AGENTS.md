@@ -6,9 +6,9 @@
 > 3. 校验门禁（CI 必过）
 > 4. 工具与文件归属
 
-> **执行合同**：本仓的站点优化执行合同在 [`_docs/goal.md`](_docs/goal.md)；冲突时事实与任务目标以 goal.md 最新版为准，写作风格与章节结构规范以本文件为准。
+> **执行合同**：站点交接与验收记录见 [`docs/handoff/`](docs/handoff/) 及 [`docs/site-review-checklist.md`](docs/site-review-checklist.md)。若交接记录与当前数据、校验器或任务目标不一致，以当前可复现事实为准，写作风格与章节结构规范以本文件为准。
 > **站点验收**：任何页面/功能交付前，按 [`docs/site-review-checklist.md`](docs/site-review-checklist.md) 的四视角读者任务矩阵实测（学习者/查询者/UI 新人/工程师），覆盖对账以证据账本 id 为准。
-> **Agent 技能**：项目技能 canonical 在 `.claude/skills/`（Claude Code 发现目录，唯一事实源）；`.agent/skills/` 是给 Antigravity 等读取 `.agent/skills/` 的 agent 的**单向镜像**（`npm run sync:skills` 生成，勿手改）。严禁在 `.agent/skills/` 中手改代码；CI 通过 `npm run sync:skills:check`（`node scripts/sync-skills.mjs --check`）实施零漂移校验。当前技能：`ingest-releases`——模型发布增量入库（发现窗口内新发布 → 归档 models/ → 写证据账本 → 门禁 → 推送）。
+> **Agent 技能**：项目技能 canonical 在 `.claude/skills/`（Claude Code 发现目录，唯一事实源）；`.agent/skills/` 与 `.agents/skills/` 是不同 agent 运行时的**单向镜像**（`npm run sync:skills` 生成，勿手改）。严禁在镜像目录中手改代码；CI 通过 `npm run sync:skills:check`（`node scripts/sync-skills.mjs --check`）实施零漂移校验。当前技能：`ingest-releases`——模型发布增量入库（发现窗口内新发布 → 归档 models/ → 写证据账本 → 门禁 → 推送）。
 
 ---
 
@@ -122,7 +122,7 @@
 5. **代码 fence 闭合** — 未闭合即失败
 6. **TODO 标记** — 包含 `TODO` / `FIXME` / `XXX` 关键字的章节门禁失败
 7. **数据引用** — 含数字但未标 `（来源：...）` 的句子门禁失败（白名单：年份/版本号）
-8. **技能镜像零漂移** — `npm run sync:skills:check` 验证 `.agent/skills/` 与 `.claude/skills/` 严格一致
+8. **技能镜像零漂移** — `npm run sync:skills:check` 验证 `.agent/skills/`、`.agents/skills/` 与 `.claude/skills/` 严格一致
 9. **数据层契约** — `npm run validate:data` 验证模型与发布覆盖矩阵
 
 **不通过则无法 merge。**
@@ -140,7 +140,7 @@
 | 静态资源与 Logo | `assets/` | 本书 / 第三方商标归属 |
 | 调研素材 | `research/` | 本书 |
 | Canonical 技能 | `.claude/skills/` | 本书（唯一技能事实源） |
-| 镜像技能 | `.agent/skills/` | 本书（只读单向镜像，CI 校验漂移） |
+| 镜像技能 | `.agent/skills/`、`.agents/skills/` | 本书（只读单向镜像，CI 校验漂移） |
 | 部署脚本 | `deploy/` | 本书 |
 | 第三方厂商 logo | 仅在文末 References 中使用，引用即署名 | 第三方 |
 

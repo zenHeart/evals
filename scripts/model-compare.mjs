@@ -64,11 +64,17 @@ export function ruleFromEntity(ent,id){
   return {rule:{unit:unitOf(m.unit),metric:canonMetric(m.id),min:m.range[0],max:m.range[1],direction:m.direction==='lower'?'lower':'higher',allowNullMetric:(ent.metrics||[]).length===1,aliases:aliasesOf(id),source:'benchmark'}};
 }
 
-/** 引用次数：不同官方发布数（releases: [{id, evidence|benchmark_evidence:[{benchmark_id}]}]） */
-export function citationCounts(releases,benchIds){
+/**
+ * 引用次数：不同官方发布数。
+ * 默认保持账本原始计数，quality='verified' 时只把有可核验数值、来源 URL、A/B 来源等级的记录计入权重。
+ * 同一发布的多个变体仍只算一次，避免热门发布或重复录入放大权重。
+ */
+export function citationCounts(releases,benchIds,{quality='all'}={}){
   const out=Object.fromEntries(benchIds.map(id=>[id,0]));
   for(const r of releases||[]){
-    const seen=new Set((r.evidence||r.benchmark_evidence||[]).map(e=>e.benchmark_id));
+    const entries=r.evidence||r.benchmark_evidence||[];
+    const eligible=quality==='verified'?entries.filter(e=>e.status==='verified'&&e.score_status==='reported'&&Number.isFinite(e.value)&&Boolean(e.url||e.source_url)&&['A','B'].includes(e.source_tier)):entries;
+    const seen=new Set(eligible.map(e=>e.benchmark_id));
     for(const id of benchIds)if(seen.has(id))out[id]++;
   }
   return out;
@@ -286,14 +292,63 @@ export function headToHead(domain,A,B){
   }
   return {rows,reference,referenceEmpty,composite,reason,eligibleCount:eligible.length,catalogSize:cat.length};
 }
+
+/**
+ * 同一领域的多模型排序。
+ * 分母固定为领域全部可计分评估的引用权重，因此增加一个无关候选不会改变已有模型的分数。
+ * 缺失分数按 0 计入能力分，同时单独返回 coverage 和 evidence 状态，防止把覆盖不足误读成能力结论。
+ */
+export function rankModels(domain,models,{minCoverage=.25,minEvidence=2}={}){
+  const candidates=(models||[]).filter(Boolean);
+  const catalog=(domain?.catalog||[]).filter(c=>c.eligible);
+  const totalCite=catalog.reduce((sum,c)=>sum+c.cite,0);
+  const denominator=totalCite>0?totalCite:catalog.length;
+  const required=Math.min(minEvidence,catalog.length||1);
+  const rows=catalog.map(c=>{
+    const values=candidates.map(model=>{
+      const side=sideRows(model,c.id,c.rule);
+      if(side.usable.length){
+        const picked=pickOne(side.usable);
+        if(picked.excluded)return {state:'other',reason:picked.excluded,rows:side.usable};
+        return val(picked.row,c.rule,picked.variant);
+      }
+      if(!side.rows.length)return {state:'missing'};
+      if(side.pending.length&&!side.other.length)return {state:'pending',rows:side.pending};
+      return {state:'other',rows:side.other.length?side.other:side.rows};
+    });
+    return {id:c.id,name:c.name,cite:c.cite,rule:c.rule,values};
+  });
+  const ranked=candidates.map((model,index)=>{
+    const cells=rows.map(row=>row.values[index]);
+    const valueRows=cells.filter(x=>x.state==='value');
+    const coveredCite=cells.reduce((sum,x,rowIndex)=>sum+(x.state==='value'?(rows[rowIndex].cite||0):0),0);
+    const score=denominator?cells.reduce((sum,x,rowIndex)=>sum+(x.state==='value'?rows[rowIndex].cite*x.n:0),0)/denominator:0;
+    const coverage=denominator?coveredCite/denominator:0;
+    const rankable=valueRows.length>=required&&coverage>=minCoverage;
+    const quality=rankable?(coverage>=.75&&valueRows.length>=3?'high':coverage>=.5?'medium':'low'):'insufficient';
+    return {model,score,coverage,evidenceCount:valueRows.length,coveredCite,rankable,quality,cells};
+  });
+  ranked.sort((a,b)=>Number(b.rankable)-Number(a.rankable)||b.score-a.score||b.coverage-a.coverage||a.model.key.localeCompare(b.model.key));
+  let rank=0,last=null;
+  for(const item of ranked){
+    if(!item.rankable){item.rank=null;continue;}
+    if(last===null||Math.abs(item.score-last)>1e-9)rank++;
+    item.rank=rank;last=item.score;
+  }
+  return {rows,models:ranked,eligibleCount:catalog.length,totalCite:denominator,minCoverage,minEvidence:required};
+}
 /** 读写 URL：task / a / b（模型 key = releaseId--modelId） */
 export function readCompareParams(params,useCases,models){
   const task=useCases?.[params.get('task')]?params.get('task'):Object.keys(useCases||{})[0]||'';
   // 同一模型在多篇发布里出现时已合并，旧 key 通过 aliases 仍能打开
   const ok=k=>models.some(m=>m.key===k)?k:(models.find(m=>(m.aliases||[]).includes(k))?.key||'');
-  return {task,a:ok(params.get('a')||''),b:ok(params.get('b')||'')};
+  const listed=(params.get('models')||'').split(',').map(ok).filter(Boolean);
+  const unique=[...new Set(listed)];
+  const result={task,a:ok(params.get('a')||'')||unique[0]||'',b:ok(params.get('b')||'')||unique[1]||''};
+  Object.defineProperty(result,'models',{value:unique,writable:true,enumerable:false});
+  return result;
 }
-export function compareParams(s){const p=new URLSearchParams();if(s.task)p.set('task',s.task);if(s.a)p.set('a',s.a);if(s.b)p.set('b',s.b);return p;}
+export function compareParams(s){const p=new URLSearchParams();if(s.task)p.set('task',s.task);const all=[...(s.models||[]),s.a,s.b].filter(Boolean);const unique=[...new Set(all)];if(unique.length>2)p.set('models',unique.join(','));else{if(s.a)p.set('a',s.a);if(s.b)p.set('b',s.b);}return p;}
 /** 每个模型在领域里有可计分数值的评估数（组合框提示用） */
 export function domainCounts(domain,models){
   const c={};

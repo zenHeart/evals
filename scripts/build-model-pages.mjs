@@ -17,14 +17,14 @@ export function selectionData(db){
 /** /choose/ 专用的瘦身数据：只保留领域目录内评测的记录与对照所需字段（selection-data.json 有数 MB，不适合首屏） */
 /** 领域按真实用途划分（「我要拿模型来做 X」），不按学术分类；编程开发数据最充分，作为默认领域 */
 const DOMAIN_LABEL={coding:'编程开发','chinese-longform-writing':'文档写作'},DOMAIN_ORDER=['coding','office-business','computer-use','research-search','knowledge-reasoning','vision-documents','chinese-longform-writing','quant-finance'];
-const KEEP=['id','benchmark_id','variant','metric','unit','value','display','status','score_status','attribution','harness','effort'];
+const KEEP=['id','benchmark_id','variant','metric','unit','value','display','status','score_status','attribution','harness','effort','source_tier','url','locator','last_verified_at','protocol','comparison_scope'];
 /** 领域目录（含引用次数与 0–100 换算规则），构建期算好随数据下发，浏览器不再重复推导 */
 export function domainCatalogs(db){
   setCompareRules(db.compareRules);
   const entities=Object.fromEntries(db.benchmarks.map(b=>[b.id,{name:b.name,metrics:b.metrics||[]}]));
   const official=db.releases.filter(r=>r.source_kind);
   const allIds=[...new Set([...Object.keys(entities),...Object.values(db.useCases).flatMap(u=>[...Object.keys(u.benchmarks||{}),...(u.catalog||[])])])];
-  const cites=citationCounts(official,allIds);
+  const cites=citationCounts(official,allIds,{quality:'verified'});
   return Object.fromEntries(Object.entries(db.useCases).map(([id,u])=>[id,domainCatalog(u,entities,cites)]));
 }
 export function compareData(db){
@@ -125,11 +125,13 @@ export function buildModelPages(db,dist){
  const domainRadios=domains.map((u,i)=>`<label><input type="radio" name="task" value="${esc(u.id)}"${i===0?' checked':''}>${esc(u.title)}</label>`).join('');
  const cbx=(side,label)=>`<div class="cbx" data-side="${side}"><label for="pick-${side}"><span class="tag-${side}" aria-hidden="true"></span>${label}</label><div class="cbx-field"><input id="pick-${side}" name="${side}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-${side}-list" autocomplete="off" spellcheck="false" placeholder="搜索模型名或厂商，如 Claude、Qwen"><button type="button" class="clr" data-clear="${side}" aria-label="清除${label}" hidden>清除</button></div><ul id="pick-${side}-list" role="listbox" aria-label="${label}候选" hidden></ul></div>`;
  const chooseBody = `<p class="eyebrow-mono">模型对比</p>
-<h1>选领域，对比两个模型</h1>
-<p class="choose-lead">按你要拿模型来做的事选领域——编程开发、办公与商务、电脑操作、调研与搜索、知识与推理、视觉与文档、文档写作、量化与金融——再搜两个模型。结论只看两者都做过、版本与测试条件一致的评估（同题对照），每项差距都标出题量误差；一方没有自报时，官方发布页同一张表里同时列出的两者分数可以补上对照（按半权计）；没报告的评估不按 0 分算，单独列为覆盖面。另附一个借全部模型成绩对齐难度后的全库能力估计，供参考。<a href="../models/">浏览全部模型</a></p>
+<h1>选领域，对比模型</h1>
+<p class="choose-lead">按你要拿模型来做的事选领域——编程开发、办公与商务、电脑操作、调研与搜索、知识与推理、视觉与文档、文档写作、量化与金融——先选两个模型，也可以继续添加到五个。两模型显示同题对照，多个模型显示同一领域的能力分、引用权重和证据覆盖。版本、指标或来源不一致的记录会标为待评，不强行排名。<a href="../models/">浏览全部模型</a></p>
 <form class="picker" id="compare-form" action="./" method="get">
   <fieldset class="domain"><legend>领域</legend>${domainRadios}</fieldset>
   <div class="duo">${cbx('a','模型 A')}<button type="button" class="swap" id="swap" aria-label="交换 A 与 B" title="交换 A 与 B">⇄</button>${cbx('b','模型 B')}</div>
+  <div class="more-models" id="more-models" hidden>${cbx('c','模型 C')}${cbx('d','模型 D')}${cbx('e','模型 E')}</div>
+  <button type="button" class="add-model" id="add-model">＋ 添加模型（最多 5 个）</button>
   <p class="sr-only" id="cbx-status" role="status" aria-live="polite"></p>
 </form>
 <div id="compare" class="cmp">

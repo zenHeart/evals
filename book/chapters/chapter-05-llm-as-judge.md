@@ -579,7 +579,7 @@ export async function twoStageJudge(q: string, answer: string, ctx: string) {
 ⭐⭐⭐
 - [Judging LLM-as-a-Judge（Zheng et al. 2023）](https://arxiv.org/abs/2306.05685) — 四大偏差实验的原始出处，本章所有偏差数字的来源
 - [OpenAI Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) — "判别优于生成"与评估反模式清单
-- [AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/grounded-evals/docs/cohens-kappa-for-llm-judges.md) — 为什么用 kappa 而不是 raw agreement 验收判官
+- [AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/docs/guides/cohens-kappa-for-llm-judges.md) — 为什么用 kappa 而不是 raw agreement 验收判官
 
 ⭐⭐
 - [LangSmith Vitest/Jest 集成](https://docs.langchain.com/langsmith/vitest-jest) — 本章 reference-judge 代码的出处（TS evaluator 签名）
