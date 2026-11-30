@@ -1,3 +1,4 @@
+import { validateLearningAgentSpec } from "../scripts/validate-learning-agent-spec.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -105,3 +106,10 @@ test("learning-agent-v1 validator rejects missing provenance", () => {
   assert.match(result.stderr, /prompt_hash/);
 });
 
+
+
+test("learning-agent-v1 spec declares provenance, dimensions and cost latency", () => {
+  const spec = JSON.parse(fs.readFileSync(new URL("../data/eval-specs/learning-agent-v1.json", import.meta.url), "utf8"));
+  assert.equal(validateLearningAgentSpec(spec), true);
+  assert.deepEqual(Object.keys(spec.metrics.cost_latency), ["latency_ms", "input_tokens", "output_tokens", "cost_usd"]);
+});

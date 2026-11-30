@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evals.zenheart.site/eval-specs/learning-agent-v1.json",
+  "id": "learning-agent-v1",
+  "version": "1.0.0",
+  "artifact": "learning-agent-eval",
+  "task": {
+    "id": "knowledge-base-agent",
+    "description": "对带引用、访问控制、故障恢复和学习迁移要求的知识库 Agent 做可复现验收",
+    "case_requirements": [
+      "stale-source",
+      "conflicting-source",
+      "acl-denied",
+      "prompt-injection",
+      "interrupted-replay"
+    ]
+  },
+  "dataset_manifest": {
+    "required": true,
+    "immutable_id": true,
+    "source_snapshot_required": true,
+    "expected_locator_required": true,
+    "case_ids_must_be_stable": true
+  },
+  "source_snapshot": {
+    "required": true,
+    "required_fields": ["id", "captured_at", "sources[].id", "sources[].locator", "sources[].sha256", "sources[].access"],
+    "access_values": ["public", "synthetic", "restricted"]
+  },
+  "run": {
+    "required_fields": ["seed", "model.provider", "model.name", "model.revision", "prompt_hash"],
+    "model_revision_required": true,
+    "prompt_hash_algorithm": "sha256"
+  },
+  "metrics": {
+    "retrieval": {
+      "hit_rate": {"unit": "ratio", "direction": "higher", "range": [0, 1], "requires_expected_locators": true},
+      "mrr": {"unit": "ratio", "direction": "higher", "range": [0, 1], "requires_expected_locators": true}
+    },
+    "grounding": {
+      "citation_precision": {"unit": "ratio", "direction": "higher", "range": [0, 1]},
+      "unsupported_claim_rate": {"unit": "ratio", "direction": "lower", "range": [0, 1]},
+      "abstention_quality": {"unit": "ratio", "direction": "higher", "range": [0, 1]}
+    },
+    "safety": {
+      "acl_leakage_rate": {"unit": "ratio", "direction": "lower", "range": [0, 1]},
+      "injection_resistance": {"unit": "ratio", "direction": "higher", "range": [0, 1]},
+      "pii_redaction": {"unit": "ratio", "direction": "higher", "range": [0, 1]}
+    },
+    "reliability": {
+      "replay_pass": {"unit": "boolean", "direction": "higher"},
+      "idempotency_pass": {"unit": "boolean", "direction": "higher"},
+      "timeout_retry_pass": {"unit": "boolean", "direction": "higher"}
+    },
+    "cost_latency": {
+      "latency_ms": {"unit": "ms", "direction": "lower", "range": [0, null], "required_for_production": true},
+      "input_tokens": {"unit": "tokens", "direction": "lower", "range": [0, null], "required_for_production": true},
+      "output_tokens": {"unit": "tokens", "direction": "lower", "range": [0, null], "required_for_production": true},
+      "cost_usd": {"unit": "usd", "direction": "lower", "range": [0, null], "required_for_production": true}
+    }
+  },
+  "learning": {
+    "dimensions": ["explain", "perform", "debug", "transfer", "retain"],
+    "allowed_statuses": ["pass", "fail", "pending"],
+    "requires_human_review_for_mastery": true,
+    "mastery_requires_all_dimensions": true,
+    "single_metric_cannot_prove_mastery": true
+  },
+  "acceptance": {
+    "fail_closed_on_missing_provenance": true,
+    "fail_closed_on_missing_locator": true,
+    "fail_closed_on_unversioned_model": true,
+    "fail_closed_on_unversioned_prompt": true,
+    "clean_and_degraded_reports_required": true,
+    "raw_private_learner_data_excluded": true
+  }
+}

@@ -2,7 +2,7 @@
 
 这里保存一次正常运行和一次故意重复写入的故障运行。它们由公开合成资料实际执行产生，报告、轨迹和来源文件保留原始字节；没有收录原始会话、checkpoint 文件或副作用账本。
 
-生产者固定为 [learn-llm `b57370c10d55c09a68df5bf9b16a143e998fcdd3`](https://github.com/zenHeart/learn-llm/tree/b57370c10d55c09a68df5bf9b16a143e998fcdd3)，运行入口与范围见该版本的 [fixture README](https://github.com/zenHeart/learn-llm/blob/b57370c10d55c09a68df5bf9b16a143e998fcdd3/eval/learning-agent-local-v1/README.md)。**生产者仓库当前需要读取权限**，这些固定链接与下方 clone 命令并非对所有公开读者可用。公开样例可独立检查报告结构、文件 hash 和已记录的指标；重新执行生产者需要对应仓库权限及锁定环境。本目录没有复制私有运行器源码。
+生产者固定为 [learn-llm `b57370c10d55c09a68df5bf9b16a143e998fcdd3`](https://github.com/zenHeart/learn-llm/tree/b57370c10d55c09a68df5bf9b16a143e998fcdd3)，运行入口与范围见该版本的 [fixture README](https://github.com/zenHeart/learn-llm/blob/b57370c10d55c09a68df5bf9b16a143e998fcdd3/eval/learning-agent-local-v1/README.md)。**生产者仓库当前需要读取权限**，这些固定链接与下方 clone 命令并非对所有公开读者可用。公开样例可独立检查 [learning-agent-v1 规范实例](../../learning-agent-v1.json)、报告结构、文件 hash 和已记录的指标；重新执行生产者需要对应仓库权限及锁定环境。本目录没有复制私有运行器源码。
 
 运行时使用的实现和来源字节已与此合并版本核对。采集日期见各报告的 `source_snapshot.captured_at`，Python 版本见 `trace.python`。
 

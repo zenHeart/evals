@@ -29,7 +29,7 @@
 - **评估大全**：516 个 benchmark 的参考库（测什么、怎么测、分数含义、厂商采用记录），数据源为 `data/benchmarks/` 实体层。每个 benchmark 都有独立详情页（/benchmarks/<id>/），由构建自动生成。
 - **模型能力选择器**：`/choose/` 按编程、办公、电脑操作、调研、知识推理、视觉文档、写作和量化金融八个领域比较模型。支持双模型同题对照，也支持多个候选的综合与专项排序。引用权重、固定范围归一化、版本与测试条件匹配、覆盖率和证据状态都会显示在结果中。跨版本、来源不足或指标不一致的记录保持待核验状态，不进入强制排名。
 - **外部采用信号**：`data/external-validation/openrouter-usage.json` 登记 OpenRouter 周榜的 tokens processed 口径和时间窗。它只作为独立热度信号，不进入能力分，也不与官方或第三方评测重复计权。
-- **学习 Agent 评估证据**：从 [第 21 章 §21.13](book/chapters/chapter-21-rag-agent-eval.md) 阅读报告合同，查阅 [learning-agent-v1 JSON Schema](data/eval-specs/learning-agent-v1.schema.json) 与 [结构校验器](scripts/validate-learning-agent.mjs)；跨仓目标见 [workflow#651](https://github.com/zenHeart/workflow/issues/651)。结构校验通过不代表真实运行已验收或能力已掌握。
+- **学习 Agent 评估证据**：从 [第 21 章 §21.13](book/chapters/chapter-21-rag-agent-eval.md) 阅读报告合同，查阅 [learning-agent-v1 规范实例](data/eval-specs/learning-agent-v1.json)、[JSON Schema](data/eval-specs/learning-agent-v1.schema.json) 与 [结构校验器](scripts/validate-learning-agent.mjs)；跨仓目标见 [workflow#651](https://github.com/zenHeart/workflow/issues/651)。结构校验通过不代表真实运行已验收或能力已掌握。
 
 ## 读者画像
 
