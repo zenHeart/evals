@@ -26,7 +26,9 @@
 ## 站点内容
 
 - **《大模型评估入门》**：32 章（chapter-00 术语速查 + 四大块：建立框架认知 / 方法论与标准流程 / 厂商发布评测全景 / 评估框架实战），提供在线阅读与 EPUB 下载。
-- **评估大全**：65 个主流 benchmark 的参考库（测什么、怎么测、分数含义、厂商采用记录），数据源为 `data/benchmarks/` 实体层。每个 benchmark 都有独立详情页（/benchmarks/<id>/），由构建自动生成。
+- **评估大全**：516 个 benchmark 的参考库（测什么、怎么测、分数含义、厂商采用记录），数据源为 `data/benchmarks/` 实体层。每个 benchmark 都有独立详情页（/benchmarks/<id>/），由构建自动生成。
+- **模型能力选择器**：`/choose/` 按编程、办公、电脑操作、调研、知识推理、视觉文档、写作和量化金融八个领域比较模型。支持双模型同题对照，也支持多个候选的综合与专项排序。引用权重、固定范围归一化、版本与测试条件匹配、覆盖率和证据状态都会显示在结果中。跨版本、来源不足或指标不一致的记录保持待核验状态，不进入强制排名。
+- **外部采用信号**：`data/external-validation/openrouter-usage.json` 登记 OpenRouter 周榜的 tokens processed 口径和时间窗。它只作为独立热度信号，不进入能力分，也不与官方或第三方评测重复计权。
 - **学习 Agent 评估证据**：从 [第 21 章 §21.13](book/chapters/chapter-21-rag-agent-eval.md) 阅读报告合同，查阅 [learning-agent-v1 JSON Schema](data/eval-specs/learning-agent-v1.schema.json) 与 [结构校验器](scripts/validate-learning-agent.mjs)；跨仓目标见 [workflow#651](https://github.com/zenHeart/workflow/issues/651)。结构校验通过不代表真实运行已验收或能力已掌握。
 
 ## 读者画像
@@ -41,6 +43,9 @@
 
 ```
 evals/
+├── .claude/skills/                    # 技能唯一可编辑源
+├── .agent/skills/                     # 兼容镜像，由 sync:skills 生成
+├── .agents/skills/                    # Codex / Antigravity 镜像，由 sync:skills 生成
 ├── book/                              # 书籍源
 │   ├── chapters/                      # 32 个章节 Markdown（chapter-00 ~ chapter-31）
 │   ├── cover/                         # 封面
@@ -51,21 +56,23 @@ evals/
 │   ├── preprocess.js                  # EPUB 预处理
 │   ├── build-epub.mjs                 # EPUB 构建脚本
 │   └── validate.js                    # 书籍校验门禁
-├── data/                              # 实体化数据层（构建唯一数据源，goal.md §11）
-│   ├── benchmarks/                    #   benchmark 实体（每评测一个 JSON，65 个）
+├── data/                              # 实体化数据层（构建唯一数据源）
+│   ├── benchmarks/                    #   benchmark 实体（每评测一个 JSON，当前 516 个）
 │   ├── taxonomy.json                  #   类别本体与枚举
-│   ├── vendors.json                   #   厂商注册表（13 家）
+│   ├── vendors.json                   #   厂商注册表（当前 18 家）
 │   ├── model-releases/
-│   │   ├── official/                  #   官方发布证据（release + evidence edge，A 级来源）
+│   │   ├── official/                  #   官方发布证据（release + evidence edge）
 │   │   └── legacy/                    #   由 v1 adoption[] 迁移的历史引用（pending，不计公开数）
 │   └── generated/                     #   构建生成（迁移报告等），禁止手改
 ├── scripts/
 │   ├── build-web.mjs                  # 书籍站点构建（首页/书台/章节/实战入口/404/sitemap）
-│   ├── build-benchmarks-hub.mjs       # 评估大全构建（explorer + 65 个独立详情页）
+│   ├── build-benchmarks-hub.mjs       # 评估大全构建（explorer + 独立详情页）
 │   ├── site-shell.mjs                 # 共享站点壳（主导航/topbar/footer/主题，唯一来源）
 │   ├── load-data.mjs                  # 构建期数据加载层（builders 唯一取数入口）
 │   ├── validate-site.mjs              # 站点门禁（封面/交叉引用/schema/链接/隐私）
 │   ├── validate-data.mjs              # 数据门禁（schema/外键/枚举/唯一性）
+│   ├── audit-evidence-sources.mjs     # 证据来源完整性、状态一致性与域名审计
+│   ├── sync-skills.mjs                # canonical 技能到两个发现目录的同步与漂移检查
 │   └── migrate-data.mjs               # v1 单文件 → 实体层的一次性迁移脚本（已完成）
 ├── research/                          # 调研素材（不发布；validate:site 保证不进 dist/）
 ├── deploy/                            # 部署文档
@@ -89,6 +96,9 @@ npm ci --ignore-scripts
 # 2. 校验书籍结构
 npm run validate
 
+# 证据来源完整性与状态一致性
+npm run audit:sources:strict
+
 # 3. 完整构建：书籍校验 → EPUB → 站点 → 站点门禁
 npm run build
 ```
@@ -99,6 +109,7 @@ npm run build
 npm run build:web            # 只构建书籍站点到 dist/
 npm run build:epub:official  # 只构建 evals.epub
 npm run validate:site        # 只跑站点门禁
+npm run audit:sources        # 输出来源 URL、locator、状态矛盾与域名统计
 ```
 
 ## 部署
@@ -130,7 +141,7 @@ CI（`.github/workflows/build-epub.yml`）在 `main` 分支推送时自动：
 
 ## 如何补模型发布证据
 
-1. 新建 `data/model-releases/official/<vendor>/<release-id>.json`（结构见 `_docs/goal.md` §11.4/§11.5）：release 记录 + 每个被引用 benchmark 一条 `benchmark_evidence`（含 `benchmark_id`、`source_tier`、`locator`、`reported_score`、`protocol`）。
+1. 新建 `data/model-releases/official/<vendor>/<release-id>.json`（结构见现有 `data/model-releases/official/` 样例）：release 记录 + 每个被引用 benchmark 一条 `benchmark_evidence`（含 `benchmark_id`、`source_tier`、`locator`、`reported_score`、`protocol`）。
 2. 证据纪律：分数在图片表格读不出 → `status: "pending"` 且不计入公开引用数；未公布分数 → `reported_score.value: null`，禁止 `"-"`；厂商引用竞品的行标 `attribution_type: "comparison_cited"`。
 3. 勘误已有记录时：改值 + 在该 release 的 `revisions[]` 追加一条 `{ date, field, from, to, reason }`，`validate:data` 会校验其完整性。
 4. 新厂商先在 `data/vendors.json` 登记注册表条目。
@@ -145,5 +156,5 @@ https://evals.zenheart.site
 
 ## 许可
 
-MIT License. 引用厂商基准数据时，请遵守各原始数据集的许可协议。
+软件代码按 [MIT License](LICENSE) 发布。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)。引用厂商基准数据、论文、模型卡和第三方榜单时，仍须遵守各原始数据集与来源的许可协议。
 

@@ -452,7 +452,7 @@ await langfuse.score({ traceId, name: "human_preference", value: 1, comment: "�
 
 ⭐⭐
 - [Cohen's Kappa（Wikipedia）](https://en.wikipedia.org/wiki/Cohen%27s_kappa) — 公式与计算细节
-- [AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/grounded-evals/docs/cohens-kappa-for-llm-judges.md) — Landis & Koch 分级在 LLM 评估场景的引用口径
+- [AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/docs/guides/cohens-kappa-for-llm-judges.md) — Landis & Koch 分级在 LLM 评估场景的引用口径
 - [Label Studio 文档](https://labelstud.io/guide/) — 安装、标注配置与导入导出
 - [Amazon Mechanical Turk 文档](https://docs.aws.amazon.com/mturk/) — 众包任务的发布与管理
 - [Crowd-Kit（Toloka）](https://github.com/Toloka/crowd-kit) — 众包标注质量与聚合的 Python 库

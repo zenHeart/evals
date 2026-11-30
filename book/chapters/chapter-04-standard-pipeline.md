@@ -244,7 +244,7 @@ def normalize_answer(s):
 
 > **实验次序平衡（Counterbalancing）**：LLM 裁判对候选项呈现位置存在系统性偏倚（Position Bias）。位置交换协议通过将成对样本正反呈现并施加一致性约束，从统计上消除位置效应这一重大干扰项。
 
-**四、上线前过一致性验收**：抽 100–300 条人工标注 gold set，算 judge 与人类的一致性。指标用 **Cohen's kappa**（κ，扣除"碰巧一致"后的一致性系数）而非 raw agreement——反例：一个只会说"Correct"的 judge，在 70% 答案本来就正确的数据上有 70% "准确率"，判别力为零（来源：[AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/grounded-evals/docs/cohens-kappa-for-llm-judges.md)）。有实测发现 percent agreement 接近的 judge，kappa 可差 53 个点（来源：[arXiv:2406.12624](https://arxiv.org/html/2406.12624v1)）。**κ ≥ 0.7 为可上线阈值**（Landis & Koch 的 substantial 档；多 judge 共识实测可达 κ 约 0.95，来源：[Galileo](https://galileo.ai/blog/llm-as-a-judge-vs-human-evaluation)）。验收工作流：
+**四、上线前过一致性验收**：抽 100–300 条人工标注 gold set，算 judge 与人类的一致性。指标用 **Cohen's kappa**（κ，扣除"碰巧一致"后的一致性系数）而非 raw agreement——反例：一个只会说"Correct"的 judge，在 70% 答案本来就正确的数据上有 70% "准确率"，判别力为零（来源：[AWS: Cohen's Kappa for LLM Judges](https://github.com/aws-samples/sample-GEDD/blob/main/docs/guides/cohens-kappa-for-llm-judges.md)）。有实测发现 percent agreement 接近的 judge，kappa 可差 53 个点（来源：[arXiv:2406.12624](https://arxiv.org/html/2406.12624v1)）。**κ ≥ 0.7 为可上线阈值**（Landis & Koch 的 substantial 档；多 judge 共识实测可达 κ 约 0.95，来源：[Galileo](https://galileo.ai/blog/llm-as-a-judge-vs-human-evaluation)）。验收工作流：
 
 ```
 1. 抽 200 条 → 双人独立标注 → 不一致仲裁 → gold set

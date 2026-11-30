@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
+import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,rankModels,connectedRankingKeys,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
 import {compareHTML,scoreText} from '../scripts/compare-ui.mjs';
 import {chipScoreText,chipScoreTip,chipTip,chipBenchName} from '../scripts/model-ui.mjs';
 
@@ -51,6 +51,21 @@ test('计分规则：use-case 声明优先；档案只认唯一的有界指标�
 test('引用次数按不同发布计数，同一发布多个变体只算一次',()=>{
   const rel=[{id:'r1',evidence:[{benchmark_id:'hot'},{benchmark_id:'hot'},{benchmark_id:'cold'}]},{id:'r2',evidence:[{benchmark_id:'hot'}]},{id:'r3',evidence:[]}];
   assert.deepEqual(citationCounts(rel,['hot','cold','x']),{hot:2,cold:1,x:0});
+});
+test('全库标尺独立于候选，缺失、未校准及孤立分量不能排名',()=>{
+  const models = ['a','b','c','d'].map(k=>M(k,[]));
+  const observations = [{key:'a',item:'i'}, {key:'b',item:'i'}, {key:'c',item:'j'}];
+  const keys = connectedRankingKeys(observations);
+  assert.deepEqual(keys,['a','b']);
+  const domain = {title:'测试',estMeta:{},rankingKeys:keys,est:{
+    a:{idx:75,n:3,lo:65,hi:85}, b:{idx:75,n:2,lo:60,hi:89}, c:{idx:99,n:5,lo:80,hi:100}
+  }};
+  const ranking=rankModels(domain,models);
+  assert.deepEqual(ranking.models.map(x=>[x.score,x.rank]),[[75,1],[75,1],[null,null],[null,null]]);
+  assert.equal(rankModels(domain,[models[0]]).models[0].score,75);
+  const partial={...domain, est:{a:domain.est.a}};
+  assert.deepEqual(rankModels([domain,partial],models).models.map(x=>x.rank),[1,null,null,null]);
+  assert.equal(rankModels({...domain,estMeta:{reference:'unvalidated'}},models).models[0].rank,null);
 });
 test('全目录加权平均：缺失记 0，分母是全部可计分评估的权重',()=>{
   const A=M('a',[ev('hot',80)]),B=M('b',[ev('cold',70)]);
@@ -144,6 +159,13 @@ test('URL 参数可复现，非法 key 丢弃',()=>{
   const s=readCompareParams(new URLSearchParams('task=w&a=x--1&b=nope'),ucs,models);
   assert.deepEqual(s,{task:'w',a:'x--1',b:''});
   assert.deepEqual(readCompareParams(compareParams(s),ucs,models),s);
+});
+test('URL 参数支持 2、3、5 个模型并去重',()=>{
+  const models=[M('x--1',[]),M('y--2',[]),M('z--3',[]),M('q--4',[]),M('r--5',[])],ucs={coding:dom};
+  const s=readCompareParams(new URLSearchParams('task=coding&models=x--1,y--2,z--3,x--1,q--4,r--5'),ucs,models);
+  assert.deepEqual({task:s.task,a:s.a,b:s.b},{task:'coding',a:'x--1',b:'y--2'});
+  assert.deepEqual(s.models,['x--1','y--2','z--3','q--4','r--5']);
+  assert.equal(compareParams(s).get('models'),'x--1,y--2,z--3,q--4,r--5');
 });
 test('搜索：本领域有分数的优先，没有分数的仍可搜到',()=>{
   const ms=[{...M('a--1',[]),name:'Claude Opus',vendor_label:'Anthropic'},{...M('b--1',[ev('hot',3)]),name:'Claude Sonnet',vendor_label:'Anthropic'},{...M('c--1',[]),name:'Qwen',vendor_label:'Alibaba'}];
