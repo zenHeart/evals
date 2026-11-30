@@ -293,49 +293,56 @@ export function headToHead(domain,A,B){
   return {rows,reference,referenceEmpty,composite,reason,eligibleCount:eligible.length,catalogSize:cat.length};
 }
 
-/**
- * 同一领域的多模型排序。
- * 分母固定为领域全部可计分评估的引用权重，因此增加一个无关候选不会改变已有模型的分数。
- * 缺失分数按 0 计入能力分，同时单独返回 coverage 和 evidence 状态，防止把覆盖不足误读成能力结论。
- */
-export function rankModels(domain,models,{minCoverage=.25,minEvidence=2}={}){
-  const candidates=(models||[]).filter(Boolean);
-  const catalog=(domain?.catalog||[]).filter(c=>c.eligible);
-  const totalCite=catalog.reduce((sum,c)=>sum+c.cite,0);
-  const denominator=totalCite>0?totalCite:catalog.length;
-  const required=Math.min(minEvidence,catalog.length||1);
-  const rows=catalog.map(c=>{
-    const values=candidates.map(model=>{
-      const side=sideRows(model,c.id,c.rule);
-      if(side.usable.length){
-        const picked=pickOne(side.usable);
-        if(picked.excluded)return {state:'other',reason:picked.excluded,rows:side.usable};
-        return val(picked.row,c.rule,picked.variant);
-      }
-      if(!side.rows.length)return {state:'missing'};
-      if(side.pending.length&&!side.other.length)return {state:'pending',rows:side.pending};
-      return {state:'other',rows:side.other.length?side.other:side.rows};
-    });
-    return {id:c.id,name:c.name,cite:c.cite,rule:c.rule,values};
+/** 排名只使用构建时全库拟合的能力值。缺少任何要求的领域时保留候选、留空分数。 */
+export function rankModels(domains, models) {
+  const overall = Array.isArray(domains);
+  const requested = overall ? domains : [domains];
+  const active = overall ? requested.filter(d => d && !d.estMeta.reference && !d.estMeta.insufficient) : requested;
+  const rows = models.map(model => {
+    const estimates = active.map(d => d?.est?.[model.key]);
+    const usable = estimates.filter((e, i) => e?.n >= 2 && active[i].rankingKeys?.includes(model.key)
+      && !active[i].estMeta.reference && !active[i].estMeta.insufficient);
+    const complete = active.length > 0 && usable.length === active.length;
+    const mean = field => complete ? usable.reduce((sum, e) => sum + e[field], 0) / usable.length : null;
+    return {model, score: mean('idx'), low: mean('lo'), high: mean('hi'),
+      evidenceCount: estimates.reduce((sum, e) => sum + (e?.n || 0), 0),
+      covered: usable.length, rank: null};
   });
-  const ranked=candidates.map((model,index)=>{
-    const cells=rows.map(row=>row.values[index]);
-    const valueRows=cells.filter(x=>x.state==='value');
-    const coveredCite=cells.reduce((sum,x,rowIndex)=>sum+(x.state==='value'?(rows[rowIndex].cite||0):0),0);
-    const score=denominator?cells.reduce((sum,x,rowIndex)=>sum+(x.state==='value'?rows[rowIndex].cite*x.n:0),0)/denominator:0;
-    const coverage=denominator?coveredCite/denominator:0;
-    const rankable=valueRows.length>=required&&coverage>=minCoverage;
-    const quality=rankable?(coverage>=.75&&valueRows.length>=3?'high':coverage>=.5?'medium':'low'):'insufficient';
-    return {model,score,coverage,evidenceCount:valueRows.length,coveredCite,rankable,quality,cells};
-  });
-  ranked.sort((a,b)=>Number(b.rankable)-Number(a.rankable)||b.score-a.score||b.coverage-a.coverage||a.model.key.localeCompare(b.model.key));
-  let rank=0,last=null;
-  for(const item of ranked){
-    if(!item.rankable){item.rank=null;continue;}
-    if(last===null||Math.abs(item.score-last)>1e-9)rank++;
-    item.rank=rank;last=item.score;
+  rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.model.key.localeCompare(b.model.key));
+  let previous;
+  let rank;
+  for (const [i, row] of rows.entries()) {
+    if (row.score === null) break;
+    if (row.score !== previous) rank = i + 1;
+    row.rank = rank;
+    previous = row.score;
   }
-  return {rows,models:ranked,eligibleCount:catalog.length,totalCite:denominator,minCoverage,minEvidence:required};
+  return {models: rows, active: active.map(d => d.title), overall};
+}
+
+/** 最大连通分量由全库观测决定，共享协议的评测项连接模型。 */
+export function connectedRankingKeys(observations) {
+  const groups = new Map();
+  const parent = new Map();
+  function root(key) {
+    while (parent.get(key) !== key) {
+      parent.set(key, parent.get(parent.get(key)));
+      key = parent.get(key);
+    }
+    return key;
+  }
+  const firstModel = new Map();
+  for (const {key, item} of observations) {
+    if (!parent.has(key)) parent.set(key, key);
+    if (!firstModel.has(item)) firstModel.set(item, key);
+    else parent.set(root(key), root(firstModel.get(item)));
+  }
+  for (const key of parent.keys()) {
+    const group = root(key);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(key);
+  }
+  return [...groups.values()].map(keys => keys.sort()).sort((a, b) => b.length - a.length || a[0].localeCompare(b[0]))[0] || [];
 }
 /** 读写 URL：task / a / b（模型 key = releaseId--modelId） */
 export function readCompareParams(params,useCases,models){

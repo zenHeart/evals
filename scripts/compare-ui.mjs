@@ -166,21 +166,23 @@ export function compareHTML(res,A,B,uc,rel='../',opt={}){
   ${ref||refRest?`<details class="csec sub ref" id="cmp-ref-wrap" open><summary><h2 id="cmp-ref">仅作参考 <span class="n">${res.reference.length}</span></h2></summary><p class="csec-hint">这些评估属于${title}，但没有可靠的 0–100 换算（含厂商内部评测、Elo 或胜率这类相对读数），只列原始分数，不判胜负，也不进入同题对照（不按 0 计）。</p>${ref?`<ul class="clist" role="list">${ref}</ul>`:''}${refRest}</details>`:''}`;
 }
 
-/** 多模型排序结果：先显示同一领域固定分母上的分数，再单列证据覆盖和可排序状态。 */
-export function rankHTML(res,uc,rel='../'){
-  const rows=res.models||[];
-  const fmtScore=v=>Number.isFinite(v)?(Math.round(v*10)/10).toFixed(1):'—';
-  const fmtPct=v=>Number.isFinite(v)?`${Math.round(v*100)}%`:'—';
-  const status={high:'证据充分',medium:'证据中等',low:'覆盖偏低',insufficient:'证据不足'};
-  const body=rows.map((item,index)=>{
-    const m=item.model;
-    const rank=item.rank===null?'—':String(item.rank);
-    const cls=item.rankable?'':' muted';
-    return `<tr class="${item.rankable?'':'unranked'}"><td class="rank-no">${rank}</td><td><a href="${rel}models/${esc(m.release_id)}/#${esc(m.id)}">${esc(m.name)}</a><small>${esc(m.vendor_label)}</small></td><td class="rank-score${cls}">${fmtScore(item.score)}<small>0–100</small></td><td class="rank-coverage">${fmtPct(item.coverage)}<small>${item.evidenceCount}/${res.eligibleCount} 项有已核验分数</small></td><td><span class="rank-quality ${item.quality}">${status[item.quality]}</span></td></tr>`;
-  }).join('');
-  return `<section class="rank-section" aria-labelledby="rank-title"><div class="rank-intro"><h2 id="rank-title">同一领域的多模型排序</h2><p>分母固定为本领域全部 ${res.eligibleCount} 项可计分评估的引用权重。引用权重按有来源 URL、A/B 来源等级、已核验数值的不同发布计数并去重，${res.eligibleCount?'每项权重为 cᵢ / Σcⱼ':'当前没有可计分评估'}。缺失分数会降低能力分，同时保留覆盖率，证据不足的模型不强行给排名。</p></div><div class="rank-scroll"><table class="rank-table"><thead><tr><th>排名</th><th>模型</th><th>能力分</th><th>证据覆盖</th><th>状态</th></tr></thead><tbody>${body}</tbody></table></div><p class="rank-footnote">能力分公式为 Σ(wᵢ × 归一化分数ᵢ) / Σwᵢ，归一化方向、单位、评测版本和测试条件沿用逐项对照规则。排序结果仅适用于当前领域和当前数据快照。</p></section>`;
+/** 榜单与候选使用同一批构建期估计。缺乏锚点或无法校准的候选仍可访问证据。 */
+export function rankHTML(result, domain, rel='../') {
+  const ranked = result.models.filter(r => r.rank !== null);
+  const pending = result.models.filter(r => r.rank === null);
+  const fmt = value => value === null ? '—' : value.toFixed(1);
+  function table(rows) {
+    if (!rows.length) return '';
+    return `<div class="rank-scroll"><table class="rank-table"><thead><tr><th>名次</th><th>模型与证据</th><th>能力指数</th><th>估计范围</th><th>领域覆盖</th></tr></thead><tbody>${rows.map(r =>
+      `<tr><td>${r.rank ?? '—'}</td><td><a href="${rel}models/${esc(r.model.release_id)}/#${esc(r.model.id)}">${esc(r.model.name)}</a><small>${esc(r.model.vendor_label)}</small></td><td>${fmt(r.score)}</td><td>${r.score === null ? '待评' : fmt(r.low)+'–'+fmt(r.high)}</td><td>${r.covered}/${result.active.length}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const method = result.overall
+    ? '综合指数为可校准领域指数的等权平均，本期包括'+(result.active.join('、') || '暂无')+'。范围为各领域区间端点的均值。'
+    : '指数表示在本领域参考难度评测上的预期得分。范围为模型估计的 95% 区间。';
+  return `<section class="rank-section"><h2>${esc(domain.title)}排名</h2><p>${esc(method)} 区间重叠时，名次差异需谨慎解读。</p>
+  ${ranked.length ? table(ranked) : '<p>当前候选证据不足以排名。可选择两个模型查看同题结果。</p>'}
+  ${pending.length ? `<details><summary>待评模型（${pending.length}）</summary><p>缺少共同参照、有效锚点或可验证的领域标尺。点击模型查看需要补充的评测。</p>${table(pending)}</details>` : ''}</section>`;
 }
-
 export const COMPARE_CSS=`
 .choose-main{max-width:1040px}
 .choose-main h1{margin:.2em 0 .3em}

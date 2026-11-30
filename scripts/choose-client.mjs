@@ -1,63 +1,157 @@
-/** /choose/：选择领域，支持两模型逐项对照和三至五模型同领域排序。 */
-import {headToHead,rankModels,readCompareParams,compareParams,searchModels,domainCounts} from './model-compare.mjs';
-import {compareHTML,rankHTML,modelHead} from './compare-ui.mjs';
+import {headToHead, rankModels, readCompareParams, compareParams, searchModels, domainCounts} from './model-compare.mjs';
+import {compareHTML, rankHTML} from './compare-ui.mjs';
 import {esc} from './model-ui.mjs';
 
-const REL='../';
-const SLOTS=['a','b','c','d','e'];
-const form=document.querySelector('#compare-form');
-const out=document.querySelector('#compare');
-const live=document.querySelector('#cbx-status');
-const more=document.querySelector('#more-models');
-const addButton=document.querySelector('#add-model');
-const emptyHTML=out.innerHTML;
-let data;
-try{data=await fetch(REL+'assets/compare-data.json').then(r=>{if(!r.ok)throw Error(String(r.status));return r.json();});}
-catch{out.insertAdjacentHTML('afterbegin','<p class="negative">对比数据暂时无法读取，请刷新重试；模型档案仍可在 <a href="../models/">模型目录</a> 打开。</p>');throw Error('compare-data 读取失败');}
-const byKey=new Map(data.models.map(m=>[m.key,m]));
-const parsed=readCompareParams(new URLSearchParams(location.search),data.useCases,data.models);
-const state={...parsed};
-for(const [i,slot] of SLOTS.entries())state[slot]=parsed.models?.[i]||state[slot]||'';
-state.models=[];
-const syncState=()=>{state.models=[...new Set(SLOTS.map(slot=>state[slot]).filter(Boolean))];more.hidden=state.models.length<=2;addButton.hidden=state.models.length>=SLOTS.length;};
-syncState();
-
-const countCache={};
-function domainCount(task){return countCache[task]??=domainCounts(data.useCases[task],data.models);}
-let counts=domainCount(state.task);
-
-const boxes={};
-for(const el of form.querySelectorAll('.cbx')){
-  const side=el.dataset.side,input=el.querySelector('input'),list=el.querySelector('[role=listbox]'),clr=el.querySelector('.clr');
-  const box={side,input,list,clr,items:[],active:-1};boxes[side]=box;
-  let t=0;
-  const announce=n=>{clearTimeout(t);t=setTimeout(()=>{live.textContent=n?`找到 ${n} 个模型，用上下方向键选择`:'没有匹配的模型';},350);};
-  box.open=()=>{
-    const q=input.value.trim();box.items=searchModels(data.models,q,counts,q?30:12);box.active=-1;
-    list.innerHTML=box.items.length?box.items.map((m,i)=>{const n=counts[m.key]||0;return `<li role="option" id="opt-${side}-${i}" aria-selected="false" data-i="${i}"><span class="o-n">${esc(m.name)}</span><span class="o-s">${esc(m.vendor_label)}${m.release_date?' · '+esc(m.release_date):''}</span><span class="o-c${n?' has':''}">${n?n+' 项有分':'暂无分数 · 计 0'}</span></li>`;}).join(''):'<li class="o-empty" role="presentation">没有匹配的模型，换个关键词试试</li>';
-    list.hidden=false;input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');announce(box.items.length);
-  };
-  box.close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');box.active=-1;};
-  box.move=d=>{if(list.hidden)box.open();if(!box.items.length)return;box.active=(box.active+d+box.items.length)%box.items.length;for(const o of list.querySelectorAll('[role=option]'))o.setAttribute('aria-selected',String(+o.dataset.i===box.active));const o=list.querySelector(`#opt-${side}-${box.active}`);input.setAttribute('aria-activedescendant',o.id);o.scrollIntoView({block:'nearest'});};
-  box.pick=m=>{state[side]=m?m.key:'';syncState();box.sync();box.close();update();};
-  box.sync=()=>{const m=byKey.get(state[side]);input.value=m?m.name:'';clr.hidden=!m;};
-  input.addEventListener('input',()=>box.open());input.addEventListener('focus',()=>{input.select();});input.addEventListener('click',()=>{if(list.hidden)box.open();});
-  input.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='ArrowDown'){e.preventDefault();box.move(1);}else if(e.key==='ArrowUp'){e.preventDefault();box.move(-1);}else if(e.key==='Enter'){if(!list.hidden){e.preventDefault();const m=box.items[box.active>=0?box.active:0];if(m)box.pick(m);}}else if(e.key==='Escape'){if(!list.hidden){e.preventDefault();box.close();box.sync();}else if(input.value){e.preventDefault();box.pick(null);}}else if(e.key==='Tab'){box.close();box.sync();}});
-  input.addEventListener('blur',()=>setTimeout(()=>{if(!el.contains(document.activeElement)){box.close();box.sync();}},120));
-  list.addEventListener('pointerdown',e=>e.preventDefault());list.addEventListener('click',e=>{const o=e.target.closest('[role=option]');if(o)box.pick(box.items[+o.dataset.i]);});clr.addEventListener('click',()=>{box.pick(null);input.focus();});
+const form = document.querySelector('#compare-form');
+const out = document.querySelector('#compare');
+const live = document.querySelector('#cbx-status');
+const more = document.querySelector('#more-models');
+const template = form.querySelector('.cbx').cloneNode(true);
+const response = await fetch('../assets/compare-data.json');
+if (!response.ok) {
+  live.textContent = '筛选数据暂时不可用，请刷新后重试。';
+  throw new Error('模型目录读取失败');
 }
-function syncBoxes(){syncState();for(const side of SLOTS)boxes[side]?.sync();}
-function setTask(task){state.task=task;counts=domainCount(task);syncBoxes();}
-
-for(const r of form.elements.task?.length?form.elements.task:[form.elements.task].filter(Boolean))r.checked=r.value===state.task;
-form.addEventListener('change',e=>{if(e.target.name==='task'){setTask(e.target.value);update();}});form.addEventListener('submit',e=>e.preventDefault());
-function swap(){[state.a,state.b]=[state.b,state.a];syncBoxes();update();}
-document.querySelector('#swap').addEventListener('click',swap);
-addButton.addEventListener('click',()=>{syncState();const side=SLOTS.find(s=>!state[s]);if(!side)return;more.hidden=false;boxes[side].input.focus();boxes[side].open();});
-out.addEventListener('click',e=>{const s=e.target.closest('[data-pair]');if(s){e.preventDefault();const [task,a,b]=s.dataset.pair.split('|');state.task=task;state.a=a;state.b=b;for(const side of SLOTS.slice(2))state[side]='';for(const r of form.elements.task)r.checked=r.value===task;setTask(task);syncBoxes();update();out.scrollIntoView({block:'start'});return;}if(e.target.closest('#cmp-swap'))swap();const ch=e.target.closest('[data-change]');if(ch){const b=boxes[ch.dataset.change];b.input.focus();b.input.scrollIntoView({block:'center'});b.open();}});
-function suggestions(task){return `<ul class="sugg" role="list">${(data.suggestions[task]||[]).map(p=>{const a=byKey.get(p.a),b=byKey.get(p.b);return `<li><a href="?task=${esc(task)}&amp;a=${esc(p.a)}&amp;b=${esc(p.b)}" data-pair="${esc(task)}|${esc(p.a)}|${esc(p.b)}"><b>${esc(a.name)}</b> 对比 <b>${esc(b.name)}</b><small>${esc(a.vendor_label)} / ${esc(b.vendor_label)} · 双方都有分 ${p.n} 项</small></a></li>`;}).join('')}</ul>`;}
-function emptyResult(message){out.innerHTML=emptyHTML;out.querySelector('#sugg').innerHTML=suggestions(state.task);out.querySelector('#cmp-empty h2').textContent=message;document.title='选领域，对比模型 · 按需求选型';}
-function multiHead(uc,models){return `<div class="rank-head"><div class="tools"><button type="button" id="cmp-swap">⇄ 交换 A 与 B</button>${models.map((m,i)=>`<button type="button" data-change="${SLOTS[i]}">换 ${SLOTS[i].toUpperCase()}</button>`).join('')}</div><p class="rank-head-title">${esc(uc.title)} · ${models.length} 个候选</p></div>`;}
-function update(push=true){syncState();if(push)history.replaceState(null,'','?'+compareParams(state));const uc=data.useCases[state.task],selected=state.models.map(k=>byKey.get(k)).filter(Boolean);if(selected.length<2){emptyResult(selected.length?'再选一个模型':'选两个模型开始对比');return;}if(selected.length>2){const res=rankModels(uc,selected);out.innerHTML=multiHead(uc,selected)+rankHTML(res,uc,REL);document.title=`${uc.title} · ${selected.length} 个模型排序 · 按需求选型`;return;}const [A,B]=selected;if(A.key===B.key){emptyResult('请选择两个不同的模型');return;}const res=headToHead(uc,A,B);out.innerHTML=`<div class="cmp-head cmp-grid" role="group" aria-label="对比中的两个模型"><div class="tools"><button type="button" id="cmp-swap">⇄ 交换</button><button type="button" data-change="a">换 A</button><button type="button" data-change="b">换 B</button></div><div class="mh a"><span class="mh-k">A · ${esc(uc.title)}</span>${modelHead(A,REL)}</div><div class="mh b"><span class="mh-k">B</span>${modelHead(B,REL)}</div></div>`+compareHTML(res,A,B,uc,REL,{sizes:data.sizes,tables:data.tables});const ref=out.querySelector('#cmp-ref-wrap');if(ref&&matchMedia('(max-width:720px)').matches)ref.open=false;document.title=`${A.name} 对比 ${B.name} · ${uc.title} · 按需求选型`;}
-syncBoxes();update(false);
-addEventListener('popstate',()=>{const next=readCompareParams(new URLSearchParams(location.search),data.useCases,data.models);Object.assign(state,next);for(const [i,side] of SLOTS.entries())state[side]=next.models?.[i]||state[side]||'';counts=domainCount(state.task);syncBoxes();update(false);});
+const data = await response.json();
+const domains = Object.values(data.useCases);
+const allTasks = {overall: {title:'综合能力'}, ...data.useCases};
+const byKey = new Map(data.models.map(model => [model.key, model]));
+const counts = new Map();
+const slots = [];
+let task;
+function domainCount(id) {
+  if (!counts.has(id)) {
+    const tally = {};
+    const relevant = id === 'overall' ? domains : [data.useCases[id]];
+    for (const domain of relevant) {
+      for (const [key, n] of Object.entries(domainCounts(domain, data.models))) tally[key] = (tally[key] || 0) + n;
+    }
+    counts.set(id, tally);
+  }
+  return counts.get(id);
+}
+function update(writeURL = true) {
+  const keys = slots.map(box => box.key).filter(Boolean);
+  const selected = keys.map(key => byKey.get(key));
+  if (writeURL) {
+    const query = compareParams({task, models: keys, a: keys[0], b: keys[1]});
+    history.replaceState(null, '', '?' + query);
+  }
+  const domain = allTasks[task];
+  const population = selected.length ? selected : data.models;
+  const ranking = rankModels(task === 'overall' ? domains : domain, population);
+  out.innerHTML = rankHTML(ranking, domain);
+  if (task !== 'overall' && selected.length === 2) {
+    const [a, b] = selected;
+    const detail = compareHTML(headToHead(domain, a, b), a, b, domain, '../', {sizes:data.sizes, tables:data.tables});
+    out.insertAdjacentHTML('beforeend', '<h2>'+esc(a.name)+' 与 '+esc(b.name)+' 的同题对照</h2>'+detail);
+  }
+  document.title = domain.title + ' · 按任务选择模型';
+}
+function attach(el) {
+  const index = slots.length;
+  const input = el.querySelector('input');
+  const list = el.querySelector('ul');
+  const clear = el.querySelector('.clr');
+  const box = {el, input, key: '', sync() {
+    input.value = byKey.get(box.key)?.name || '';
+    clear.hidden = !box.key;
+  }};
+  slots.push(box);
+  let items = [];
+  let active = -1;
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+  function open() {
+    const selected = new Set(slots.filter(other => other !== box).map(other => other.key));
+    const q = input.value === byKey.get(box.key)?.name ? '' : input.value;
+    items = searchModels(data.models.filter(m => !selected.has(m.key)), q, domainCount(task), 40);
+    list.innerHTML = items.map((m,i) => `<li role="option" aria-selected="false" id="option-${index}-${i}" data-index="${i}"><span class="o-n">${esc(m.name)}</span><span class="o-s">${esc(m.vendor_label)}</span></li>`).join('')
+      || '<li role="presentation">没有匹配的模型</li>';
+    active = -1;
+    list.hidden = false;
+    input.setAttribute('aria-expanded','true');
+    live.textContent = '显示 ' + items.length + ' 个候选';
+  }
+  function pick(m) {
+    box.key = m?.key || '';
+    close();
+    box.sync();
+    update();
+  }
+  input.addEventListener('input', open);
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('click', open);
+  input.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (['ArrowDown','ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      if (list.hidden) open();
+      if (!items.length) return;
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      for (const item of list.querySelectorAll('[role=option]')) item.setAttribute('aria-selected', String(+item.dataset.index === active));
+      input.setAttribute('aria-activedescendant', list.children[active].id);
+      list.children[active].scrollIntoView({block:'nearest'});
+    } else if (e.key === 'Enter' && !list.hidden) {
+      e.preventDefault();
+      if (items[active < 0 ? 0 : active]) pick(items[active < 0 ? 0 : active]);
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      close();
+      box.sync();
+    }
+  });
+  input.addEventListener('blur', () => { close(); box.sync(); });
+  list.addEventListener('pointerdown', e => e.preventDefault());
+  list.addEventListener('click', e => {
+    const item = e.target.closest('[data-index]');
+    if (item) pick(items[+item.dataset.index]);
+  });
+  clear.addEventListener('click', () => {pick(null); input.focus();});
+  return box;
+}
+function addSlot() {
+  const el = template.cloneNode(true);
+  const number = slots.length + 1;
+  const input = el.querySelector('input');
+  const list = el.querySelector('ul');
+  const label = el.querySelector('label');
+  input.name = 'candidate-' + number;
+  input.id = 'pick-' + number;
+  list.id = input.id + '-list';
+  label.htmlFor = input.id;
+  label.textContent = '模型 ' + number;
+  list.setAttribute('aria-label', label.textContent + '候选');
+  el.querySelector('.clr').setAttribute('aria-label', '清除' + label.textContent);
+  input.setAttribute('aria-controls', list.id);
+  more.appendChild(el);
+  return attach(el);
+}
+function restore() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('task') && (params.has('a') || params.has('b'))) params.set('task', domains[0].id);
+  const parsed = readCompareParams(params, allTasks, data.models);
+  task = parsed.task;
+  const keys = parsed.models.length ? parsed.models : [parsed.a, parsed.b];
+  while (slots.length > 2) slots.pop().el.remove();
+  while (slots.length < keys.length) addSlot();
+  slots.forEach((box, i) => {box.key = keys[i] || ''; box.sync();});
+  for (const radio of form.elements.task) radio.checked = radio.value === task;
+  update(false);
+}
+form.querySelectorAll('.cbx').forEach(attach);
+form.addEventListener('submit', e => e.preventDefault());
+form.addEventListener('change', e => {
+  if (e.target.name === 'task') { task = e.target.value; update(); }
+});
+document.querySelector('#add-model').addEventListener('click', () => addSlot().input.focus());
+document.querySelector('#swap').addEventListener('click', () => {
+  [slots[0].key, slots[1].key] = [slots[1].key, slots[0].key];
+  slots.slice(0,2).forEach(box => box.sync());
+  update();
+});
+addEventListener('popstate', restore);
+restore();

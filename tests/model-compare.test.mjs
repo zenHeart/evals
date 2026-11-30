@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,rankModels,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
+import {citationCounts,domainCatalog,ruleFromEntity,ruleFromUseCase,rowIssue,variantOf,metricMatches,headToHead,rankModels,connectedRankingKeys,readCompareParams,compareParams,searchModels,domainCounts} from '../scripts/model-compare.mjs';
 import {compareHTML,scoreText} from '../scripts/compare-ui.mjs';
 import {chipScoreText,chipScoreTip,chipTip,chipBenchName} from '../scripts/model-ui.mjs';
 
@@ -52,19 +52,20 @@ test('引用次数按不同发布计数，同一发布多个变体只算一次',
   const rel=[{id:'r1',evidence:[{benchmark_id:'hot'},{benchmark_id:'hot'},{benchmark_id:'cold'}]},{id:'r2',evidence:[{benchmark_id:'hot'}]},{id:'r3',evidence:[]}];
   assert.deepEqual(citationCounts(rel,['hot','cold','x']),{hot:2,cold:1,x:0});
 });
-test('多模型排序：引用权重固定、覆盖率单列、加入无关候选不改变已有分数',()=>{
-  const A=M('a',[ev('hot',80),ev('cold',60)]);
-  const B=M('b',[ev('hot',70),ev('cold',70)]);
-  const C=M('c',[ev('inhouse',100)]);
-  const empty=M('empty',[]);
-  const one=rankModels(dom,[A,B,C],{minCoverage:.1,minEvidence:1});
-  const two=rankModels(dom,[A,B,C,empty],{minCoverage:.1,minEvidence:1});
-  const a1=one.models.find(x=>x.model.key==='a'),a2=two.models.find(x=>x.model.key==='a');
-  assert.ok(a1.rankable&&a1.evidenceCount===2);
-  assert.equal(a1.score,a2.score,'无关候选不能改变既有模型分数');
-  assert.equal(a1.coverage,40/50);
-  assert.equal(one.models.find(x=>x.model.key==='c').rankable,true,'有一项证据时仍可展示候选，但覆盖率单独暴露');
-  assert.equal(two.models.find(x=>x.model.key==='empty').rank,null);
+test('全库标尺独立于候选，缺失、未校准及孤立分量不能排名',()=>{
+  const models = ['a','b','c','d'].map(k=>M(k,[]));
+  const observations = [{key:'a',item:'i'}, {key:'b',item:'i'}, {key:'c',item:'j'}];
+  const keys = connectedRankingKeys(observations);
+  assert.deepEqual(keys,['a','b']);
+  const domain = {title:'测试',estMeta:{},rankingKeys:keys,est:{
+    a:{idx:75,n:3,lo:65,hi:85}, b:{idx:75,n:2,lo:60,hi:89}, c:{idx:99,n:5,lo:80,hi:100}
+  }};
+  const ranking=rankModels(domain,models);
+  assert.deepEqual(ranking.models.map(x=>[x.score,x.rank]),[[75,1],[75,1],[null,null],[null,null]]);
+  assert.equal(rankModels(domain,[models[0]]).models[0].score,75);
+  const partial={...domain, est:{a:domain.est.a}};
+  assert.deepEqual(rankModels([domain,partial],models).models.map(x=>x.rank),[1,null,null,null]);
+  assert.equal(rankModels({...domain,estMeta:{reference:'unvalidated'}},models).models[0].rank,null);
 });
 test('全目录加权平均：缺失记 0，分母是全部可计分评估的权重',()=>{
   const A=M('a',[ev('hot',80)]),B=M('b',[ev('cold',70)]);

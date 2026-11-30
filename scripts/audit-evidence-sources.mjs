@@ -98,4 +98,4 @@ if (args.has('--json')) {
   if (contradiction.length) console.log('矛盾记录：\n' + contradiction.map(e => `- ${e.tag}：${e.entry.notes}`).join('\n'));
 }
 
-if (args.has('--strict') && (contradiction.length || pendingWithValue.length || duplicateIds.length)) process.exitCode = 1;
+if (args.has('--strict') && (missingUrl.length || missingLocator.length || untrustedReported.length || contradiction.length || pendingWithValue.length || duplicateIds.length)) process.exitCode = 1;
