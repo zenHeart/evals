@@ -5947,3 +5947,103 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **候选数**：**768**（上一批 763 → 本批 768，净增 5 条为本轮入口复扫新发现，其中 2 条归并入新 release、1 条标记为开发者指南页排除）；未决候选 **0**
 - **检查点**：`last_max_release_date` 2026-11-25 → **2026-11-30**（本批有真实新发布入库，锚点前进不回退）；`last_scan_at` **2026-11-30**；覆盖页窗口 **2026-11-16 ~ 2026-11-30**
 - **交付形态**：分支 `model-release-daily-20261130T232108Z`（自 `origin/main` = `19e490c` 开出）→ PR 合并进 main，远端分支保留
+
+---
+
+## 第八十七批（2026-12-01 CST / 2026-11-16 ~ 2026-12-01 增量窗口：新增 4 个官方发布 — Mistral Multimodal Embed、阶跃星辰 Step 5、阿里千问 Qwen4-Max、Qwen-Audio-3.1-Live）
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-12-01 09:00 CST（= 2026-12-01T01:00Z）。开工前 `git fetch origin --prune` 并查 `gh pr list --state open`，发现 **PR #114**（上一批「字节跳动 Seed Audio 1.5 建档 58 条 evidence」）；其 CI 状态为 `Build EPUB & Web` = SUCCESS、`GitGuardian` = SUCCESS、`Deploy to GitHub Pages` = SKIPPED（PR 上 deploy job 条件为 `github.ref == 'refs/heads/main'`，跳过属正常），故先 squash 合并该 PR（merge commit `e9ab0da`），**不重跑那一批**，再从更新后的 `origin/main` 开本轮分支 `model-release-daily-20261201T010059Z`。
+- **窗口实读**：`checkpoint.mjs status` → `window_since 2026-11-16` / `window_until 2026-12-01`（锚点 `last_max_release_date = 2026-11-30` 回退 14 天重叠）。
+- 本批**有新的官方发布入库**（最大发布日 2026-11-30），但 Qwen4-Max 的发布日 2026-11-16 **早于**原锚点，故 `checkpoint.mjs commit --max-release-date 2026-11-30` 后锚点**保持 2026-11-30 不变**（锚点只前进不回退），`last_scan_at` 更新为 **2026-12-01**。
+
+### 入口复扫（Step 1）
+
+- **18 家厂商官方入口全量复扫**，`scan.mjs --write` 实跑，候选账本 **768 → 771**（净增 3 条：Mistral 发布页、阶跃 Step 5 发布页、阿里百炼 qwen-audio-3.1-live 文档页；Qwen4-Max 的官方发布页 `qwen.ai/blog?id=qwen4-max` 为 `?id=` 参数寻址，扫描器按规范 URL 归并后未被列为独立候选）。
+- 复扫后**未决候选 = 0**（`release_id` / `official_source_verified` / `exclusion_reason` 三者至少命中其一）；`reconcile-coverage.mjs` 连续执行无 diff（幂等）。
+
+### 本批方法上的两个关键突破（决定了读数能否入账）
+
+1. **Mistral：官方图表的 DOM 数值可机读 → 16 条全部 verified，而不是按位图记 pending。**
+   官方发布页把 **20 张评测图表以内联 SVG + DOM 数据属性**渲染在 HTML 里：
+   `<div data-chart-canvas><svg class="chart-svg">…<g class="chart-mark-group" data-series="Clipstral" data-value="80.23" data-display="80.2%">`。
+   数值本身就在 `data-value` / `data-display` 属性中，**不是位图目测**——官方自己提供了可机读的数据源，就不应退回目测。这与上一批字节官方模型卡内联 `window._ROUTER_DATA` 结构化 JSON 是同一类突破，但载体是 SVG DOM 属性。
+2. **阿里千问 qwen.ai 全站为纯客户端渲染 → 静态扫描取不到，必须浏览器渲染。**
+   `qwen.ai/blog`、`qwen.ai/research` 的静态 GET 只返回壳（分别 89 KB / 40 KB 的空壳 HTML），正文、卡片与发布日期**全部由客户端注入**。更早批次把「Qwen4 架构预览（结构预告非模型发布）」列为跳过项，正是因为当时只做了静态扫描——**本批是漏检补录**：官方已于窗口内**正式发布 Qwen4-Max**（而非架构预告）。
+   阶跃 `www.stepfun.com/step-5` 同为纯客户端渲染 SPA（静态 GET 只有 3290 字节站壳），本批用浏览器渲染后取 DOM 落档。
+
+### 本批新增发布
+
+#### ① Mistral Multimodal Embed（代号 Clipstral）— 发布日 2026-11-30，16 条 evidence 全部 verified
+
+- **官方来源**：发布文 `https://mistral.ai/news/mistral-multimodal-embed/` + 官方 HF 模型卡 `mistralai/Mistral-Multimodal-Embed-1B` + 官方 GitHub 仓 `mistralai/mistral-multimodal-embed`。
+- **发布日期证据**：发布页本身**不印日期**（页面 `dateModified` 是全站重建戳，不可当发布日），发布日期取自 **Mistral 官方 RSS** 同条目 `pubDate` = `Mon, 30 Nov 2026 12:00:18 GMT`，与官方 HF 仓创建日（2026-11-18）互相印证 → `date_precision: day`。
+- **规格**（官方 DOM 表逐行）：1.24B（视觉 Transformer 409M + 视频时空编码器 50M + 文本编码器 783M）、1024 维共享空间、原生分辨率与宽高比、视频 16 帧、131k 多语 tokenizer 无固定上下文、Apache 2.0 开放权重。
+- **评测协议**（官方模型卡原文）：**37 个基准**（6 图像检索 / 18 图像分类 / 5 视频检索 / 8 视频分类），每个模型在 224/336/672/1036 px × 3 种输入 transform 下评测并取**每个数据集的最优值**；检索 = 双向 R@1 均值，分类 = top-1 准确率。
+- **16 条 evidence 的口径**：
+
+  | 组 | 图 | 条数 | 内容 |
+  |---|---|---:|---|
+  | 任务组均值 | #1–#4 | 4 | 图像检索 R@1 **80.23**、图像分类 top-1 **79.16**、视频检索 R@1 **64.03**、视频分类 top-1 **56.96** |
+  | 模型规模 Pareto | #5–#8 | 0 | 数值与 #1–#4 同源（仅 x 轴换成参数量），**不另建行** |
+  | XM3600 多语 | #10–#12 | 3 | 全部 36 语言 **59.7** / 其余 35 种非英语 **59.7** / 英语 **57.8** |
+  | 长上下文检索 | #9 | 1 | DOCCI / ActivityNet / PVD / DiDeMo 四基准均值 **71.2** |
+  | 固定 1036 px | #13–#16 | 4 | 同 4 项任务组指标在 1036 px 下的读数（79.62 / 77.85 / 62.89 / 54.73） |
+  | 固定 448 px + 编码延迟 | #17–#20 | 4 | 同 4 项任务组指标在 448 px、单张 H200、batch-1 下的读数（79.76 / 78.83 / 63.95 / 57.31） |
+
+- **#13–#16 的 `data-value` 对应哪一分辨率点**：该图是 4 采样点折线，而 DOM 每个模型只暴露一个 `data-value`。经与该图纵轴刻度做几何反解，**28 个 mark 全部与末点（1036 px）吻合**（误差 < 0.01），故按 1036 px 记录，其余三点未转录。
+- **限制披露**：任务组均值与长上下文套件是 Mistral 自建聚合口径（基准明细未逐项公开），**不可与其他厂商单点基准横比**；固定分辨率/固定延迟口径与「最佳分辨率」口径**不可混用**；编码延迟为单张 NVIDIA H200、batch-1、视频 16 帧口径。
+
+#### ② 阶跃星辰 Step 5 — 发布日 2026-11-30，22 条 evidence（21 自报 + 1 竞品引用）
+
+- **官方来源**：发布页 `https://www.stepfun.com/step-5` + 官方平台文档 `platform.stepfun.com/docs/zh/guides/models/step-5` + 官方定价页。
+- **发布日期证据（多源互证）**：①发布页正文首句「今天，我们正式发布 Step 5。」但**不印日期**；②OpenRouter `stepfun/step-5` created = 2026-11-30T06:15:25Z；③Wayback 首次收录官方文档页 = 20261130162556；④多家中文媒体 11-30 当日报道「阶跃星辰今天发布的 Step 5 正式版」；⑤官方社交账号 11-30 预热贴。
+- **规格**（官方平台文档）：模型 ID `step-5`、上下文 **1M tokens**、最大输出 **64k tokens**、输入 文本/图片/视频、输出 文本；推理档位 `low`/`medium`/`high`/`xhigh`/`max`；提示缓存支持；定价与 Step 5 Preview 同价（输入 7 元、缓存命中 0.70 元、输出 20 元，每百万 tokens）。
+- **22 条 evidence**：Terminal-Bench 4.1 **44.4%**、FrontierCode-AA 2.0 **25.1%**、SWE-Sweep **3.88%**、DeepSWE **74.8%**、内部软件工程评测 **63.8%**、12 个 Coding Agent Harness 均值 **69.2%**、AA-Briefcase v1.1 **Elo 1,479**、AutomationBench-AA **65.5%**、内部 Office Core **65.8/100**、内部 DeskWork Arena 胜率 **68%** / 平局率 **25.2%**、Terminal-Bench-Science 0.1 **22.9%**、SEC-bench Pro **64.48%**、ExploitGym **19.91%**、ExploitBench **65.24%**、内部 Frontier AI R&D Benchmark **49.4%**、内部 Frontier AutoData Bench **43.2%** / 归一化 **25%**、Terminal-Bench 4.0 机器学习任务子集 **63.9%**、RSI Bench 39 项子集 **10.7%**，另加 AA Intelligence Index **40**。
+- **竞品引用行**：官方散文中**独立明文**印出 GPT-6.2 Sol 在同一 Terminal-Bench 4.0 机器学习任务子集上的 **65.0%**，按抽取口径单独建 `comparison_cited` 行（不计 Step 5 自报）；官方「仅 GPT-6.2 Sol 与 GPT-6.2 Astra Token 消耗更低」未印出对方数值，属相对结论，只记 notes。
+- **限制披露**：内部软件工程评测、12 Harness 均值、Office Core、DeskWork Arena、Frontier AI R&D、Frontier AutoData 共 **6 项为阶跃内部评测**（题集与判分未公开，官方称将开源但尚未发布），`comparison_scope` 记 `internal_only`，**不可跨厂商横比**；ExploitGym 的「等效生成时间」由输出 Token 总量与输出速率**估算**，非实测墙钟耗时；AA Intelligence Index 未标注版本；AA-Briefcase 为 **Elo** 量纲；Terminal-Bench 4.0 读数仅覆盖 **12 项机器学习任务子集**，非全量。
+
+#### ③ 阿里千问 Qwen4-Max — 发布日 2026-11-16，12 条 evidence（3 verified + 9 pending）
+
+- **官方来源**：`https://qwen.ai/blog?id=qwen4-max`（发布文）+ `https://qwen.ai/research`（官方研究索引）。
+- **发布日期证据**：官方研究索引首条卡片标注「Release 2026/11/16」，官方账号 @Alibaba_Qwen 同日发布同题公告，官方发布文页尾 BibTeX 标注 `month = Nov, year = 2026` → `date_precision: day`。
+- **规格**：Qwen4 系列全新稀疏 MoE 架构，**2.4T 主干参数**（每 token 激活 71B）+ 328B N-gram Embedding 参数；**百万 token 上下文**；原生视觉；GDN + QSA、Gated Residual、N-gram Embedding 三项架构升级。
+- **3 条 verified（正文散文可机读）**：Work360 行业基准 **52.69**（自建，26 个一级领域 / 182 个二级 / 721 个三级细分领域；上一代 Qwen3.8-Max 为 47.74）、Last Secure Code Bench 函数级功能与安全双通过率 **31.8%**（上一代 22.0%）、同评测三粒度「同时生成安全代码」比例 **14.7%**（上一代 8%）。
+- **9 条 pending（官方以位图发布，页面未印数值）**：官方「编程、办公及长程任务综合性能对比」以 5400×3600 位图发布，正文未印出图内任何数值 → JobBench / APEX-Agents v1.1 / AA-Briefcase v1.1 / AutomationBench-AA / CodeArena / AgentArena / HLAB-Vals-1.1 / Agents' Last Exam v1.1 / ChartoGraphy 九行一律 `value: null` + `score_status: not_extracted` + `status: pending`，**不靠视觉转写提升为 verified**，图已归档待人工读图补全。
+- **限制披露**：Work360 与 Last Secure Code Bench 均为阿里内部/自建评测，不可跨厂商横比；官方页文只说「全面下调了 API 定价」而**未印出每百万 token 单价**，故 `pricing` 记 null（第三方转述的 10/30/0.5 元未经官方页面证实，不入账）；预训练 BPB 相对结论与云资源调度指标非评测分值，不建行。
+
+#### ④ 阿里千问 Qwen-Audio-3.1-Live — 发布日 2026-11-30，**0 条 evidence**（零行占位，status = pending）
+
+- **官方来源**：阿里云百炼官方模型文档 `help.aliyun.com/zh/model-studio/qwen-audio-3-1-live`（英文站同路径）。
+- **发布日期证据**：多家中文媒体于 2026-11-30 当日报道「千问正式发布 Qwen-Audio-3.1-Live」；官方文档头标注「Last Updated: Nov 23, 2026」，即文档先于发布日上线，**不能单独用作发布日证据**。官方在 qwen.ai 侧无该模型的发布文章（`qwen.ai/blog?id=qwen-audio-3-1-live` 渲染后为空文章，0 词），官方研究索引亦无条目。
+- **为何 0 条 evidence**：官方一手来源**全文只公布能力矩阵、输入限制、计价规则与限流，没有任何 benchmark 表格或分数**。媒体广泛转述的 FDB-V3 pass@1 58.0 / Tool F1 92.1 / 话轮接管率 0.9916 / 附和继续原话 0.9694 / 十类双工子能力均分 83.65 等，**全部出自媒体对官方发布消息的转述**，非官方一级来源，按「无官方一级来源不建档行 / 不臆造数值」口径一律不入账，仅在归档 index.md 与本档 notes 留痕。同仓先例（阶跃 StepAudio 3 TTS 等同类型页面）以 0 条 evidence + `status: pending` 收口。
+- **官方文档已明示、已上卡的产品事实**：模型 ID `qwen-audio-3-1-live`；输入/输出模态均为文本+音频；支持 Function Calling；不支持模型体验 / 结构化输出 / 内置联网搜索 / 前缀续写 / 上下文缓存 / 批量推理 / 模型调优；前台系统指令与函数配置文本合计最多 **65,536 Token**；按会话时长（秒）计费、连接建立后单次会话至少按 3 秒计；华北 2（北京）**0.003330 元/秒**、新加坡 **0.005177 元/秒**；WebSocket 最多同时保持 **5 条**连接；推理服务供应商为阿里云百炼。因官方按「秒」而非按 token 计价，与账本「每百万 tokens」价格字段不同构，`pricing` 记 null，单价写入 notes。
+
+### 本批新增 benchmark id（16 个，全部登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**，由兜底详情页承载）
+
+`multimodal-image-retrieval`、`multimodal-image-classification`、`multimodal-video-retrieval`、`multimodal-video-classification`、`multimodal-long-context-retrieval`、`xm3600`（Mistral 自建任务组指标与 XM3600 汇总口径）；`swe-sweep`、`internal-software-engineering`、`coding-agent-harness-average`、`office-core`、`deskwork-arena`、`frontier-ai-rnd-benchmark`、`frontier-autodata-bench`、`rsi-bench`（阶跃内部评测与公开基准子集）；`work360`、`last-secure-code-bench`（阿里内部评测）。登记理由统一为「题集/判分口径未公开或为自建聚合口径，属单一来源自测，跨厂商不可比，不进对照」。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次执行无 diff（幂等）；未决候选 **0** |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 287（official 273）** / **evidence edges 5384** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过 |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（16 个新 id 登记进 `unmapped_ids` 后） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `node --test tests/*.test.mjs` | ✓ **191 pass / 0 fail**（本机 macOS 上上一批记录的 `learning-agent-run-eval` 平台专属失败本次未复现） |
+| `npm run build` | ✓ 全管线通过（test → sync:skills:check → validate:data → audit:sources:strict → validate:learning-agent:spec → validate → build:epub:official → build:web → validate:site） |
+
+### 汇总
+
+- **新增 release**：**4** 个（`mistral/mistral-multimodal-embed`、`stepfun/step-5`、`qwen/qwen4-max`、`qwen/qwen-audio-3-1-live`）
+- **新增 evidence**：**50** 条 = **41 verified + 9 pending**（Mistral 16/16、Step 5 22/22、Qwen4-Max 3 verified + 9 pending、Qwen-Audio-3.1-Live 0 条）
+- **新增 benchmark id**：**16** 个（全部为 new-benchmark 兜底页 id，已登记 `unmapped_ids`；**未新增实体**，官方口径不足以整理出完整定义）
+- **新增归档目录**：**4** 个（`models/2026-11-30-mistral-multimodal-embed/`（含官方 HF 模型卡与 20 张内联图表 SVG）、`models/2026-11-30-step-5/`（渲染后 DOM + 官方平台文档 + 35 张内容图）、`models/2026-11-16-qwen4-max/`（渲染后 DOM + 8 张正文图）、`models/2026-11-30-qwen-audio-3-1-live/`（官方文档 HTML + .md））
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无（无既有文件字段变更）
+- **候选数**：**771**（上一批 768 → 本批 771，净增 3 条为本轮入口复扫新发现）；未决候选 **0**
+- **检查点**：`last_max_release_date` **保持 2026-11-30**（本批新增发布的最大发布日未超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-11-30 → **2026-12-01**
+- **交付形态**：分支 `model-release-daily-20261201T010059Z`（自 `origin/main` = `e9ab0da` 开出）→ PR 合并进 main，远端分支保留
