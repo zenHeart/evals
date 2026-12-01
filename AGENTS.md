@@ -160,6 +160,7 @@
 8. **工具链 PATH** — `node` / `npm` / `gh` 在 `/usr/local/bin`；非交互 shell 默认 PATH 不含该目录，脚本前先 `export PATH="/usr/local/bin:$PATH"`
 9. **每日自动入库** — 已配置定时任务，每天 09:00（Asia/Shanghai）自动跑一轮 `ingest-releases`：从 `origin/main` 开 `model-release-daily-<UTC时间戳>` 分支 → 写账本 → 过门禁 → 开 PR 并 squash 合并 → CI 部署到 https://evals.zenheart.site 。看到这类分支或 PR 属正常产物，**不是待清理的残留**，也不要重复跑同一批次
 10. **开工前收口（入库任务第一步）** — 跑批前先 `git fetch origin --prune` 并查 `gh pr list --state open`：若存在**比本地当前分支更新的 `model-release-daily-*` 带 OPEN PR**，说明上一轮断在「开 PR → 合并」之间，**先**确认那个 PR 的 CI（"Build & Publish"）为绿并 squash 合并它（保留远端分支），**再**从更新后的 `origin/main` 开本轮新分支；不要重跑那一批。只有工作树脏（别人留下的改动）才停止并报告（不 stash / 不切换 / 不覆盖）。完整分流见 `.claude/skills/ingest-releases/SKILL.md` Step 0
+11. **同一批次补提交也要另开分支** — 给一个**此前已有 PR 被 squash 合并过**的分支再推新提交时，GitHub 可能**不触发 `pull_request` 的 `synchronize` 事件**，于是 required check（"Build EPUB & Web"）永远不跑；`gh pr merge` 报「To have the pull request merged after all the requirements have been met, add the `--auto` flag」并附带**误导性**的「解决 merge 冲突」提示（实为 required status check 未满足，不是冲突）。**处置**：从最新 `origin/main` 开**新分支**（如 `model-release-daily-<ts>-docs`）+ cherry-pick 提交 + 开**新 PR**，`opened` 事件必定触发 workflow；**不要**反复 close/reopen（实测无效）。排查用 `gh api repos/<o>/<r>/actions/runs?head_sha=<sha>` 看 run 是否真的存在——`gh pr checks` 只列已注册的 check，空输出不代表没触发。仓库 workflow 带 `workflow_dispatch` 时可先手工跑一次同一构建内容验证代码，再走新分支开 PR 拿正绿信号（2026-12-01 实测 evals 仓）
 
 ---
 
