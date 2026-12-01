@@ -6045,5 +6045,6 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 **18** 家）
 - **勘误**：无（无既有文件字段变更）
 - **候选数**：**771**（上一批 768 → 本批 771，净增 3 条为本轮入口复扫新发现）；未决候选 **0**
+- **技能参考更新**：`.claude/skills/ingest-releases/references/discovery-channels.md` 改写 `qwen` 厂商行与「已知抓取障碍」表中的 `qwen.ai/blog?id=…` 行——**纠正「静态读不到就改从官方 GitHub 仓取证」的旧建议**（该建议对闭源权重发布会直接漏检，正是本批补录 Qwen4-Max 的原因）；新增 3 行：`mistral.ai/news/<slug>` 图表数值为 **SVG DOM 属性可机读**（不应降级 pending）、SPA 发布页**渲染 DOM 落盘**技巧（本机无 Playwright 时用内置浏览器 POST 到本地 sink）、`www.stepfun.com/<发布页>` 的 **JS bundle 内容对象**通道 → `npm run sync:skills` 后 `npm run sync:skills:check` **零漂移**
 - **检查点**：`last_max_release_date` **保持 2026-11-30**（本批新增发布的最大发布日未超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-11-30 → **2026-12-01**
 - **交付形态**：分支 `model-release-daily-20261201T010059Z`（自 `origin/main` = `e9ab0da` 开出）→ PR 合并进 main，远端分支保留
