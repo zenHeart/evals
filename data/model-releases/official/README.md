@@ -5875,3 +5875,75 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **检查点**：`last_scan_at` 2026-11-29 → **2026-11-30**；`last_max_release_date` **保持 2026-11-25**（本批无新发布入库，锚点只前进不回退）；覆盖页窗口 **2026-11-11 ~ 2026-11-30**
 - **技能参考更新**：`.claude/skills/ingest-releases/references/discovery-channels.md` 追加「官方来源 URL 存活巡检」一节（含反爬/死链判别表、勘误流程、改版两种形态的处置、本轮三条新通道、HF 通道可达性每轮实测纪律），并改写 `glm` 行与 `z.ai/blog` 障碍行 → `npm run sync:skills` 后 `npm run sync:skills:check` **零漂移**
 - **交付形态**：分支 `model-release-daily-20261130T010653Z`（自 `origin/main` = `ed66263` 开出）→ PR 合并进 main，远端分支保留
+
+## 第八十六批（2026-12-01 CST / 2026-11-30 UTC 增量窗口 2026-11-11 ~ 2026-11-30：新增 1 个官方发布 — 字节跳动 Seed Audio 1.5（58 条 evidence，全部 verified））
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-12-01 07:15 CST（= 2026-11-30T23:15Z），按检查点锚点 `last_max_release_date=2026-11-25` 回退 14 天重叠，`checkpoint.mjs status` 实读窗口为 **2026-11-11 ~ 2026-11-30**。
+- 本批**有新的官方发布入库**（Seed Audio 1.5，发布日 **2026-11-30**），故 `checkpoint.mjs commit --max-release-date 2026-11-30` 实跑后锚点由 2026-11-25 **推进到 2026-11-30**，`last_scan_at` 保持 **2026-11-30**；覆盖页窗口随之推进为 **2026-11-16 ~ 2026-11-30**（起点 = 新锚点回退 14 天）。
+
+### 入口复扫（Step 1）
+
+- **18 家厂商官方入口全量复扫**，`scan.mjs --write` 实跑，候选账本 **764 → 768**（净增 4 条），本轮新增未决候选 **3** 条，逐条判读如下：
+  - `doubao-10c496212560` = 字节官方发布文《Introducing Seed Audio 1.5》→ **本批建档**（详见下节）。
+  - `doubao-44c2950a12b5` = 字节官方模型卡 `seed.bytedance.com/en/seedaudio1_5` → **与上条同一 release**（模型卡页），由 `reconcile-coverage.mjs` 按 slug 归并到同一 `release_id`。
+  - `anthropic-414e0287469f` = `platform.claude.com/docs/en/manage-claude/administering-claude` → 实取确认页面 `<title>` 为 **「Administering Claude - Claude Platform Docs」**、描述为「如何选择 Claude 组织类型、如何管理其组成部分」，属**组织管理开发者指南**，非模型发布 → 置 `exclusion_reason`，不再排回填。
+- 复扫后**未决候选 = 0**（`release_id` / `official_source_verified` / `exclusion_reason` 三者至少命中其一）；`reconcile-coverage.mjs` 连续两次执行无 diff（幂等）。
+
+### 本批新增发布：字节跳动 Seed Audio 1.5
+
+- **官方来源**：发布文（中文 / 英文）+ **官方模型卡** `https://seed.bytedance.com/en/seedaudio1_5`；发布日期 **2026-11-30**（发布文与模型卡均印有该日，分类：语音智能 / Audio），中英两版一致 → `date_precision: day`。
+- **关键读数口径（本批方法上的主要变化）**：官方**模型卡**把 5 组评测图表以**结构化 JSON** 内联在 DOM 中（页面内 `window._ROUTER_DATA` 的 `Blog.AxisBenchmarkChart` 组件，每个 panel 带 `categories` / `series[].data` 数值数组与 `valueAxis.name` 量纲名），**不是位图**。因此本批按「DOM 机读行」口径把读数记为 **verified 精确值**，而不是像 Kimi K3 / DeepSeek 那样把图内数值降级为 pending —— 官方自己提供了可机读的数据源，就不应退回目测。
+- **交叉校验（发布文下界 vs 模型卡精确值，逐条自洽）**：
+
+  | 发布文下界表述 | 模型卡精确值 | 自洽 |
+  |---|---|---|
+  | 纯人声分轨可用率超过 96% | **96.91%** | ✅ |
+  | 各任务可用率均超过 85%（T2A / TA2A / TV2A / TAV2A） | **85.10% ~ 91.50%** | ✅ |
+  | 各任务优良率均超过 73%（T2A / TA2A / TV2A / TAV2A） | **73.25% ~ 83.50%** | ✅ |
+
+- **58 条 evidence 全部 verified**，按指标 × 条件拆行：
+
+  | 指标 | 条数 | 覆盖内容 |
+  |---|---:|---|
+  | `seed-audio-availability-rate`（可用率） | 12 | 视频参考生成 TV2A / TAV2A × 中英多语种（6）；纯人声分轨 + 通用音频分轨（2）；时间戳控制 × 4 任务（4） |
+  | `seed-audio-high-quality-rate`（优良率） | 6 | 纯人声分轨 + 通用音频分轨（2）；时间戳控制 × 4 任务（4） |
+  | `seed-audio-cmos`（相对上一代偏好差值） | 6 | T2A / TA2A × 中英多语种 |
+  | `seed-audio-cmos-adherence`（多语种指令遵循度） | 13 | 13 个高优语种逐项 |
+  | `seed-audio-cmos-naturalness`（多语种人声自然度） | 13 | 13 个高优语种逐项 |
+  | `seed-audio-dubbing-mos`（翻配 MOS 0–2） | 8 | 英→多语种 / 中→多语种 × 总体 / 翻译质量 / 音频质量 / 音画同步 |
+
+- **竞品列处置**：翻配与分轨的同表竞品列（11Labs / Adobe / SAM Audio / FishAudio）分值按「一个 benchmark 行 = 一条 evidence、竞品列写进该行 notes」的抽取口径记入对应行 `notes`，**不另建行**。
+- **不建 comparison_cited 行**：发布文里「13 个高优语种上均有提升」「在翻译质量、音频质量、音画同步方面均表现出明显优势」等相对表述，其数值已由模型卡同源 JSON 给出并入自家模型行，官方未**独立明文**印出对方分值，故不另建竞品引用行。
+- **归档**：`models/2026-11-30-seed-audio-1-5/` 四件套 + 模型卡 + 5 张评测位图（`images/01.png` ~ `images/05.png`，与 5 个图表面板一一对应）；`index.md` 给出 6 张完整转录表，`manifest.json` 记录 sha256 与方法说明。
+- **限制披露**：「可用率」「优良率」「CMOS」「翻配 MOS」均为字节自建人评口径，题集 / 样本量 / 评审人数 / 判分细则官方均未公开，**不可与其他厂商横比**；CMOS 系列是**相对上一代 Seed Audio 1.0 的偏好差值**而非绝对质量分，只与同厂上一代可比。6 个新 benchmark id 全部登记进 `data/compare-rules.json` 的 `unmapped_ids`（不进 `/choose/` 跨厂商对照）。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次执行无 diff（幂等）；未决候选 **0** |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 283（official 269）** / **evidence edges 5334** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过 |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（6 个新 id 登记进 `unmapped_ids` 后） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run sync:skills:check` | ✓ 零漂移 |
+| `node --test tests/*.test.mjs` | **190 pass / 1 fail**——唯一失败项为 `tests/learning-agent-run-eval.test.mjs` 的「importing the evaluator produces no CLI output or process exit」，**与本批改动无关**：该测试用 `JSON.stringify(scriptPath)` 拼 `import()` 入参，在 Windows 上得到 `C:\...` 形式的非 URL 字符串，抛 `ERR_UNSUPPORTED_ESM_URL_SCHEME`；已在本机 pristine `origin/main`（19e490c）单独 worktree 上复跑同一测试，**失败完全一致**，属平台专属既存问题（CI 跑 `ubuntu-latest` 不受影响） |
+| `node book/validate.js` | ✓ 退出码 0 |
+| `node scripts/validate-learning-agent-spec.mjs` | ✓ 通过 |
+| `node book/build-epub.mjs evals.epub` | ✓ EPUB 486 KB / 32 章 |
+| `node scripts/build-web.mjs` | ✓ 32 章页面 + **516** 实体页 + **393** 自动兜底页 + sitemap |
+| `node scripts/validate-site.mjs` | ✓ 链接检查 **1,271** 个 HTML / **52,050** 个内部引用；统一档案模板渲染 **515** 个评测页 |
+
+### 汇总
+
+- **新增 release**：**1** 个（`doubao/seed-audio-1-5`）
+- **新增 evidence**：**58** 条 = **58 verified + 0 pending**
+- **新增 benchmark id**：**6** 个（全部为 new-benchmark 兜底页 id，已登记 `unmapped_ids`；**未新增实体**，官方口径不足以整理出完整定义，按 goal.md §11.6 让兜底页先顶着）
+- **新增归档目录**：**1** 个（`models/2026-11-30-seed-audio-1-5/`，含模型卡与 5 张位图）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无（无既有文件字段变更；`reconcile-coverage.mjs` 对既有条目的回填为幂等更新）
+- **候选数**：**768**（上一批 763 → 本批 768，净增 5 条为本轮入口复扫新发现，其中 2 条归并入新 release、1 条标记为开发者指南页排除）；未决候选 **0**
+- **检查点**：`last_max_release_date` 2026-11-25 → **2026-11-30**（本批有真实新发布入库，锚点前进不回退）；`last_scan_at` **2026-11-30**；覆盖页窗口 **2026-11-16 ~ 2026-11-30**
+- **交付形态**：分支 `model-release-daily-20261130T232108Z`（自 `origin/main` = `19e490c` 开出）→ PR 合并进 main，远端分支保留
