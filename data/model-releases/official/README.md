@@ -6048,3 +6048,93 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **技能参考更新**：`.claude/skills/ingest-releases/references/discovery-channels.md` 改写 `qwen` 厂商行与「已知抓取障碍」表中的 `qwen.ai/blog?id=…` 行——**纠正「静态读不到就改从官方 GitHub 仓取证」的旧建议**（该建议对闭源权重发布会直接漏检，正是本批补录 Qwen4-Max 的原因）；新增 3 行：`mistral.ai/news/<slug>` 图表数值为 **SVG DOM 属性可机读**（不应降级 pending）、SPA 发布页**渲染 DOM 落盘**技巧（本机无 Playwright 时用内置浏览器 POST 到本地 sink）、`www.stepfun.com/<发布页>` 的 **JS bundle 内容对象**通道 → `npm run sync:skills` 后 `npm run sync:skills:check` **零漂移**
 - **检查点**：`last_max_release_date` **保持 2026-11-30**（本批新增发布的最大发布日未超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-11-30 → **2026-12-01**
 - **交付形态**：分支 `model-release-daily-20261201T010059Z`（自 `origin/main` = `e9ab0da` 开出）→ PR 合并进 main，远端分支保留
+
+## 第八十八批（2026-12-02 CST / 2026-11-17 ~ 2026-12-02 增量窗口：新增 3 个官方发布 — CellGemma、HyFF V1.5、Antigravity Dataset Curator；另补录 Mistral Voxtral Transcribe 3 技术深潜文 26 条 evidence）
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-12-02 09:00 CST（= 2026-12-02T01:00Z）。开工前 `git fetch origin --prune` 并查 `gh pr list --state open`，**无 OPEN PR**（上一批已于 2026-12-01 squash 合入 `origin/main` = `be1a501`）→ 情况 B，**不重跑上一批**，直接从 `origin/main` 开本轮分支 `model-release-daily-20261202T010049Z`。
+- **窗口实读**：`checkpoint.mjs status` → `window_since 2026-11-16` / `window_until 2026-12-02`（锚点 `last_max_release_date = 2026-11-30` 回退 14 天重叠）。
+- 本批**有新的官方发布入库**，最大发布日 **2026-12-01** > 原锚点 2026-11-30，故 `checkpoint.mjs commit --max-release-date 2026-12-01` 后锚点**前进到 2026-12-01**，`last_scan_at` 更新为 **2026-12-02**，覆盖页窗口同步为 2026-11-17 ~ 2026-12-02。
+
+### 入口复扫（Step 1）
+
+- **18 家厂商官方入口全量复扫**，`scan.mjs --write` 实跑 44 个入口；候选账本 **774 → 776**（净增 2 条为本轮新建发布的自动候选 `release-hyff-v1-5` 与 `release-antigravity-dataset-curator`）。
+- 复扫后**未决候选 = 0**（`release_id` / `exclusion_reason` 至少命中其一）；`reconcile-coverage.mjs` **连续三次执行文件哈希一致**（幂等）。
+- 本轮补做的 **Qwen 浏览器渲染核查**：`qwen.ai/research` 与 `qwen.ai/home` 均为纯客户端渲染（静态 GET 只回 89 KB 空壳），本轮用内置浏览器渲染取回真实 DOM——研究索引与首页「最新研究」两处一致，最新条目仍是 **Qwen4-Max（Release 2026/11/16）**，其余为 Qwen-Image-2.1（2026/09/20）、Qwen3.8-LiveTranslate / Qwen3.8-Omni-Flash（2026/09/18）；**2026/11/16 早于本轮窗口起点 2026-11-17，且该条已建档**，故窗口内无新增。此前批次记为「需渲染」的 qwen 入口，本轮已实际渲染闭合。
+- 其余入口的 `needs_render` / `inaccessible` 状态由扫描器如实写进覆盖账本（见下「通道受限」）。
+
+### 本批新增发布
+
+#### ① Google CellGemma — 发布日 2026-12-01，32 条 evidence 全部 verified
+
+- **官方来源**：发布文 `https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/` + 官方 Hugging Face 模型卡 `https://huggingface.co/google/cellgemma-e4b`。
+- **发布日期证据**：官方页印刷日期行「**Dec 01, 2026**」；Google 官方 RSS（`blog.google/rss/` 与 `blog.google/innovation-and-ai/technology/ai/rss/`）同条目 `pubDate` = **Tue, 01 Dec 2026 16:00:00 GMT**，与页面同日 → `release_date=2026-12-01`。
+- **规格**（官方模型卡规格表）：Gemma 4 E4B 稠密架构、**8B 总参数 / 4.5B 有效参数**、**42 层**、滑窗 512、上下文 **16K tokens**、词表 **282K**（扩展近 20,000 个人类蛋白编码基因符号）、**Apache 2.0**；训练数据规模超过 **564 million** 个 cell states。
+- **评测协议**：**10 个公开扰动数据集、32 个留出泛化切分**（未见扰动 / 未见药物作用机制 / 未见供体 / 未见细胞系 / 未见组合），指标 **Pearson Δ**；官方正文称 CellGemma 是「本研究里**唯一在全部 32 个评测上超过总体平均**的模型」。
+- **32 条 evidence 的读数**：逐格转录自官方模型卡的 **Markdown 真表**（`Dataset | Split | CellGemma | Mean Shift Baseline`），**可逐格机读，非位图目测**；亮点——Tahoe / Unseen Pert./Cell **0.76 ± 0.01**（基线 0.56）、TISCH / Cross-Study **0.28 ± 0.02**（基线 0.05）、Norman / Both Genes Seen **0.74 ± 0.02**（基线 0.53）、Nadig-Replogle RPE1 **0.61 ± 0.02**（基线 0.54）；最小优势为 L1000 / Unseen Cell Line **0.15 ± 0.01**（基线 0.13）。**Mean Shift Baseline 作为同切分对照写入每行 notes，不单独建行**。
+- **限制披露**：官方正文「captures nearly 50% more true biological signal than a simple statistical average」为近似概括表述，未给可逐格复核的量与口径，**不建行**；GPNMB / CAR T 的实验室概念验证（超过一百万次虚拟模拟、近 20,000 基因筛选 + 15,000 化合物筛选）属**个案结果**，官方未给对照组数值，**不建行**；官方未披露评测 prompt、解码参数与 ExpressionDecoder 训练超参。
+
+#### ② 腾讯混元 HyFF V1.5 — 发布日 2026-12-01，41 条 evidence 全部 verified
+
+- **官方来源**：`https://github.com/Tencent-Hunyuan/Hyra-results/blob/main/AI4Science/hyff/README.md`（子目录 README）+ 官方仓根 README（发布台账）。
+- **发布日期证据**：官方仓根 README 的「**## News**」台账记 **2026-12-01 · HyFF V1.5**——「Flash and Pro force fields for molecules and inorganic materials. Mol-Pro-V1.5 reaches a force MAE of 4.57 meV/Å at 15.5× the speed of DPA4-Pro. On Matbench Discovery, Mat-Pro-V1.5 matches the top published model (CPS 0.938, self-evaluated) at 76× its MD speed.」按本仓既定通道约定，**台账日期即发布日**；对应 GitHub Release（`hyff-v0.2.0`，持有全部 11 个模型权重）的 `published_at` 是权重上传时刻，两者都记入 notes。
+- **与既有档案的关系**：既有 `tencent/hyff.json` 是 **HyFF V1**（2026-11-02，`presto`/`vivace`/`moderato`/`andante`/`largo` 五档）。V1.5 属**不同发布批次**，故**新建 release** `tencent/hyff-v1-5`，既有档案一条未改。
+- **规格**（官方 README）：新增 **6 个模型**——`mol-flash`（3.69 M）、`mol-pro`（24.4 M）、`mat-flash`（2.97 M）、`mat-pro`（24.4 M）、`mat-flash-omat` / `mat-pro-omat`（两个 OMat24 Stage-1 预训练 checkpoint）；`mat-pro` / `mol-pro` 为六层、`l_max=5, m_max=2` 的 SO(3)/SO(2) 紧凑架构，`flash` 档用四个 tabulated-spline Cartesian block。
+- **41 条 evidence**：逐格转录自官方 README「## Recorded results」的 **3 张 Markdown 真表**（Molecules (OMol25) 7 行、Materials (Matbench Discovery) 2 行、OMat24 checkpoint 2 行），**可逐格机读，非位图目测**。亮点——`mol-pro` 力误差 **4.57 meV/Å** / 能量误差 **0.357 meV/atom**（优于外部基线 DPA4-Pro 的 4.96 / 0.380，速度为其 **15.5×**）；`mat-pro` **CPS 0.93760 / 0.93778**、WBM 唯一结构 F1 **0.941**、κ₁₀₃ SRME **0.0800**，官方称与最佳已发表模型 DPA-4.1-Max-OAM-PFT「on par」而 MD 速度为其 **76×**（TF32 口径）/ **68×**（双方 FP32 口径）；`mat-flash` **CPS 0.79172 / 0.79190**、Si-2048 **0.398 ms/step（108 ns/day）**；`mat-pro-omat` 力余弦 **0.9859**、应力 MAE **2.53 / 3.39 meV/Å³**（9 / 6 分量）。
+- **口径分列**：官方同时给 **atom-weighted**（表内列）与 **frame-weighted**（OMol25 Table 18 口径）两套能量 MAE，**口径不同、不可混比**，后者另建变体行（`mol-pro` 0.588、`mol-flash` 5.19 meV/atom）。
+- **限制披露**：全部读数仅在 **NVIDIA H20（sm_90）** + Python 3.12 + torch 2.7.1 + triton 3.3.1 上记录，官方声明其它 GPU 未测试；Matbench Discovery 为**官方自评**（原句「the models have not yet been submitted to the leaderboard」）；外部基线（DPA4-Pro / DPA-4.1-Max / DPA-4.1-Max-OAM-PFT / DPA-4.1C-Air / UMA-S-1.2）读数只记 notes，**不单独建行**；官方 README 当前表格与既有 `hyff.json` 在 `largo` 速度上有微小差异（125→123 ms/step、0.69→0.70 ns/day），本批**不修改既有档案**，仅留档说明。
+
+#### ③ Google Antigravity Dataset Curator — 发布日 2026-12-01，24 条 evidence（技能发布）
+
+- **官方来源**：发布文 `https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/` + 官方白皮书 PDF（`storage.googleapis.com/deepmind-media/papers/google_deepmind_science_accurate_scientific_dataset_curation_with_gemini.pdf`，6.2 MB，**文本层完整**）。
+- **发布日期证据**：官方页 JSON-LD `datePublished` = **2026-12-01T17:00:00+00:00**，页面印刷日期行「**December 1, 2026**」；白皮书 PDF 首页页眉亦印 2026-12-01 → `release_date=2026-12-01`。
+- **这是技能发布，不是模型发布**：发布 Dataset Curator 技能包 + Curated Dataset Viewer（逐行溯源校验），另发 Citation Checker 技能。`models[]` 列的是官方在该评测中**受测的 6 个 Google 模型**（规格取自账本内既有发布档），竞品（Claude Fable 5.2 / GPT-6.2 Astra）只作为跨厂商读数出现在 evidence 行。
+- **评测协议**（官方白皮书 Table 1 / Table 2）：**12 个人工策展基准 / 1,036 篇论文 / 56,714 真值行**，对定量与类别型字段程序化算 precision / recall / **F1**，官方声明**不使用 LLM 自动评分**；harness 版本 Antigravity SDK **v0.1.20** / Claude Code **v2.1.296** / Codex **v0.154.0**；thinking 档位统一 **high**；成本按 **2026-12-01** 的标准非促销公开 API 价折算，**只含模型 API 调用**。
+- **24 条 evidence**：11 条 `reported` + 13 条 `not_extracted`。单值读数——Gemini 4 Carbon **0.65 F1 / ~$1.05 每篇**、Gemini 4 Neon **0.63 F1（带技能）/ 0.61（不带）/ ~$0.38 每篇**、Gemini 4 Argon **0.57（带技能）/ 0.62（不带）**、Gemini 3.8 Flash 与 Gemini 4 Hydrogen **0.44 F1**、Neon 在 PlantNLR 上 **0.82 F1**、GPT-6.2 Astra 在 Ionic Liquids 上 **0.61 F1**（两位模型加技能后**恢复了安全拒答**）。按模型对给出的区间（0.12–0.13、0.59–0.60、0.65–0.68 F1；$0.06–$0.16、$0.34–$0.71、$0.42–$0.66、$1.05–$1.19、$1.30–$1.71 每篇；1.31M–1.65M 等每篇 token 区间）一律**不建单点**：`value` 记 null、`score_status` 记 `not_extracted`、`display` 保留原文区间。
+- **限制披露**：发布页与白皮书的 Figure 3A/3B/3C 逐基准柱值均为**位图**（发布页 51 张 `<img>`、无 `data-value` 属性），**不可机读，本批不建逐基准柱值行**；合作方引语（RefPlantNLR 891 receptors、FoodSeq 22,262 records、SharkipediaBenchmark 0.944 recall）属**使用侧引语**，非本次 12 基准结果，**不建行**。
+
+### 本批存量补录（Mistral Voxtral Transcribe 3 技术深潜文）— 追加 26 条
+
+- **性质**：2026-12-01 官方技术深潜文《Voxtral Transcribe 3: Under the hood.》（`https://mistral.ai/news/voxtral-transcribe-3-tech-deep-dive/`，JSON-LD `datePublished` = 2026-12-01T12:00:23.000Z）**不是新模型发布**，是 Voxtral 3 家族（2026-10-20）的技术深潜。既有 `mistral/voxtral-3` 的 **18 条 evidence 一条未改**，本批**只追加**账本此前没有的拆分维度。
+- **可机读性**：该文 7 张内嵌 SVG 图表共 **112 个 `chart-mark-group`**，数值以 DOM 属性 `data-series` / `data-category` / `data-value` / `data-display` 逐条内嵌，**可逐条机读，不是位图目测** → 全部记 `verified`；另有 1 张「multilingual FLEURS benchmark」为**不可机读 SVG**（`<text>` 0 个），逐语言读数取不到，**不建行**。
+- **追加 26 条**：cpWER 逐语料 **5 条**（AMI-IHM 20.8% / AMI-SDM 26.0% / Switchboard 6.6% / Switchboard CallHome 12.3% / AISHELL-4 26.4%，此前只有 5 语料平均 18.4%）；DER 逐语料 **10 条**（Raw 与 Merged (max_gap=2.0) 两套分段条件 × 5 语料，绝对 DER 值）；μ-Bench 逐语言 UER **10 条**（en-US 4.0→3.8%、es-MX 12.1→11.4%、tr-TR 19.1→14.1%、vi-VN 26.5→18.8%、zh-CN 35.7→23.3%，judge 为 GPT-4.1）；FLEURS 35 离线基线 **1 条**（Voxtral Mini Transcribe 3 **4.0%**，官方标注 * 为离线基线，与账本既有的 realtime 四行是不同模型与不同设置）。
+- **同图竞品列**：Pyannote Precision-3 / Microsoft AI Transcribe 2 / Scribe v2 / Gemini 3.5 Transcribe / GPT Transcribe / Whisper large-v3 等**跨厂商模型**的同图读数，按只追加与模型外键约定**只记入各行 notes**，不单独建行。
+- **留痕**：`revisions[]` 记一条（`field` = 「benchmark_evidence 18 条 evidence→44 条 evidence（追加 26 条…）」），既有数值与定位一条未改。
+
+### 本批新增 benchmark id（8 个，全部登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**，由兜底详情页承载）
+
+`cellgemma-perturbation-pearson`（官方模型卡自建的 10 数据集 / 32 留出切分扰动预测口径，Pearson Δ）；`matbench-discovery`、`omat24`（腾讯官方自评口径，Matbench 尚未提交榜单）；`dataset-curator-f1`、`dataset-curator-cost-per-paper`、`dataset-curator-tokens-per-paper`（Google DeepMind 自建评测与自报成本口径，题集与判分脚本未公开，单一来源自测）；`diarization-error-rate`、`u-bench-previous-context`（语音评测，μ-Bench 判分依赖官方 scorer 与未公开 prompts）。登记理由统一写明「题集/判分口径未公开或为自建聚合口径，属单一来源自测，跨厂商不可比，不进对照」。构建产物中兜底详情页由 **408 张增至 416 张**。
+
+### 通道受限与未覆盖项（如实记录，不声称穷尽）
+
+- **xAI 官方通道本轮不可达**：`https://x.ai/news` 返回 **HTTP 403**（Cloudflare 挑战页），`docs.x.ai` 在连接层失败（TLS 层报错），另对 14 个候选 slug 逐一探测全部 404 → **本轮未取到任何 xAI 新发布**，**不能声称已覆盖 xAI**；覆盖账本中两个 xAI 入口均标 `inaccessible` 并带失败原因。
+- **Mistral 官方 changelog 的 `.md` 通道失效**：`docs.mistral.ai/resources/changelogs.md` 实取返回的是 SPA HTML 而非 markdown，本轮改用官方 RSS + `/news/` 索引。
+- **字节 SeedRealtime**：sitemap 条目 `lastmod` 为 2026-11-26，但页面印刷日期是 **2026-08-05**（`seedrealtime.json` 已建档）→ **lastmod ≠ 发布日**，窗口内无新增。
+- **GLM-5-Turbo**：官方文档页**无发布日期、无评测数值** → 不能建档（无日期证据）。
+- **腾讯 HF 新仓**（`Hy-Embodied-Apexio-1.0` 等）：siblings 仅 `.gitattributes`，属空壳仓；`TiMiHOKGameTranslator` 为工具链工程 → 均**非模型发布**。
+- 其余入口的 `needs_render` / `inaccessible` 状态由扫描器如实写进 `data/model-coverage.json`，可按厂商逐条复核。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；**连续三次执行文件哈希一致**（幂等）；未决候选 **0** |
+| `node --test tests/*.test.mjs` | ✓ **191 pass / 0 fail**（含「本批官方归档文件与 manifest 哈希一致」） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 290（official 276）** / **evidence edges 5507** |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（8 个新 id 登记进 `unmapped_ids` 后） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run build` | ✓ 全管线通过（test → sync:skills:check → validate:data → audit:sources:strict → validate:learning-agent:spec → validate → build:epub:official → build:web → validate:site） |
+
+### 汇总
+
+- **新增 release**：**3** 个（`google/cellgemma`、`tencent/hyff-v1-5`、`google/antigravity-dataset-curator`）
+- **新增 evidence**：**123** 条 = **110 reported + 13 not_extracted**，**0 pending**（CellGemma 32、HyFF V1.5 41、Antigravity Dataset Curator 24、Mistral Voxtral 补录 26）
+- **新增 benchmark id**：**8** 个（全部为 new-benchmark 兜底页 id，已登记 `unmapped_ids`；**未新增实体**，官方口径不足以整理出完整定义）；兜底详情页 408 → **416**
+- **新增归档目录**：**4** 个（`models/2026-12-01-cellgemma/`（官方博客页 + 官方 HF 模型卡 README）、`models/2026-12-01-hyff-v1-5/`（子目录 README + 仓根台账）、`models/2026-12-01-antigravity-dataset-curator/`（官方发布页 + 6.2 MB 官方白皮书 PDF）、`models/2026-12-01-voxtral-transcribe-3-deep-dive/`（官方技术深潜文全文））
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无既有字段改写；`mistral/voxtral-3.json` 的**存量补录**按只追加原则以 `revisions[]` 留痕（18 条 → 44 条，既有 18 条的数值与定位一条未改）
+- **候选数**：**776**（上一批 771 → 本批 776，净增 2 条为本轮新建发布的自动候选）；未决候选 **0**
+- **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移由 `npm run build` 覆盖）
+- **检查点**：`last_max_release_date` **2026-11-30 → 2026-12-01**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-01 → **2026-12-02**；覆盖页窗口 2026-11-16 → **2026-11-17**
+- **交付形态**：分支 `model-release-daily-20261202T010049Z`（自 `origin/main` = `be1a501` 开出）→ PR 合并进 main，远端分支保留
