@@ -6138,3 +6138,103 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移由 `npm run build` 覆盖）
 - **检查点**：`last_max_release_date` **2026-11-30 → 2026-12-01**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-01 → **2026-12-02**；覆盖页窗口 2026-11-16 → **2026-11-17**
 - **交付形态**：分支 `model-release-daily-20261202T010049Z`（自 `origin/main` = `be1a501` 开出）→ PR 合并进 main，远端分支保留
+
+## 第八十九批（2026-12-03 CST / 2026-11-17 ~ 2026-12-03 增量窗口：新增 3 个官方发布 — Gemini 4 Live、Yuanbao-Reranker v1.5、HyBioBench；另补录 OpenAI 对抗蒸馏 DOM 表第二行 2 条 evidence）
+
+### 本批窗口与检查点
+
+- **窗口**：本轮开工于 2026-12-03 09:00 CST（= 2026-12-03T01:00Z）。开工前 `git fetch origin --prune` 并查 `gh pr list --state open`，**无 OPEN PR**（上一批已于 2026-12-02 squash 合入 `origin/main` = `7920751`）→ 情况 B，**不重跑上一批**，直接从 `origin/main` 开本轮分支 `model-release-daily-20261203T010033Z`。
+- **窗口实读**：`checkpoint.mjs status` → `window_since 2026-11-17` / `window_until 2026-12-03`（锚点 `last_max_release_date = 2026-12-01` 回退 14 天重叠）。
+- 本批**有新的官方发布入库**，最大发布日 **2026-12-02** > 原锚点 2026-12-01，故 `checkpoint.mjs commit --max-release-date 2026-12-02` 后锚点**前进到 2026-12-02**，`last_scan_at` 更新为 **2026-12-03**，覆盖页窗口同步为 2026-11-18 ~ 2026-12-03。
+
+### 入口复扫（Step 1）
+
+- **18 家厂商官方入口全量复扫**，`scan.mjs --write` 实跑 **46** 个入口（状态分布：partial 31 / needs_render 7 / inaccessible 8）；候选账本 **776 → 784**（净增 8 条 = 本轮 3 个新建发布的自动候选 + 复扫新发现 5 条）。
+- 复扫后**未决候选 = 0**（`release_id` / `exclusion_reason` 至少命中其一）；`reconcile-coverage.mjs` **连续三次执行文件哈希一致**（幂等）。
+- 复扫新发现的 5 条候选逐条取证后**全部判定不建档**（见下「通道受限与未覆盖项」），其中 3 条由人工补写排除理由、2 条由扫描器标题分类器自动排除。
+- 其余入口的 `needs_render` / `inaccessible` 状态由扫描器如实写进覆盖账本。
+
+### 本批新增发布
+
+#### ① Google Gemini 4 Live / Gemini 4 Live Translate — 发布日 2026-12-02，11 条 evidence（2 verified + 9 pending）
+
+- **官方来源**：发布文 `https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/` + 两份官方方法论 PDF（`deepmind.google/models/evals-methodology/gemini-4-live/` 与 `…/gemini-4-live-translate/`）+ 两份 AI Studio 官方规格页（`ai.google.dev/gemini-api/docs/models/gemini-4-live` 与 `…/gemini-4-live-translate`）。
+- **发布日期证据（三源互证）**：官方发布页 JSON-LD `datePublished` = **2026-12-02T17:00:00+00:00**；页面印刷日期行「**Dec 02, 2026**」；Google AI Studio 官方 API changelog 有「## December 2, 2026 — **Gemini 4 Live (`gemini-4-live`)**: Released on the Gemini Live API」。> DeepMind RSS 对同一条目给出的 `pubDate` 是 2026-11-18 21:35:43 UTC（与 Gemini 4 Neon 同一秒），判为 **RSS 时间戳异常，不采信**。
+- **规格**：`gemini-4-live` **同时取代** `gemini-3-8-live` 与 `gemini-3-8-extended-thinking`（单一端点）；`thinking_level` 可配（`MINIMAL`/`LOW`/`MEDIUM`/`HIGH`，官方明确 `thinking_budget` 与 `XHIGH` 不支持）；支持 Live API / Function calling / Grounding with Google Search / Thinking，**不支持** Code execution / File search / Image generation / Structured outputs / Batch API / Flex inference / Priority inference / Grounding with Google Maps；覆盖 **70+ 语言**、**2,000+ 预设音色**。Translate 覆盖 **70+ 语言 / 4,900+ 语言对**。token 上限——Live **131,072 / 65,536**，Translate **16,384 / 32,768**。
+- **定价（每百万 token，美元）**：Live 文本 **$0.75 / $4.50**、音频输入 **$3.00**（$0.005/min）、图像·视频输入 **$1.00**（$0.002/min）、音频输出 **$12.00**（$0.018/min）；Translate 纯音频 **$3.50 / $21.00**（$0.0053/min、$0.0315/min）；Free Tier 免费。
+- **评测协议**（两份方法论 PDF 第 2–3 页）：Live 侧用 **production checkpoints**、default sampling、**single-attempt generation（pass@1）**，三个基准为 Artificial Analysis Evaluations / OmniInteract / ProactiveVideoQA；Translate 侧用开源基准的**内部实现**，每个模型 **1,500 段语音**（FLORAS / ACL 60/60 / MCIF）× **12 组语言对**，分翻译质量（S2S AutoMQM）、语音质量（UTMOSv2 / WavLM Similarity / WavLM Consistency）、流式延迟（Start offset / S2S ASR-StreamYAAL）三维度。
+- **11 条 evidence 的读数**：**明文可机读的只有 2 条**——Tau Voice v2 **79.6%**（Gemini 4 Live，high thinking 档；图注写明「**AA reported**」，故记 `third_party_reported`）与 Gemini 3.8 Live **65.1%**（同句明文对照，单列 `comparison_cited`）。其余 **9 条为位图行**，全部记 `pending`（`reported_score.value` 留 null、`score_status` 记 `not_extracted`），视觉转写值只进 notes：bigbench-audio（AA Speech Reasoning vs. Speed 散点，自家约 98.5%）、omni-interact **0.620**、proactive-video-qa **49.8**、s2s-automqm **0.64**、utmosv2 **3.08**、wavlm-similarity **0.24**、wavlm-consistency **0.70**、start-offset **1.83 秒**、s2s-yaal **4.81 秒**。
+- **限制披露**：Time to First Audio **0.39 秒** 与翻译初始等待时间「>3 秒 → <2 秒」属延迟类读数，**不建基准行**，只并入 release notes 与 `bigbench-audio` 行 notes；AA 散点图无数值标签，自家读数只能目测估算，不可机读；「more than 3x faster」「70+ languages」「2,000+ voices」「1,500 segments / 12 language pairs」「82.7% of turns」是相对论断或规模描述；Translate 的 12 组语言对**逐对明细官方未给**；方法论 PDF 第 3–6 页的结果图与发布文同源，**不重复建行**；**竞品列**（Phonic 11 / Phonic 1 / GPT-Live-1 Astra / GPT-Live-1 Sol / Grok Voice 3.0 / MiniCPM-o 4.5 / AURA / Qwen3.5-Omni Flash RT / TML-Interaction-Small / Higgs Realtime Duplex / Qwen 3.8 LiveTranslate / GPT-Realtime-Translate / GPT-Live-1）官方未作为独立模型发布，账本只收自家模型列，竞品数值只写进同图自家行的 notes。
+
+#### ② 腾讯 Yuanbao-Reranker v1.5 — 发布日 2026-11-30，12 条 evidence 全部 verified
+
+- **官方来源**：官方 Hugging Face 模型卡 `huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-2B` 与 `…-0.4B` + 官方 GitHub 仓 `github.com/Tencent/Tencent-Yuanbao-Reranker-v1.5`。
+- **发布日期证据（三处官方元数据同向）**：两个 HF 模型仓 `createdAt` 均为 **2026-11-30T06:18:00Z**；GitHub 仓 `created_at` = **2026-11-30T03:40:14Z**、`pushed_at` = 2026-11-30T11:53:51Z。**两份模型卡的 README 均不印发布日期**（HF `dates` 为空），故发布日只能取自官方仓元数据——这是本批唯一「无印日正文、靠仓元数据定日」的发布。
+- **规格**：腾讯元宝搜索团队的**紧凑型稠密 pointwise 重排模型**，由 Yuanbao-Reranker v1 检查点沿三轴结构化剪枝后用带排序感知的目标在源深度恢复。2B **2.370B**（源 4.022B / 36 层，FFN 9728→8192、Q32/KV8→Q24/KV6、层 36→24，保留源 58.93% 参数）；0.4B **0.410B**（源 0.596B / 28 层，FFN 3072→2560、层 28→18，保留源 68.84% 参数）。两者均为**纯稠密 Qwen3 架构**（无 mask、无稀疏 kernel、无自定义代码），bfloat16，权重文件 4.41 GiB / 0.76 GiB。
+- **评测协议**：Five-panel protocol from Yuanbao-Reranker v1；候选由 **Qwen3-Embedding-0.6B 检索 Top-100**；框架 **MTEB v1.38.9**；推理精度 **FP16**；主指标 **nDCG@10 × 100**；五个面板 CMTEB-R / MMTEB-R / BEIR / MLDR / MTEB-Code。
+- **12 条 evidence**：逐格转录自官方模型卡 **Markdown 真表**（可逐格机读，非位图目测），并与官方 GitHub README 的 Results 主表**逐格互证**。2B — 77.05 / 72.27 / 62.73 / 67.61 / 78.28，均值 **71.59**；0.4B — 75.32 / 69.42 / 59.53 / 68.05 / 75.19，均值 **69.50**。
+- **限制披露**：官方 GitHub「Deployment Benchmark」的延迟/加速比读数跑在 **Qwen3 同形状目标**上（不是本检查点），官方明确「速度比不能当作剪枝收益」→ **不建基准行**；0.382B / 0.552B / 0.438B / 1.713B 等**消融目标**的五行读数、Prefix supervision 对照表与组件消融表都是剪枝流水线的中间产物，**不建行**；Δ 列是相对自家参考行的差值，**不是基准绝对分**；官方注意事项「每个目标只跑一次恢复训练，无种子方差或显著性估计」——零点几分级差异在 run-to-run 波动内。点分打分的 `sigmoid(z_yes - z_no)` 要求**批量左 padding**，提示模板沿用 v1 版式而非 Qwen3 版式（用错会静默改分）。
+
+#### ③ 腾讯 HyBioBench — 发布日 2026-12-01，8 条 evidence 全部 verified（**基准发布**，非模型发布）
+
+- **官方来源**：中文技术博客 `hy.tencent.com/research/hybiobench` + 英文技术博客 `hy.tencent.ai/research/hybiobench` + 官方 GitHub 仓 `github.com/Tencent-Hunyuan/HyBioBench`。
+- **发布日期证据**：腾讯混元官方博客接口 `POST https://api.hunyuan.tencent.com/api/blog/publicList` 中该条的 `displayPublishTime` = **1796054400** → UTC 2026-11-30T16:00Z = **CST 2026-12-01**。该接口按 **CST** 记账，与账本既有发布日完全一致（hy4 = 2026-11-04、hyra2 = 2026-11-02、hy4-flash = 2026-11-16），故取 `release_date = 2026-12-01`。
+- **这是基准发布**：腾讯混元与腾讯 AI for Life Sciences Lab 联合开发的智能体评测基准，共 **19 道**真实生命科学科研任务（微生物与基因组 3 / 单细胞与空间组学 3 / 蛋白质结构与互作 5 / 遗传变异与临床医学 5 / 药物与小分子建模 3），分**端到端科研 13 题**与**专项评测 6 题**。7 个受测模型本身早已建档。
+- **评测协议**：端到端通过线**评测前预先划定**，按专家参考解**均值 − 2σ** 统一划线，且**主指标与全部生物学子指标须同时达标**；统一 **Claude Code harness**、**1M 上下文**；每任务 **5 轮**独立运行，共 **665 次有效评测、0 次超时**；离线环境 **8 小时 / 任务**时限；封装为开源 **Harbor** 评测格式，测试真值与判分代码跑在独立容器；7 个模型各取**各自支持的最高推理档**（Hy4 = `high`、Qwen4-Max = `xhigh`、其余 = `max`）；成本按各运行实际 token 用量与厂商**公开目录价**在**统一稳态 prompt-caching 口径**下折算。
+- **8 条 evidence**：端到端单轮通过率 **50.8%**（33/65）+ 单轮中位 API 成本 **$2.50** + 6 项专项 5 轮均值——蛋白–配体亲和力排序 **76.2%**、复合物质量评估（含 MSA）**83.7%**、家系共分离定级 **75.0%**、ADMET 零样本排序 **79.8%**、临床遗传咨询 **92.0%**、胸部 X 光片判读 **17.4%**。逐格转录自官方 GitHub README 的 **两张 Markdown 真表**（可逐格机读）。
+- **账本形状（medchembench 先例）**：本 release 的 `models[]` **只列自家 `hy4`**，evidence **只建 Hy4 一列**；官方同表里其余 6 个受测模型（GPT-6 Astra 78.5% / $51.6、GPT-6.1 Sol 72.3% / $12.5、Qwen4-Max 56.9% / $3.57、Kimi K3.1 Pro 41.5% / $8.19、DeepSeek V4.1 Flash 1017 36.9% / $0.63、GLM-5.3 36.9% / $7.48）的读数**逐格写进各行 notes**，不单独建行。> 原因：release 的 `models[]` 只能放本厂商模型；别家模型的读数若单列，会让同一个 model id 归属两个厂商，站点同表竞品列解析「同一模型 id 对应多家时不猜」会**整条丢弃**该表竞品列（本次修正前已实测破坏 `tests/competitor-columns.test.mjs` 与 `tests/fair-compare.test.mjs` 共 3 个既有用例）。
+- **限制披露**：官方发布路线图的第二、三阶段（任务定义与判分代码与运行环境、数据获取脚本）**尚未开源** → 题集当前**不可复跑**，8 条读数属单一来源自测，**跨厂商不可比，不进对照**；官方脚注点名 Qwen4-Max（$3.57 / 56.9%）、Hy4（$2.50 / 50.8%）与 DeepSeek V4.1 Flash 1017（$0.63 / 36.9%）同在低预算档位的帕累托前沿；官方案例分析中的单任务级观察（零重叠靶标数 7.8 / 12.0 / 21–30、细胞亚型 F1 0.62–0.70、脑区准确率约 20%、BGC 逐模型过线轮数）**只进 index.md 与 release notes，不建基准行**。
+- **归档脱敏**：官方中文博客正文 markdown 里的腾讯云 COS **预签名图片 URL** 带 `q-ak=AKID…` SecretID 参数（随官方页面公开的站点素材，但会被 GitHub push protection 判为密钥）→ 首次推送即被 **GH013 push protection 拦下**，按仓库既有先例（`models/2026-11-16-hy4-flash/`）把 **6 处 SecretID 脱敏为 `AKID-REDACTED-BY-ARCHIVE`**，正文文字、全部评测数值、协议描述与接口元数据未改动，脱敏后 SHA-256 已重算并重建 manifest；`q-signature` 预签名参数按既有惯例保留（随时间过期的派生下载凭据），6 张图片本身已按原始字节落盘到 `images/`。
+
+### 本批存量补录（OpenAI 对抗蒸馏 DOM 表第二行）— 追加 2 条
+
+- **性质**：2026-11-20 官方研究文章《Combatting adversarial distillation》（`openai.com/index/combatting-adversarial-distillation`）正文「Resistance to reasoning extraction」一节的**官方 DOM 真表**有**两行**攻击类型——第一行「Extracting protected reasoning from an earlier request」（GPT‑6 Astra 原始防护 **54.0%** / GPT‑6.2 Astra 更新后防护 **0.2%**）第七十九批已入账，第二行「Extracting protected reasoning from the current request」（**22.9%** / **0.9%**）**此前账本没有**。本批按「只追加、不改既有行」的契约补齐第二行中本模型对应的一列。
+- **追加 2 条**：`gpt-6-astra` **22.9%**（51 → 52 条）、`gpt-6-2-astra` **0.9%**（134 → 135 条），均 `verified`、`attribution_type: vendor_reported`。两个既有 release 的**既有行、数值、状态与 locator 一条未改**，只追加 `revisions[]` 留痕。
+- **取数纪律**：该文的 vega 图是**蒸馏攻击者 ASR 消融**（不是模型能力分），故**不建行**；散文只给第一行，第二行仅见于 DOM 表。⚠️ 该指标是**越低越好**（防护越强、攻击成功率越低），与站内多数「越高越好」的准确率类指标方向相反。
+- 官方只给出 GPT‑6.2 Astra 的数值，未给 GPT‑6.2 Sol 的对应读数，故 **Sol 侧不建行**。
+
+### 本批新增 benchmark id（21 个，全部登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**，由兜底详情页承载）
+
+- **Gemini 4 Live 侧 9 个**：`bigbench-audio`、`omni-interact`、`proactive-video-qa`、`s2s-automqm`、`utmosv2`、`wavlm-similarity`、`wavlm-consistency`、`start-offset`、`s2s-yaal`——登记理由统一写明「Google 官方方法论写明的指标，由 Google 内部实现，官方未公开聚合口径，尚未建评估档案，跨厂商不可比，不进对照」；其中 `omni-interact`（题集与判分脚本由论文方掌握、竞品分取自原论文）与 `proactive-video-qa`（只跑 WEB 与 EGO 子集、占全集 82.7% 的 turns）另记各自限制。
+- **Yuanbao-Reranker 侧 6 个**：`cmteb-r`、`mmteb-r`、`beir`、`mldr`、`mteb-code`（官方用自有 MTEB v1.38.9 管线 + Qwen3-Embedding-0.6B 检索 Top-100，与官方榜单固定检索器口径不同）、`yuanbao-reranker-5panel-avg`（五面板算术平均，官方自己写明「五面板平均是摘要，不是逐面板上界」）。
+- **HyBioBench 侧 8 个**：`hybiobench-e2e-pass-rate`、`hybiobench-e2e-cost-per-run`（成本口径与各厂商缓存策略绑定）、`hybiobench-ligand-pose-affinity`、`hybiobench-complex-quality-msa`、`hybiobench-pedigree-cosegregation`、`hybiobench-zeroshot-admet-sar`、`hybiobench-genetic-counseling`、`hybiobench-chest-xray`（后 6 项均为专项评测，题集与判分代码未开源）。
+- 构建产物中兜底详情页 **416 → 437**（净增 21，与本批新 id 数量精确对应）。
+
+### 通道受限与未覆盖项（如实记录，不声称穷尽）
+
+- **xAI 官方通道不可达**：`https://x.ai/news` 与 `https://docs.x.ai/docs/models` 两条入口均判 **inaccessible** → **本轮未取到任何 xAI 新发布**，**不能声称已覆盖 xAI**。
+- **智谱官方博客不可达**：`https://z.ai/blog/` 判 **inaccessible** → 本轮 GLM 官方新发布**只能靠别家渠道旁证**。
+- **Meta 两个入口不可达**：`https://ai.meta.com/blog/`、`https://research.facebook.com/` 均判 **inaccessible**（`research.meta.ai` 仍 partial）。
+- **其余不可达/需渲染入口**：`stepfun.ai/research/`、`api-docs.deepseek.com/zh-cn/news/`、`agent.minimax.cn/tools/m3-1-flash-preview` 判 inaccessible；`qwen.ai/`、`seed.bytedance.com/en/blog/`、`microsoft.ai/new-sitemap.xml`、`microsoft.ai/model-sitemap.xml`、`openai.com/sitemap.xml/release/`、`hy.tencent.com/`、`hunyuan.tencent.com/research` 判 needs_render（静态 GET 取不到模型链接，**不代表没有新发布**）。全部状态由扫描器如实写进 `data/model-coverage.json`。
+- **复扫新发现的 5 条候选，逐条取证后全部不建档**：
+  - **Meta《Developing Capable Models Responsibly》**（JSON-LD `datePublished` = 2026-10-02）——Meta Superintelligence Scaling Framework 的**责任框架更新**，不是模型发布，全页无模型评测读数；且发布日早于窗口起点 2026-11-17，不越窗建档。
+  - **Mistral《Content authenticity and detection tools》**（2026-12-02）——内容溯源标记与检测**工具**发布（水印 + C2PA 元数据 + 检测 API），官方明写覆盖「all Mistral and Third Party models hosted in Vibe」，属对既有模型的横切增强，**未发布新模型**，无评测读数 → 按 product 类排除。
+  - **Mistral《GLM-5.4 is now available on Mistral Cloud》**（2026-12-02）——Mistral Cloud **day-zero 上架别家（Z.ai）模型**的渠道公告，对 Mistral 是 product/分销类发布，无评测读数；GLM-5.4 本体已由既有档案 `glm/glm-5-4` 建档（官方发布日 **2026-11-23**，5 条 evidence），不重复建档。因 `validate-model-coverage.mjs` 要求候选与 release 同厂商，此处不挂 `release_id`，改记 `release_match: manual` 防止被 slug 自动回填误挂。
+  - **Mistral《Keyrings and TextOrca》**（2026-12-02）——水印/检测**方法研究文**，不是模型或基准发布；Control 列读数出自论文自有 harness（8×B200、TP8、FP8 KV、131k 上下文、T=1.0、256-token 输出），外部无法复跑；其中 Terminal-Bench 4.0 只跑 **24 道非 GPU 子集**任务，若建行会与账本既有的同版本号整集读数（28.3%）并存，使该基准对照退化为「同版本多档无法确定」而被 `pickOne` 判为 MULTI 排除；BrowseComp 只跑 rows 0–199 且上下文溢出计 0；DeepSWE 61.7 已在账本。全部数值保留备查，本轮不建档。
+  - **OpenAI《Bringing dots to more people in ChatGPT》**（2026-12-02）——ChatGPT 产品功能更新，扫描器按标题分类器自动排除，非独立模型发布。
+- **本轮另有两项窗口内官方发布经取证后判定不可建档**：Google **HFE**（2026-11-24）与 Google **量子算法**（2026-11-23）两篇研究文均为 **0 表 0 vega 0 百分比**，无可建档数值；OpenAI 对抗蒸馏文的 vega 是**蒸馏攻击者 ASR 消融**而非模型能力分（见上方存量补录节）。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家 / 46 个入口实跑，partial 31 / needs_render 7 / inaccessible 8，候选账本 776 → 784 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；**连续三次执行文件哈希一致**（幂等）；未决候选 **0** |
+| `node --test tests/*.test.mjs` | ✓ **191 pass / 0 fail**（含「本批官方归档文件与 manifest 哈希一致」——三份归档 4 + 9 + 14 个文件逐个 sha256 复核） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 293（official 279）** / **evidence edges 5540** |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（21 个新 id 登记进 `unmapped_ids` 后） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run build` | ✓ 全管线通过（test → sync:skills:check → validate:data → audit:sources:strict → validate:learning-agent:spec → validate → build:epub:official → build:web → validate:site） |
+
+### 汇总
+
+- **新增 release**：**3** 个（`google/gemini-4-live`、`tencent/yuanbao-reranker-v1-5`、`tencent/hybiobench`）
+- **新增 evidence**：**33** 条 = **30 reported + 3 not_extracted**（Gemini 4 Live 11 条 = 2 verified + 9 pending 位图行；Yuanbao-Reranker 12 条全部 verified；HyBioBench 8 条全部 verified；OpenAI 存量补录 2 条 verified）
+- **新增 benchmark id**：**21** 个（全部为 new-benchmark 兜底页 id，已登记 `unmapped_ids`；**未新增实体**，官方口径不足以整理出完整定义）；兜底详情页 416 → **437**
+- **新增归档目录**：**3** 个，共 **30** 个文件——`models/2026-12-02-gemini-4-live/`（发布页 + 2 份方法论 PDF + 2 份规格页 + 8 张官方位图）、`models/2026-11-30-yuanbao-reranker-v1-5/`（2B 模型卡 + 0.4B 模型卡 + 仓 README）、`models/2026-12-01-hybiobench/`（官方博客 + 仓 README + 6 张官方评测图）；其中 HyBioBench 归档的 6 处 COS 预签名 URL SecretID **已脱敏**（见上）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无既有字段改写；`openai/gpt-6-astra.json` 与 `openai/gpt-6-2-astra-and-sol.json` 的**存量补录**按只追加原则以 `revisions[]` 留痕（51 → 52 条、134 → 135 条，既有行的数值与定位一条未改）
+- **候选数**：**784**（上一批 776 → 本批 784，净增 8 条 = 3 条本轮新建发布的自动候选 + 5 条复扫新发现，逐条定性后未决候选 **0**）
+- **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移由 `npm run build` 覆盖）
+- **检查点**：`last_max_release_date` **2026-12-01 → 2026-12-02**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-02 → **2026-12-03**；覆盖页窗口 2026-11-17 → **2026-11-18**
+- **交付形态**：分支 `model-release-daily-20261203T010033Z`（自 `origin/main` = `7920751` 开出）→ PR 合并进 main，远端分支保留
