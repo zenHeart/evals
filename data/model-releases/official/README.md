@@ -6365,3 +6365,77 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移已由构建链覆盖）
 - **检查点**：`last_max_release_date` **保持 2026-12-03 不变**（本批新增发布的发布日 2026-12-01 早于既有锚点，**锚点只前进不回退**）；`last_scan_at` 2026-12-04；覆盖页窗口 2026-11-19 ~ 2026-12-04（与既有值一致）
 - **交付形态**：分支 `model-release-daily-20261204T010050Z`（自 `origin/main` = `d171040` 开出）→ PR 开向 `main` → squash 合并，远端分支保留
+
+## 第九十二批：官方模型发布增量（2026-12-05 执行；窗口 2026-11-19 ~ 2026-12-04，锚点 2026-12-03 回退 14 天）
+
+### 开工前收口
+
+本地 `main` 检出与 `origin/main` 长期分叉（本地 `main` 停在 `0a9686d`，`origin/main` = `a072f8f`），按 AGENTS.md §6.6「不要在本地 main 上工作」，本批**自 `origin/main`（`a072f8f`）开出隔离 worktree** `C:\Users\cheng\code\.worktrees\evals\model-release-daily-20261204T232616Z`（detached），全程在该 worktree 内作业，本地 `main` 未被触碰（开工前 `git status --porcelain` 为 0 行）。开工时**无未收口的 OPEN PR**（`gh pr list --state open` 为空）；第九十一批 PR 已由人工合并进 `origin/main`（`a426e69` / `a072f8f`），**未重跑**。
+
+### 本批新增发布（2 个）
+
+| 发布 | 官方发布日 | 新增 evidence | 取证说明 |
+|---|---|---|---|
+| `microsoft/sico-gui` | 2026-12-04 | 4（全部 verified） | 官方 HF 模型卡 `microsoft/Sico-GUI-9B` 的「Model Details」表印刷「Release date｜4 December 2026」；AndroidWorld 家族评测表在模型卡 README 中是 **Markdown 真表**（DOM 明文），逐格机读转录 |
+| `qwen/qwen4-35b-a3b` | 2026-12-04 | 12（全部 pending） | 官方 GitHub 仓 `QwenLM/Qwen4` Release Timeline 明文「2026-12-04: Qwen4-35B-A3B is now available on Hugging Face Hub and ModelScope」；12 项评测数值**只存在于一张官方图片**，正文与 DOM 无明文数字 → 按图行规则数值不转写入库 |
+
+### 取证与转录要点
+
+- **Sico-GUI 是 GUI agent 家族，不是新对话模型**：微软 Sico 项目把「数据—模型协同进化」（Data–Model Co-Evolution）闭环用到 GUI 领域后放出 **Sico-GUI 家族四个尺寸（0.8B / 2B / 4B / 9B）**；9B 是面向 **Android** 的多模态 GUI agent，看截图代替用户操作，输出 tap / type / scroll / navigate / answer 等结构化动作。**四个尺寸共用 9B 型号卡上的同一张家族表**，官方未为 0.8B / 2B / 4B 单独出卡 → 账本 `models[]` 列全四个变体、evidence 建 4 行。
+- **唯一有官方一级来源的评测是 AndroidWorld**（Google 开源 Android 手机 agent 考场，116 个参数化任务）任务成功率（%）：0.8B **29.0** / 2B **41.1** / 4B **54.3** / 9B **61.5**。模型卡是 Markdown 真表，可机读 → 4 行全部 **verified**。竞品列（官方自述对比，记 `vendor_reported` 不单独建行）Qwen3.5 基座 12.4 / 12.1 / 37.4 / 45.4，官方表 Δ +16.7 / +29.0 / +17.0 / +16.1。
+- **协议只记官方明示项**：模型卡声明「Sico-GUI 列为最终 checkpoint 三次评测运行的均值，Base 列亦为三次运行均值」，故 `protocol.aggregation` = `mean of 3 evaluation runs of the final checkpoint`；harness / 工具集 / shots / 采样参数官方未披露，protocol 12 键其余全空，`comparison_scope` 统一 `only_same_protocol`。
+- **两张官方图不建行**：`images/tsr_loop1_7.png`（9B 七轮训练各 checkpoint 的 AndroidWorld 成功率折线）与 `images/data_model_coevolution.png`（协同进化流程示意）只有图片形态 → 按红线不转录数值、不建 evidence 行，仅按原始字节留档。
+- **Qwen4-35B-A3B 的发布日取官方仓印刷日期，不取 HF 建仓日**：HF 仓库 `created_at=2026-12-03` 是**权重入库时刻**，早于公开可用时刻，按「不得拿抓取日／入库日冒充发布日期」不采用；官方 GitHub 仓 Release Timeline 印「2026-12-04 … is now available」，取 **2026-12-04**、`date_precision=day`。
+- **Qwen4 的 12 项数值全部落在图里，账本一律 pending**：官方评测总表 `score.png` 的行名为 DeepSWE v1.1 / Terminal Bench 4.1 / FrontierCode-AA 2.0 / NL2Repo / Work360 / APEX Agents v1.1 / AA-Briefcase v1.1 (Elo) / AutomationBench-AA / HealthBench Professional / GPQA / Chartography / VideoIndex，共 **4 个模型列**（Qwen4-35B-A3B / Qwen3.8-Flash-Next / Qwen3.8-27B / Inkling2 Mini）。按红线「图表图片行永不自动翻 verified」→ 12 行 `value:null` + `score_status:"not_extracted"` + `status:"pending"`，读数只作**视觉转写**进 notes；release 级因无 verified 行故 `status:"pending"`。
+- **图表读数做了两轮独立视觉复核**：第一轮按「逐行逐列转写」提问、第二轮按「只读第一列」单独提问，两轮 12 行读数**完全一致**；但仍未经人工读图确认，notes 内逐条标注「未人工确认，勿自动翻 verified」，需人工复核后方可翻 verified。
+- **官方脚注声明的第三方转述已落到 attribution_type**：Terminal Bench 4.1 / FrontierCode-AA 2.0 / AA-Briefcase v1.1 / AutomationBench-AA 四项官方注明**引自 Artificial Analysis**，APEX Agents v1.1 **引自 Mercor 榜单** → 这 5 行 `attribution_type` 记 `third_party_reported`，其余 7 行记 `vendor_reported`。
+- **图表行没有官方指标名，metric 一律留 null**：官方未逐行标注指标口径，故 12 行 `reported_score.metric` 置 null（行名保留在 `locator.row`，口径描述在 notes），不臆造指标映射。
+- **Sico-GUI 四行的 metric 必须用档案里的规范 id**：首轮用散文式 metric（`task success rate on AndroidWorld (116 tasks)`）被 `tests/compare-audit.test.mjs` 判为「指标与计分口径不同」——本仓 `data/benchmarks/androidworld.json` 的 metric id 是 **`success_rate`**，已改写为 `success_rate`（与既有 `seed-1-8.json` 同基准写法一致），散文口径移入 notes。
+- **变体完整性**：Sico-GUI 四尺寸、Qwen4-35B-A3B 与 Qwen4-35B-A3B-FP8 两个官方权重仓全部列进 `models[]`；FP8 官方未单独发布评测数值，其 `capability_summary` 如实写明「本次发布未报告评测数值」。
+- **官方博客缺位已如实声明**：Sico-GUI 在 `microsoft.ai` 博客与 model-sitemap 中**均无对应条目**，官方一级来源只有 HF 官方组织模型卡 + 官方 GitHub 仓 + 配套论文链接；该缺位写进 release notes 与归档 manifest 的 `limitations`。
+
+### 本批新增 benchmark id（1 个，登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**）
+
+`videoindex` —— 只出现在官方评测总图里的一行基准名，官方模型卡与官方 GitHub README 均未给出其定义、量纲与题目构成，题集与判分细则未公开 → 跨厂商不可比，不进对照。
+`work360` 此前批次已登记（阿里自建行业基准，26 个一级领域 / 182 个二级子领域 / 721 个三级细分领域），本批不重复登记。
+
+### 通道事实（如实记录，不声称穷尽）
+
+- **窗口内逐条判读、确认无新的未建档模型发布**的通道：OpenAI 官方 RSS（窗口内 **33** 条，逐条判读为客户案例 / 合作伙伴 / 产品与 API 功能 / 研究随笔；`OpenAI and Cisco introduce Shirudo`(2026-11-23) 经查是**开源 eBPF 运行时 / 开发者工具**而非模型发布，按「开发者工具不建档」入跳过清单）、Google DeepMind RSS + blog.google RSS（MedGemma 2 / Gemini 4 Live / CellGemma / Antigravity 数据整备 / Mass Spec Skills 均已建档）、Mistral 官方 RSS（最新 2026-12-03 Crashtral 已建档）、Anthropic 模型总表 `platform.claude.com/docs/en/models/overview.md`（最新阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 / Fable 5.1 / Mythos 5.1 / Fable 5 / Mythos 5 / Opus 5 / Opus 4.8 / Sonnet 5 —— 逐条比对**全部已建档**，Mythos 随 Fable 5.2 成对建档于 2026-11-09，早于本窗口）、Meta 研究博客（最新 2026-11-09，早于窗口）、DeepSeek 官方更新页（最新 2026-11-13，早于窗口）、GLM / MiniMax 文档与发布日志（MiniMax 最新「Dec. 3, 2026」M4 已建档）、Microsoft 官方博客（最新 MAI Transcribe 2.5 已建档）、xAI 文档模型总表（最新 Grok 4.7 / grok-4.20，页面 Last updated 2026-11-26，无窗口内新发布）、StepFun 文档站模型清单、字节跳动与小米官方站（窗口内无新条目）。
+- **HF 官方组织仓是本批两条新发布的来源**：`Qwen/Qwen4-35B-A3B` 与 `Qwen/Qwen4-35B-A3B-FP8`（2026-12-03 建仓）、`microsoft/Sico-GUI-{0.8B,2B,4B,9B}`（2026-12-04 建仓，含权重与官方模型卡）。
+- **受限 / 需渲染入口（如实记录）**：`z.ai/blog` 判 **404**（改走 HF `zai-org` 与 `docs.z.ai`）；`platform.stepfun.com/docs/docs.json` 与 `docs.particle.ai/docs.json` 判 **404**；`seed.bytedance.com/en/blog/` 与 `mimo.xiaomi.com/blog` 为纯客户端渲染 / 静态壳；`platform.minimax.io/docs/release-notes/models`、`api-docs.deepseek.com/updates`、`docs.x.ai/docs/models`、`platform.claude.com/docs/en/models/overview(.md)`、`research.meta.ai/blog`、`thinkingmachines.ai/news`、`microsoft.ai/model-sitemap.xml` 与 `huggingface.co` 各厂商组织 API 均 200 可取。全部状态由扫描器如实写进 `data/model-coverage.json`。
+- **入账但非模型发布（跳过清单）**：**Kimi for Office**（`https://www.kimi.com/en/products/kimi-for-office`）—— 官方站点 Products 导航下的 **WPS / Microsoft Office 内嵌 AI 助手插件**，页面无模型 id、规格与评测分值 → 扫描器把它登记为 `kimi-75a583dcd973`（general），本批按覆盖合同改为 `classification:"product"` 并写入排除理由「产品/工具/平台/方案更新，非独立模型发布」，`next_backfill_at` 置 null，**不建档**。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-19 ~ 2026-12-04（锚点 2026-12-03 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；自动新建候选 `release-sico-gui`（archived / reported）与 `release-qwen4-35b-a3b`（archived / not_extracted）；候选总数 793 → **795** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 302（official 288）** / **evidence edges 5634** |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件，无需 `npm run sync:skills`） |
+| `node --test tests/*.test.mjs` | **190 pass / 1 fail**。唯一失败 `importing the evaluator produces no CLI output or process exit`（`ERR_UNSUPPORTED_ESM_URL_SCHEME`，Windows 绝对路径需 `file://`）为**平台性预存失败**：已在**不含本批任何改动的 `origin/main` 干净 worktree** 上单独复跑同一测试文件复现（34 pass / 1 fail，同一报错），与本批改动无关 |
+| `npm run validate:learning-agent:spec` | ✓ learning-agent-v1 spec validation passed |
+| `npm run validate`（书校验） | ✓ 32 章通过（仅既有「numeric claim may need source citation」提示，与本批无关） |
+| `npm run build:epub:official` | ✓ EPUB 32 章 486 KB |
+| `npm run build:web` | ✓ 32 章页面 + **516** 实体页 + **480** 兜底评测页（较第九十一批 479 新增 1，即本批 `videoindex`） |
+| `npm run validate:site` | ✓ 通过（1377 个 HTML / 54581 个内部引用 / 339 个时间轴 / 2719 个事件卡片 / 515 个评测页） |
+| 本地抽查 | `/releases/` 出现 `sico-gui` 与 `qwen4-35b-a3b` 结点；`/models/sico-gui/` 详情页 29.0 / 41.1 / 54.3 / 61.5 四个读数在位；`/models/qwen4-35b-a3b/` 分数栏显示「图表尚无可读数值」、视觉转写只出现在折叠的「原文位置与完整协议」块内；页面无「已核验 / 待核验 / 待补 / 证据账本」类内部术语 |
+
+> `npm run build` 全链在本机**退出码 1**：整链第一步 `npm run test` 命中上述 Windows 平台性预存失败即中止，后续步骤已**逐项单独复跑并全部通过**（见上表）。CI（Linux）不复现该平台差异。
+
+### 汇总
+
+- **新增 release**：**2** 个（`microsoft/sico-gui`、`qwen/qwen4-35b-a3b`）
+- **新增 evidence**：**16** 条 = **4 verified**（Sico-GUI × 4，全部 AndroidWorld）+ **12 pending**（Qwen4 × 12，全部图表行，数值留空、读数只进 notes）
+- **新增 benchmark id**：**1** 个（`videoindex`，登记 `unmapped_ids`，**未新增实体**）
+- **新增归档目录**：**2** 个，共 **11** 个文件 —— `models/2026-12-04-sico-gui/`（页面 HTML、模型卡 README、官方 GitHub README、2 张官方图、index.md、manifest.json）+ `models/2026-12-04-qwen4-35b-a3b/`（页面 HTML、模型卡 README、官方 GitHub README、1 张官方评测总表图、index.md、manifest.json）
+- **新增厂商**：无（仍为 **18** 家）
+- **覆盖页新增候选**：**2** 条（`release-sico-gui`、`release-qwen4-35b-a3b`）；另修正 1 条既有候选 `kimi-75a583dcd973` 的分类与排除理由
+- **勘误**：无既有 release / benchmark 字段改写（只追加）
+- **检查点**：`last_max_release_date` **2026-12-03 → 2026-12-04**（本批两条发布均为 2026-12-04，锚点前进不回退）；`last_scan_at` 2026-12-04；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-04**
+- **交付形态**：分支 `model-release-daily-20261204T232616Z`（自 `origin/main` = `a072f8f` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
