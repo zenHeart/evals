@@ -6238,3 +6238,67 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移由 `npm run build` 覆盖）
 - **检查点**：`last_max_release_date` **2026-12-01 → 2026-12-02**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-02 → **2026-12-03**；覆盖页窗口 2026-11-17 → **2026-11-18**
 - **交付形态**：分支 `model-release-daily-20261203T010033Z`（自 `origin/main` = `7920751` 开出）→ PR 合并进 main，远端分支保留
+## 第九十批：官方模型发布增量（2026-12-04 执行；窗口 2026-11-18 ~ 2026-12-04，锚点 2026-12-02 回退 14 天）
+
+本批由 **MiniMax Code App（cwr 主机）** 在隔离 worktree `model-release-daily-20261203T232326Z`（自 `origin/main` = `9677524` 开出）内直接执行 `.claude/skills/ingest-releases` 技能合同。原 OpenClaw 定时声明 `workflow:daily-model-releases-and-provider-refresh`（job id `db2e30ef-541a-49e2-af4a-bcdff12831e9`）经**原生回读**确认 `enabled=false` / `status=disabled`，故本轮只有 MiniMax Code 调度一个执行器，不存在同一 cycle 双执行。
+
+### 本批新增发布（6 个）
+
+| 发布 | 官方发布日 | 新增 evidence | 取证说明 |
+|---|---|---|---|
+| `google/medgemma-2` | 2026-12-03 | 16（8 verified + 8 pending） | Google Research 技术博客正文印「December 3, 2026」，blog.google 公告页 JSON-LD `datePublished=2026-12-03T17:00:00+00:00` 互证；正文 4 条散文明文（×2 变体）→ 8 条 verified，同页 Figure 2 位图 4 基准 ×2 变体 → 8 条 pending |
+| `microsoft/mai-transcribe-2-5` | 2026-12-03 | 11（全部 verified） | 发布文 `<time datetime="2026-12-03T12:02:08-05:00">Dec 3, 2026</time>` + JSON-LD `datePublished=2026-12-03T17:02:08+00:00`；6 个 `<block-widget>`（base64 模板）已解码落盘 `charts/`，其中 3 张为真 `<table>`（David AI 21 语种词错率 / cpWER / DER）逐格转录，图表无障碍描述与正文散文一并入库 |
+| `minimax/minimax-m4` | 2026-12-03 | 30（全部 verified） | 发布日三方互证：官方模型发布日志「Dec. 3, 2026 \| MiniMax M4」+ 官方技术报告仓 `created_at=2026-12-03T07:05:26Z` + 官方文档已列出 `MiniMax-M4`；数值全部来自官方技术报告 **Table 2**（PDF 文本层机读，30 基准 × 8 模型），取 MiniMax-M4 一列建 30 行，同表其余 7 个模型读数逐行写进 notes |
+| `mistral/mistral-crash-dynamics` | 2026-12-03 | 7（6 verified + 1 pending） | 官方 RSS `pubDate=Thu, 03 Dec 2026 12:00:09 GMT`（页面 JSON-LD `datePublished` 仍是占位串 `[launch date]`）；8 个图表画布 54 个 `chart-mark-group` 机读属性全量转录，`data-series` 明确标注指标名的 3 条与正文「2.7% for displacement and 4.8% for plastic strain, and on par for stress」交叉印证后入库 |
+| `tencent/hy-embodied-apexio-1-0` | 2026-12-03 | 8（7 verified + 1 pending） | 官方仓 README「## News」条目「- **2026-12-03**: code and pretrained checkpoints released.」，8 个 HF 检查点仓 `lastModified` 同为 2026-12-03 07:26；数值取自 README「## Results」散文明文，协议按官方 `docs/agent/robotwin_eval.md` 结构化写入 `protocol` |
+| `tencent/hy3d-3-6` | 2026-11-30 | 0（占位档，`status: pending`） | 腾讯新闻中心索引页印「2026年11月30日」，正文图片路径 `/wp-content/uploads/2026/11/` 互证；全篇 0 表 0 数值，官方唯一评测陈述是「数百位专业 3D 美术与建模师进行盲测」的定性结论，按「无披露分数 = pending」建占位档，不臆造任何分数 |
+
+### 取证与转录要点
+
+- **MedGemma 2**：两个变体 `MedGemma 2 26B MoE`（26B MoE、每 token 激活 4B）与 `MedGemma 2 E4B`（有效 4B），均为 Gemma 4 基座。正文散文明文只给「相对 Gemma 4 的提升」：MedAgentBench +6%/+9%、AgentEHR F1 +31%/>2.5×、MedCalc-Bench-Verified +10%/+56%、内部 grounded clinical QA +5%/+11%。**Figure 2 是位图柱状图**，其 alt 文本印有 MedAgentBench / MedCalc-Bench-Verified / AgentEHR / ClinSeek-Bench 的绝对分数，但按「图表图片行永不自动翻 verified」的门禁一律置 `pending`（`value: null` + `score_status: not_extracted`），数值只转录进归档 `index.md` 与 `images/02_fig2_benchmark_comparison.png`。Figure 3 的 41.0 mL/min 是演算示例输出，不建行。两个官方权重仓为 `gated: auto`（需接受许可），本次未持凭据访问，模型卡评测表未纳入本批。
+- **MAI Transcribe 2.5**：微软把图表做成 `<block-widget>` + base64 模板。归档已把 6 个模板**解码为可读 HTML**（`charts/01~06`），其中 `charts/03`（David AI 多语种词错率，21 语种）、`charts/04`（cpWER 均值 + DER 总值及逐语种）为真 `<table>`，逐格转录后入库。图表读数只经 `data-title` 官方文字给出结论值的 4 条（FLEURS 4.5%、WildASR 2.8%、Artificial Analysis 词错率指数 1.95%、速度因子 425.7）按 DOM 明文入库；各语种明细在图表 JS 数据内，未逐格转录。定价口径是「$0.10 / 小时音频」，与账本 `pricing`（每百万 tokens）不同，故 `pricing: null` 并在 notes 记录。
+- **MiniMax M4**：规格为 2.74T 总参数 / 每 token 激活 66B / 1M 上下文 / 68 层注意力，MSA2 把每 token KV cache 降低 4 倍并使 prefill 吞吐 +4.48×、decode 吞吐 +8×；RL 算力约占预训练 20%（计划提到 50%），训练覆盖 28 个领域的专家模型；定价 $0.80/M 输入、$3.10/M 输出、$0.05/M 缓存输入。**权重尚未开放**（官方称将在安全评测完成后数周内开放，HF `MiniMaxAI` 组织下截至 2026-12-04 无 M4 仓库），故 `key_traits` 记「开源权重待发布」而非「开源权重」。Table 2 未逐项标注量纲与指标名（部分基准越低越好），账本 `unit` / `metric` 按站内同基准既有登记口径填写并在 notes 声明；报告 Notes 的加粗/下划线 SOTA 标记在 PDF 文本层无法区分，**故本批不声明任何 SOTA 归属**。
+- **Crashtral**：`data-series` 明确的 3 条（Displacement 2.68%、Plastic strain 4.81%、von Mises stress 0.49%）与正文互相印证；「相对 specialist 集成方案的位移误差比」3 条按 `data-series="Crashtral S/M/L"` 机读值入库（1.0 为持平、越低越好）；「Armadillo 架构 vs SMART / Transolver-3 / CrashSolver / Transolver++ / Transolver」一组因横轴指标名在可提取文本中不可确定，置 `pending`，数值转录进归档待人工核对。「少用约 18 倍仿真」「44 vs 108 次仿真」「OLC 控制在 1 g 内、仿真次数少约 19 倍」属效率/协议描述，不是基准分数，只进归档与 notes。
+- **Hy-Embodied-Apexio-1.0**：**解除了一条已失效的排除**——`data/model-coverage.json` 候选 `tencent-62c81c657e3b` 原以「HF 仓为空占位（`usedStorage=0`、无模型卡）」为由排除；本批确认权重与模型卡已发布到 8 个 `-{nano,s,m}-{hy05,umt5,rynn1.1,RoboTwin}` 检查点仓（各约 13.6 GB），该排除理由已不成立，故建档并把 `exclusion_reason` 清空。RoboTwin 2.0 逐任务成功率为位图（技术报告 Table 6），置 `pending`；技术报告 PDF（8.7 MB）字体缺 `ToUnicode` CMap、文本层不可靠抽取，**本批不用 OCR 结果入库**。
+- **Hy3D 3.6**：窗口内未找到 3.6 的 GitHub / Hugging Face 权重仓（腾讯混元3D 开源仓 Hunyuan3D-2 / 2.1 / 1 的 README 均无 3.6 字样），故本次为 API / 产品渠道发布（腾讯云 Token Hub；已接入 Miora、LAP、WorkRally），按占位档处理。
+
+### 本批新增 benchmark id（43 个，全部登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**）
+
+- **MedGemma 2 侧 5 个**：`medagent-bench`、`agent-ehr`、`medcalc-bench-verified`、`grounded-clinical-qa`、`clinseek-bench`。
+- **MAI Transcribe 2.5 侧 8 个**：`davidai-multilingual-wer`、`davidai-cpwer`、`davidai-diarization-error`、`artificial-analysis-speech-wer-index`、`artificial-analysis-speech-speed-factor`、`wildasr`、`meeting-wder`、`speech-to-text-speed-ratio`（`fleurs` 命中既有实体，不算新 id）。
+- **MiniMax M4 侧 20 个**：`frontiercode-aa`、`terminal-bench`、`swe-sweep`、`frontier-swe`、`programbench`、`nl2repo-pro-bench`、`code-plus-plus`、`design-arena-html`、`pmpp-hard`、`frontierrsi`、`rsi-infra-bench`、`agent-arena`、`gdpx`、`analog-design-bench`、`razavi-bench`、`vals-finance-index`、`frontier-finance`、`banker-tool-bench`、`emb-bench`、`tax-agent-bench`（`swe-marathon` / `vibe-code-bench` / `code-arena-frontend` / `terminal-bench-science` / `frontiercs` / `posttrain-bench` / `vals-index` / `osworld` / `finance-agent-v2` / `yc-bench` 命中既有实体，不算新 id）。
+- **Crashtral 侧 3 个**：`crashtral-vs-specialists`、`crashtral-displacement-error-ratio`、`crashtral-architecture-comparison`。
+- **Apexio 侧 7 个**：`robotwin-2-0`、`hy-embodied-long-horizon`、`hy-embodied-real-robot`、`hy-embodied-continuous-30min`、`hy-embodied-wake-precision`、`hy-embodied-wake-recall`、`hy-embodied-bimanual`。
+- 登记理由统一写明「官方只给数值/相对提升、协议与题集未公开（或未由厂商公开），尚未建评估档案，跨厂商不可比，不进对照」；`robotwin-2-0` 另记其协议已随官方仓开放（50 任务 × 25 episodes、双 suite）。
+
+### 通道事实（如实记录，不声称穷尽）
+
+- **可达并取到窗口内新发布**：blog.google RSS（含 MedGemma 2）、research.google 技术博客、microsoft.ai 发布文与模型页、platform.minimax.io 模型发布日志与文档、github.com/MiniMax-AI/MiniMax-M4（含技术报告 PDF）、mistral.ai 发布文与官方 RSS、api.hunyuan.tencent.com 博客接口（`publicList` / `publicDetail`，仅数字 id 有效）、raw.githubusercontent.com/Tencent-Hunyuan/hyra-results、github.com/Tencent-Hunyuan/Hy-Embodied-Apexio-1.0、huggingface.co API（仓库元数据）、www.tencent.com 新闻中心。
+- **窗口内条目复核后判定「不建档」**：OpenAI 官方 RSS 窗口内 **55** 条，逐条判读为客户案例 / 合作伙伴 / 产品与 API 功能 / 研究随笔（`GPT-6 models demonstrate intrinsic protein-design capabilities`、`Searching for distant planets with Astra`、`Combatting adversarial distillation`、`introducing-medchembench` 等），**无新的未建档模型发布**；Mistral 窗口内 6 条中 `Keyrings and TextOrca`（水印方法研究）、`Content authenticity and detection tools`（工具）、`GLM-5.4 is now available on Mistral Cloud`（上架别家模型的渠道公告，GLM-5.4 本体已由 `glm/glm-5-4` 建档）、`Voxtral Transcribe 3: Under the hood`（技术深潜）均非新的 Mistral 模型发布；Google 窗口内条目中 `Try Pillowfort`（实验性游戏创作工具）、`mid-conversation instructions in the Gemini API`、`Tool Retrieval in the Gemini API`（API 功能）、`The latest AI news we announced in November 2026`（月度综述）均非模型发布，`Gemini 4 Live` / `CellGemma` / `Antigravity 数据整备` / `Mass Spec Skills` / `Gemini 4 Neon` / `Genie 4` 均已建档。
+- **受限 / 需渲染入口（取不到不等于没有）**：`x.ai/news` 与 `x.ai/sitemap.xml` 判 **403**、`x.ai/rss.xml` 判 **404**；`ai.meta.com/blog/rss/` 判 **400**；`stepfun.ai/research` **307** 跳到站外白名单域名；`z.ai/blog` 与 `/rss.xml` 判 **404**；`qwen.ai/research`、`seed.bytedance.com/en/blog`、`mimo.xiaomi.com/blog` 为纯客户端渲染 / 静态壳；`qwen.ai` / `seed.bytedance.com` / `kimi.com` / `minimax.io` / `hy.tencent.com` 无 RSS 出口。已改走官方 API / 数据接口 / 文档页完成逐家巡检。全部状态由扫描器如实写进 `data/model-coverage.json`。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家 / 46 个入口实跑，partial / needs_render / inaccessible 逐项如实写回 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；**连续三次执行文件哈希一致**（幂等）；本批 6 个新发布各自建候选并自动挂上 `archive_path` / `evidence_status`；未决候选 **0** |
+| `node --test tests/*.test.mjs` | ⚠️ **190 pass / 1 fail**（唯一失败为 `tests/learning-agent-run-eval.test.mjs` 的「importing the evaluator produces no CLI output or process exit」——在 Windows 上把绝对路径当 ESM specifier 触发 `ERR_UNSUPPORTED_ESM_URL_SCHEME`；在**未改动的 `origin/main`（9677524）上同样失败**，属平台预存问题，CI 为 Linux 不受影响）。去掉该文件后其余 **156 pass / 0 fail** |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 299（official 285）** / **evidence edges 5612** |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（43 个新 id 登记进 `unmapped_ids` 后；5 条曾 stranded 的 Table 2 行按站内同基准既有登记口径对齐 `unit`/`metric` 后清零） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（8 个本批候选 `official_source_verified: true`；解除 1 条已失效排除；general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `npm run build` 全链（`sync:skills:check` → `validate:data` → `audit:sources:strict` → `validate:learning-agent:spec` → `validate` → `build:epub:official` → `build:web` → `validate:site`） | ✓ 8 步全绿（`build:epub:official` 首次因隔离 worktree 未装依赖 `jszip` 失败，`npm install` 后通过：EPUB 32 章 486 KB；`build:web` 生成 516 实体页 + 474 兜底评测页；`validate:site` 1368 个 HTML / 54364 个内部引用全通过）。仅 `npm run test` 一步含上述 Windows 平台预存失败 |
+
+### 汇总
+
+- **新增 release**：**6** 个（`google/medgemma-2`、`microsoft/mai-transcribe-2-5`、`minimax/minimax-m4`、`mistral/mistral-crash-dynamics`、`tencent/hy-embodied-apexio-1-0`、`tencent/hy3d-3-6`）
+- **新增 evidence**：**72** 条 = **62 reported + 10 not_extracted**（MedGemma 2 16 条 = 8 verified + 8 pending 位图行；MAI Transcribe 2.5 11 条全部 verified；MiniMax M4 30 条全部 verified；Crashtral 7 条 = 6 verified + 1 pending；Apexio 8 条 = 7 verified + 1 pending；Hy3D 3.6 0 条，占位档）
+- **新增 benchmark id**：**43** 个（全部为 new-benchmark 兜底页 id，已登记 `unmapped_ids`；**未新增实体**）
+- **新增归档目录**：**6** 个，共 **45** 个文件——`models/2026-12-03-medgemma-2/`（7）、`models/2026-12-03-mai-transcribe-2-5/`（10，含 6 份解码后的图表 HTML）、`models/2026-12-03-minimax-m4/`（12，含 15.3 MB 官方技术报告 PDF）、`models/2026-12-03-mistral-crash-dynamics/`（5）、`models/2026-12-03-hy-embodied-apexio-1-0/`（7）、`models/2026-11-30-hy3d-3-6/`（4）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无既有字段改写；唯一变更的既有行是 `data/model-coverage.json` 候选 `tencent-62c81c657e3b` 的 `exclusion_reason`（旧理由「HF 仓为空占位」已不成立）与其 `official_source_verified` / `classification`
+- **候选数**：**791**（本批新建 / 关联候选 8 条，未决候选 **0**）
+- **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移已由构建链覆盖）
+- **检查点**：`last_max_release_date` **2026-12-02 → 2026-12-03**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-03 → **2026-12-04**；覆盖页窗口 2026-11-18 → **2026-11-19**
+- **交付形态**：分支 `model-release-daily-20261203T232326Z`（自 `origin/main` = `9677524` 开出）→ PR 开向 `main`，**按 zenHeart/workflow#357 的人工复核门禁不自动合并**，远端分支保留
