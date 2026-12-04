@@ -6302,3 +6302,66 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移已由构建链覆盖）
 - **检查点**：`last_max_release_date` **2026-12-02 → 2026-12-03**（本批新增发布的最大发布日超过原锚点，锚点只前进不回退）；`last_scan_at` 2026-12-03 → **2026-12-04**；覆盖页窗口 2026-11-18 → **2026-11-19**
 - **交付形态**：分支 `model-release-daily-20261203T232326Z`（自 `origin/main` = `9677524` 开出）→ PR 开向 `main`，**按 zenHeart/workflow#357 的人工复核门禁不自动合并**，远端分支保留
+
+## 第九十一批：官方模型发布增量（2026-12-04 执行；窗口 2026-11-19 ~ 2026-12-04，锚点 2026-12-03 回退 14 天）
+
+### 开工前收口
+
+开工时本地分支为 `model-release-daily-20261203T010033Z`，存在一条**更新的 OPEN PR #121**（head 分支 `model-release-daily-20261203T232326Z`，即第九十批），命中「上一轮断在『开 PR → 合并』之间」。处置：先核该 PR 的 CI（工作流 "Build & Publish" 的 `Build EPUB & Web`）为 **SUCCESS**（`Deploy to GitHub Pages` 在 PR 上按工作流条件 `github.ref == 'refs/heads/main'` 正常 SKIPPED），**再 squash 合并**（远端分支保留不删除），随后从更新后的 `origin/main`（`d171040`）开出本轮分支 `model-release-daily-20261204T010050Z`。**未重跑第九十批**。
+
+### 本批新增发布（1 个）
+
+| 发布 | 官方发布日 | 新增 evidence | 取证说明 |
+|---|---|---|---|
+| `tencent/hym140` | 2026-12-01 | 6（全部 verified） | 官方仓 `Tencent-Hunyuan/Hyra-results` 仓根 README「## News」台账条目「- **2026-12-01** · Results of benchmark HYM140 … brings together 52 Hy4 solutions and 13 additional solutions and research assets by HyProver … includes all 416 runs.」；四行读数取自官方博客正文**散文明文**（中英文孪生稿逐条互证），两行求解数取自官方仓 README 的 **Markdown 真表** |
+
+### 取证与转录要点
+
+- **HYM140 是什么**：腾讯混元自建的 **140 道真实数学开放问题**评测集（几何 / 分析 / 代数 / 数论 / 组合 / 图论 / 理论计算机），官方立论是「答案尚不存在，也就不存在评测泄漏」。官方同时开源三样东西：Hy4 在 52 道已解出题目上的**全部原始思维链轨迹**（每题 8 次运行、合计 416 次，含失败尝试）、**HyProver** 多智能体数学证明系统、**Hy4 模型权重**。官方 65 道有解问题中，**52 道由 Hy4 独立解出、13 道由 HyProver 接入 Hy4 后额外解出**。
+- **这不是新模型发布**：受测的 7 个模型（GPT-6.1 Sol / GPT-5.6 Sol / Kimi K3.1 Pro / Hy4 / Qwen4-Max / DeepSeek V4.1 Flash / GLM-5.4）本身早已建档。账本口径沿用 `tencent/hybiobench` 先例：`models[]` 只列**腾讯自家**的 Hy4 与 HyProver，evidence 也只建自家列；其余 6 个受测模型的读数**逐条写进各行 notes**，不单独建行——否则同一 model id 会归属两个厂商，站点同表竞品列解析「同一模型 id 对应多家时不猜」会整条丢弃。
+- **四行数值取自散文明文（verified）**：pass@1（Hy4 26.4%）、平均每题 API 成本（$4.81）、幻觉率（9.5%）、诚实率（95.7%）。竞品同段读数一并入 notes：GPT-6.1 Sol 59.3% / $1.55、GPT-5.6 Sol 43.9% / $14.30、Kimi K3.1 Pro 31.4% / $11.31、Qwen4-Max 20.7% / $2.79、DeepSeek V4.1 Flash 20.4% / $0.42、GLM-5.4 16.1% / $7.14；幻觉率 GPT-6.1 Sol 1.2% / Kimi K3.1 Pro 14.6% / GPT-5.6 Sol 19.1%。
+- **两张行只在位图里的读数不建行**：官方对 DeepSeek V4.1 Flash / Qwen4-Max / GLM-5.4 的幻觉率**只给「40.0%–45.9%」区间**，对 GPT-6.1 Sol 的诚实率**只给「仅次于」的相对表述** → 按「读不到就是读不到」不拆行、不臆造逐模型数值，留待人工读图后补录。
+- **三张官方图经实测为不可机读**：`images/01-pass-rate.svg`（93 个 `<path>`）、`02-cost-accuracy.svg`（117 个）、`03-honesty.svg`（157 个），**`<text>` / `<tspan>` 元素计数均为 0**，也无 `aria-label` / `<desc>` 兜底文本（数值被渲染成 path 而非印刷数据标签）→ 本批全部数值来自正文散文或官方仓 README 真表，**不是读图**，故可记 verified；图仅按原始字节留档。
+- **协议必须结构化记录**：官方明示国产模型（Hy4 / Kimi K3.1 Pro / DeepSeek V4.1 Flash / Qwen4-Max / GLM-5.4）在 **Claude Code** 框架下作答、**GPT 系列在 Codex** 框架下作答，全部模型可联网检索，每题至少独立运行两次，各取其支持的最高推理档位，由**评审模型 GPT-6 Astra（max）**打分并辅以人类专家复核。**GPT 系读数与国产模型读数不属同一协议**，此落差已写进各行 notes，全部行 `comparison_scope` 记 `only_same_protocol`。官方未明示的温度 / top_p / token 预算 / 轮次上限 / 时限一律 `null`。
+- **求解数两行取自 Markdown 真表**：官方仓根 README「## Mathematics」表「| Results of benchmark HYM140 | 65 open problems | **52** solutions by Hy4 and **13** additional solutions and research assets by HyProver |」逐格机读。该表所在页面未逐项标注评测协议，故这两行 `protocol` 除运行次数与聚合口径外一律 `null`；「52 / 13」是**问题计数**不是通过率，分母口径为「140 道中 65 道有解」，不可与同基准的 pass@1 百分比行横比。
+- **归档与脱敏**：公开页 `https://hy.tencent.com/research/hymath` 是纯客户端渲染 SPA（静态 GET 只回 6,318 字节骨架屏），正文经官方博客接口 `POST https://api.hunyuan.tencent.com/api/blog/publicDetail`（body `{"id":100153}`，中文加 `accept-language: zh`、英文加 `accept-language: en`）取官方 markdown 原文归档。接口返回的正文**每个段落连续重复两遍**，归档时只删除紧邻的重复副本，未增删字句。正文内腾讯云 COS 预签名 URL 的 `q-ak=AKID…` SecretID 参数按仓内既有先例脱敏为 `AKID-REDACTED-BY-ARCHIVE`（**中文 3 处 + 英文 3 处，共 6 处**），正文文字、全部评测数值、协议描述与接口元数据未改动，脱敏后 SHA-256 已重算。
+- **两个官方发布日期并存未调和**：官方仓台账记 2026-12-01，官方博客发布文接口 `displayPublishTime` = 1796227200 → UTC 2026-12-02T16:00Z = **CST 2026-12-03 00:00**（`publishedAt` = 2026-12-01T09:11:31Z）。按本仓规则「腾讯 AI4Science 线以 hyra-results 仓 News 台账日期为准」（先例 `hyff-v1-5` = 2026-12-01、`hyeeg` = 2026-11-20）取 2026-12-01 为 `release_date`，另一日期原样记录在 notes，不做单方裁决。
+
+### 本批新增 benchmark id（5 个，全部登记进 `data/compare-rules.json` 的 `unmapped_ids`，**未新增实体**）
+
+`hym140-pass-rate`、`hym140-cost-per-problem`、`hym140-false-claim-rate`、`hym140-honesty-rate`、`hym140-open-problems-solved`。登记理由统一写明：题集与判分细则未公开、属单一来源自测；成本口径与厂商定价策略绑定；求解数为计数、不可与同基准百分比行横比——均**跨厂商不可比，不进对照**。
+
+### 通道事实（如实记录，不声称穷尽）
+
+- **可达并取到窗口内新发布**：腾讯混元官方博客接口 `publicList` / `publicDetail`（**仅数字 id 有效**）、官方仓 `Tencent-Hunyuan/Hyra-results`（仓根 README「## News」台账 + HYM140 子目录 + hyprover 子目录）、`hy.tencent.com` / `hy.tencent.ai` 公开页、`huggingface.co` API（各厂商组织仓元数据）。
+- **窗口内条目复核后判定「不建档」**：OpenAI 官方 RSS 窗口内 **31** 条，逐条判读为客户案例 / 合作伙伴 / 产品与 API 功能 / 研究随笔（`How we measure alignment`、`Intuit and OpenAI build NightFalcon`、`The demand for frontier intelligence`、`GPT-6 models demonstrate intrinsic protein-design capabilities`、`Searching for distant planets with Astra`、`Get started with Daybreak Blue`、`Deploying Daybreak Red`、`Combatting adversarial distillation` 等），**无新的未建档模型发布**；Mistral 官方 RSS 窗口内 6 条中 `Introducing Mistral Crash Dynamics`（第九十批已建档）、`Introducing Mistral Multimodal Embed`（第八十七批已建档）、`Voxtral Transcribe 3: Under the hood`（第八十八批已补录）均已覆盖，`Keyrings and TextOrca`（水印研究）、`Content authenticity and detection tools`（工具）、`GLM-5.4 is now available on Mistral Cloud`（上架别家模型的渠道公告）非模型发布；Google 窗口内条目中 `MedGemma 2` / `Gemini 4 Live` / `CellGemma` / Antigravity 数据整备 / Mass Spec Skills 均已建档，其余为 API 功能与产品公告；Anthropic 模型总表（`platform.claude.com/docs/en/models/overview.md`）列出的 Opus 4.8 / 5.5、Sonnet 5 / 5.5、Haiku 5.5、Fable 5.2、Mythos 5.2 **全部已建档**；StepFun 文档站模型清单（Step 3.5 Flash / 3.7 Flash / 5 / 5-preview / StepAudio 3 五线）**全部已建档**；字节跳动 sitemap 38 条中 Seedream 5.5 / Seed Audio 1.5 / Seedance 2.5 / SeedRealtime 全双工 / Seedream 5.0 Pro / Seed2.1 / Seed3D 2.0 均已建档，其余为 Seed Music 产品页、团队招聘、EdgeBench 基准文与产品页；小米 `mimo.xiaomi.com/blog` 仅 MiMo-V2-Flash（已建档）与 MiMo Desktop（产品）。
+- **越窗不建档（存量型号，官方日期不在本窗口）**：**GLM-ASR-2512** —— 官方文档页 `docs.z.ai/guides/audio/glm-asr-2512` 有明文 CER 0.0717，但官方 HF 仓 `zai-org/GLM-ASR-Nano-2512` 的建仓日为 **2025-12-09**、型号名 `2512` 亦指向 2025-12，落在本轮增量窗口之外，**不越窗建档**（`GLM-Image` 已有候选并带越窗排除理由）。
+- **无官方一级来源不建档**：**Microsoft Vermeer** —— 官方 HF 仓 `microsoft/vermeer-L-CA` 与 `microsoft/vermeer-L-esm6B-multiscale` 于 **2026-11-30** 建仓且含权重（1.38 GB `.ckpt` + `vermeer_config.json`），但两仓 `README.md` 均 **404**（空模型卡）、`microsoft.ai/models/vermeer/` **404**、官方 news / model sitemap 无对应条目、**无任何官方评测证据** → 按「无官方一级来源不建档」与「无披露分数」两条口径均不建档（对照先例：腾讯混元 `Hy-Embodied-Apexio-1.0` 的 HF 空壳排除理由已在第九十批解除）。
+- **受限 / 需渲染入口（取不到不等于没有）**：`x.ai/news/` 与 `x.ai/sitemap.xml` 判 **403**、`x.ai/rss.xml` 判 **404**（改走 `docs.x.ai/docs/models` 模型总表 + 逐 slug 探测，本轮仅 `grok-imagine-image-2`(2026-08-07)、`grok-imagine-video-1-5`(2026-06-16) 等旧 slug 可取，**均已在候选表中带排除理由**）；`ai.meta.com/blog/rss/` 判 **400**（`research.meta.ai/blog` 可取，窗口内无新条目）；`z.ai/blog` 与 `/rss.xml` 判 **404**（改走 `docs.z.ai/llms.txt`）；`stepfun.ai/research` **307** 跳站外白名单域名（改走 `platform.stepfun.com/docs`）；`qwen.ai/research`、`seed.bytedance.com/en/blog`、`mimo.xiaomi.com/blog` 为纯客户端渲染 / 静态壳。全部状态由扫描器如实写进 `data/model-coverage.json`。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家 / 46 个入口实跑，partial / needs_render / inaccessible 逐项如实写回 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；**连续两次执行文件哈希一致**（幂等）；本批新建候选 `release-hym140` 并自动挂上 `archive_path` / `evidence_status`；未决候选 **0**（候选总数 791 → **792**） |
+| `node --test tests/*.test.mjs` | ✓ **191 pass / 0 fail**（本机 macOS 无第九十批记录的 Windows 平台预存失败） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 300（official 286）** / **evidence edges 5618** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（本批候选 `official_source_verified: true`；general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（5 个新 id 登记进 `unmapped_ids` 后） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（300 个发布 / 5618 条证据；已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run build` 全链（`test` → `sync:skills:check` → `validate:data` → `audit:sources:strict` → `validate:learning-agent:spec` → `validate` → `build:epub:official` → `build:web` → `validate:site`） | ✓ 全链通过：EPUB 32 章 486 KB；`build:web` 生成 516 实体页 + **479** 兜底评测页（较第九十批 474 新增 5，即本批 5 个新 id）；`validate:site` 1375 个 HTML / 54515 个内部引用 / 338 个时间轴 / 2704 个事件卡片 / 515 个评测页全部通过 |
+| 本地抽查 | `/releases/` 出现 `hym140` 结点，`/models/hym140/` 详情页可达；页面上 26.4% / 4.81 / 9.5% / 95.7% 四个读数均在位；5 个新基准 id 的兜底页全部生成；页面无「已核验 / 待核验 / 待补」类内部术语 |
+
+### 汇总
+
+- **新增 release**：**1** 个（`tencent/hym140`）
+- **新增 evidence**：**6** 条 = **6 reported**（Hy4：pass@1 / 平均每题成本 / 幻觉率 / 诚实率 / 求解数；HyProver：额外求解数），全部 verified，**0 pending**
+- **新增 benchmark id**：**5** 个（全部登记 `unmapped_ids`；**未新增实体**）
+- **新增归档目录**：**1** 个，共 **12** 个文件——`models/2026-12-01-hym140/`（中文发布文 20,487 B、英文孪生稿 23,381 B、官方仓三份 README、两份 SPA 骨架屏、三张官方图表 SVG、index.md 12,881 B、manifest.json）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：无既有字段改写；既有文件改动仅 `data/model-coverage.json` 新增候选 `release-hym140`、`data/compare-rules.json` 新增 5 条 `unmapped_ids`、`data/generated/auto-benchmark-ids.json` 由生成器重建
+- **候选数**：**792**（本批新建候选 1 条，未决候选 **0**）
+- **技能参考更新**：无（本轮未改动 `.claude/skills/` 下任何文件，故无需 `npm run sync:skills`；`npm run sync:skills:check` 零漂移已由构建链覆盖）
+- **检查点**：`last_max_release_date` **保持 2026-12-03 不变**（本批新增发布的发布日 2026-12-01 早于既有锚点，**锚点只前进不回退**）；`last_scan_at` 2026-12-04；覆盖页窗口 2026-11-19 ~ 2026-12-04（与既有值一致）
+- **交付形态**：分支 `model-release-daily-20261204T010050Z`（自 `origin/main` = `d171040` 开出）→ PR 开向 `main` → squash 合并，远端分支保留
