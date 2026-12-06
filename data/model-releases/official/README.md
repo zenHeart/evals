@@ -6572,3 +6572,10 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **勘误**：无既有 release / benchmark 字段改写（只追加）
 - **检查点**：`last_max_release_date` **2026-12-04 → 2026-12-04**（本批最大发布日 2026-11-26 早于既有锚点，按「单调不回退」规则锚点保持不变）；`last_scan_at` 2026-12-05 → **2026-12-06**；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-06**
 - **交付形态**：分支 `model-release-daily-20261206T010203Z`（自 `origin/main` = `82bc20a` 开出）→ PR 开向 `main` → squash 合并 → 等 CI「Build & Publish」转绿 → 线上 https://evals.zenheart.site 出现新结点才算完成
+
+### 合并后补记（公开文案内部流程词收敛 · 独立分支 `model-release-daily-20261206T010203Z-docs`）
+
+- **背景**：本批 PR #126 合并并部署后，按 `docs/site-review-checklist.md` 逐页扫描公开文案，发现站点 `/coverage/` 的一条候选说明里出现了红线词「**窗口起点**」——该条出自 `meta-0f28b7c0c612`（Meta 官方研究文章《Developing Capable Models Responsibly》），其 `exclusion_reason` 写的是「且发布日 2026-10-02 早于本轮增量窗口起点 2026-11-17，本轮不越窗建档，留待存量回填审计批次处理」。这段话由**更早批次**写入（`origin/main` 的 `data/model-coverage.json` 已含原文），**非本批引入**。
+- **处置（纯文案，未改动任何数值、evidence、协议字段、归档或候选裁决结果）**：把该候选的 `exclusion_reason` 改写为读者语言——去掉「窗口起点 / 不越窗 / 本轮」等内部流程措辞，并去掉覆盖页**不渲染 Markdown** 导致的字面量 `**` 粗体标记（该页用 `esc()` 直出文本，`**责任框架更新**` 会原样显示星号）。改写后句子仍完整保留该候选的判定依据：官方文章性质、JSON-LD 发布日、不是模型发布、全页无评测读数、暂不建档并留待存量回填审计处理。
+- **门禁**：改写后重跑 `node scripts/reconcile-coverage.mjs`（**幂等**，连续两次文件哈希一致，未决候选 **0**，该候选 `exclusion_reason` 未被 reconcile 覆盖）、`node scripts/validate-model-coverage.mjs`、`node scripts/validate-data.mjs`（PASS）、`npm run build`（整链退出码 **0**，tests 191 pass / 0 fail，validate-site 全部通过）；`dist/coverage/index.html` 实测「窗口起点」命中数 **1 → 0**。
+- **遗留观察（不属本次改动，按仓内「只追加不改既有文件」惯例留档备查）**：站点 `/coverage/` 另有 **35 条**候选说明使用「发布日在增量窗口 2026-10-23 ~ 2026-11-09 之外……本轮不越窗建档」「落在本批增量窗口之外」等措辞（`qwen` 29 条、`microsoft` 2 条、`glm` / `openai` / `xai` 各 1 条等）。这些措辞**不含** AGENTS.md 点名的五个红线词（「已核验 / 待核验 / 待补 / 证据账本 / 窗口起点」），且仓内既有批次（见第八十五批附近「窗口外存量回填缺口」写法）已认可此类表述，故本批**未做批量改写**——批量收敛会触及 35 条既有记录，属于独立的「公开文案措辞收敛」批次范围。后续如需一次性收敛，建议单开一批统一处理。
