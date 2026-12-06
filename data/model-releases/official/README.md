@@ -6439,3 +6439,66 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **勘误**：无既有 release / benchmark 字段改写（只追加）
 - **检查点**：`last_max_release_date` **2026-12-03 → 2026-12-04**（本批两条发布均为 2026-12-04，锚点前进不回退）；`last_scan_at` 2026-12-04；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-04**
 - **交付形态**：分支 `model-release-daily-20261204T232616Z`（自 `origin/main` = `a072f8f` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
+
+## 第九十三批：官方模型发布增量（2026-12-06 执行；窗口 2026-11-20 ~ 2026-12-05，锚点 2026-12-04 回退 14 天）
+
+### 开工前收口
+
+本地 `main` 检出长期落后 `origin/main`（本地 `main` 停在 `0a9686d`，`origin/main` = `d7992bd`，落后 390 个提交），按 AGENTS.md §6.6「不要在本地 main 上工作」，先 `git fetch origin --prune` + `git merge --ff-only origin/main` 把本地检出快进到 `d7992bd`（纯快进，无本地提交丢失，工作树 0 行改动），再自 `origin/main`（`d7992bd`）开出隔离 worktree `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261205T232057Z`（分支 `model-release-daily-20261205T232057Z`），全程在该 worktree 内作业，本地 `main` 未承载任何本批改动。开工时**无未收口的 OPEN PR**（`gh pr list --state open` 为空）；第九十二批 PR #124 已由人工合并进 `origin/main`（`d7992bd`），**未重跑**。
+
+### 本批新增发布（0 个）
+
+**本批为零新增批次。** 窗口 2026-11-20 ~ 2026-12-05 内逐条判读 18 家在册厂商官方通道，未发现任何未建档的独立模型发布。账本口径与第九十二批完全一致：`releases 302（official 288）`、`evidence edges 5634`、`benchmarks 516`、`vendors 18`；无既有 release / benchmark 字段改写，**无勘误**。
+
+| 结论 | 官方发布日 | 新增 evidence | 取证说明 |
+|---|---|---|---|
+| （无新增发布） | — | 0 | 窗口内官方通道逐条判读后未发现未建档的独立模型发布；仅推进扫描检查点与覆盖页窗口 |
+
+### 取证与转录要点
+
+- **`lastmod` 不是发布日期——本批最重要的一次判别**：OpenAI 官方 release sitemap（`https://openai.com/sitemap.xml/release/`）里 `https://openai.com/index/introducing-images-2-6/` 的 `<lastmod>` 为 **2026-12-04**，按字面像一条窗口内新发布。但回查账本发现 `openai/gpt-image-2-6` **早已建档**（第五十一批，`release_date` = **2026-11-04**，`date_precision` = day，67 条 evidence + 2 个新建 benchmark 实体，归档目录 `models/2026-11-04-gpt-image-2-6/`）→ 该 `lastmod` 是**官方页面后续更新日期**（OpenAI 常在发布后回填定价与集成细节），不是发布日，按「不得拿页面更新时间冒充发布日期」**不重复建档**。
+- **顺带复核了已建档记录的价格口径仍然有效**：官方开发者定价页（`https://developers.openai.com/api/docs/pricing.md`，Images 段，Standard 档）现列 `gpt-image-2.6-sunburst` / `gpt-image-2.6-flare` 的 Image 模态 Input $8.00 / Output $30.00 / Cached input $2.00、Text 模态 Input $5.00 / Cached input $1.25（每 1M tokens），Batch 档减半（Image $4.00 / $15.00 / $1.00；Text $2.50 / $0.625），与账本 `gpt-image-2-6` 的既有记录口径一致 → **只作 freshness 复核，不改字段、不新建行**。
+- **窗口内唯一一条「2026-12-05」的新条目是政策类联合声明，不是模型发布**：OpenAI 官方 RSS 与 Anthropic `/news` 同日（2026-12-05）发布 *Joint statement from OpenAI and Anthropic on recent advances in cryptography*，Anthropic 侧该条 `topics` 为 `understanding-ai / anthropic / policy / safety` → 按「非独立模型发布」入跳过清单。
+- **OpenAI release sitemap 在窗口内的其余条目全部早于窗口或已建档**：`sora-2` / `gpt-6-astra` / `introducing-gpt-6-sol-and-luna` / `introducing-gpt-realtime` / `introducing-gpt-4-5` / `previewing-gpt-5-6-sol` / `new-chatgpt-images-is-here` / `introducing-medchembench` 等的 `<lastmod>` 均为 2026-12-03 及更早；对应发布（GPT-6.2 Astra / Sol、GPT-6.1 Terra、MedChemBench、GPT-Image 2.6 等）**均已建档**。
+- **HF 官方组织仓复核只认「未建档的独立发布」**：`microsoft/Sico-GUI-{0.8B,2B,4B,9B}`（2026-12-04 建仓，已建档 `microsoft/sico-gui`）、`Qwen/Qwen4-35B-A3B` 与 `-FP8`（2026-12-03，已建档 `qwen/qwen4-35b-a3b`）、`google/medgemma-2-26B-A4B-it` 与 `medgemma-2-E4B-it`（2026-12-01，为已建档 `google/medgemma-2` 的 it 变体，不另建 release）、`tencent/Hy-Embodied-Apexio-1.0-*` 与 `Tencent-Yuanbao-Reranker-v1.5-{0.4B,2B}`（对应已建档 release 的权重变体）——**均非新发布**。其余在册厂商官方组织仓最新建仓时间全部早于窗口：`moonshotai` 2026-11-02、`mistralai` 2026-11-18、`thinkingmachines` 2026-11-18、`MiniMaxAI` 2026-11-08、`ByteDance-Seed` 2026-11-06、`deepseek-ai` 2026-10-17、`stepfun-ai` 2026-10-14、`zai-org` 2026-08-25。
+- **非在册厂商的 HF 组织不在本批建档范围**：`nvidia` / `BAAI` / `ibm-granite` / `baidu` 等组织在窗口内确有新仓（如 `baidu/ERNIE-5.5-Flash-Preview`，2026-11-23 建仓），但这 4 家**不在 `data/vendors.json` 的 18 家在册名单内**（在册名单：openai / anthropic / google / xai / meta / mistral / kimi / deepseek / glm / minimax / qwen / doubao / xiaomi / tencent / stepfun / microsoft / particle / thinking-machines）→ 本批**不建档、不扩厂商范围**，如实记录为待立档范围的既有缺口。
+
+### 通道事实（如实记录，不声称穷尽）
+
+- **窗口内逐条判读、确认无新的未建档模型发布**的通道：OpenAI 官方 RSS（窗口内条目逐条判读为客户案例 / 合作伙伴 / 公共部门准入 / 密码学政策联合声明 / 研究随笔）、OpenAI release sitemap（逐条比对 `<lastmod>` 与账本 `release_date`）、Anthropic 模型总表 `platform.claude.com/docs/en/models/overview.md`（最新阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 —— **逐条比对全部已建档**）、Anthropic `/news`、Google DeepMind RSS（最新 2026-12-01 CellGemma，已建档）、blog.google RSS + 科技 AI RSS（最新 2026-12-03）、Mistral 官方 RSS 与 changelogs（最新 2026-12-03 Crashtral，已建档）、MiniMax 官方发布日志（最新「Dec. 3, 2026」M4，已建档）、Microsoft 官方 model-sitemap（最新 2026-12-03）、字节跳动官方 sitemap（最新 2026-12-01）、Kimi 官方博客（最新 2026-10-24，早于窗口）、DeepSeek 官方更新页（最新 2026-11-13，早于窗口）、GLM `docs.z.ai/llms.txt`（最新 2026-10-16，早于窗口）、thinkingmachines.ai/news（最新 2026-11-24）、xAI / Meta / Qwen / 小米 / StepFun 页面（窗口内无日期条目或最新条目早于窗口）。
+- **HF 官方组织 API 逐个复核**（`huggingface.co/api/models?author=…&sort=createdAt`），窗口内新建仓全部已建档或为已建档 release 的变体，见上一节。
+- **受限 / 需渲染入口（如实记录）**：`x.ai/news` 判 **403**、`ai.meta.com/blog/` 判 **400**、`particle.ai/blog/` 判 **404**、`developers.openai.com/api/docs/models/gpt-image-2.6` 判 **404**（该厂商文档站 404 页自带提示：追加 `.md` 可得 Markdown 版，本批改走 `pricing.md` 取到可机读定价表）；`qwen.ai/research` / `mimo.xiaomi.com/blog` / `platform.stepfun.com/docs/…` 为静态壳无日期条目。全部状态由扫描器如实写回 `data/model-coverage.json`。
+- **本批未改任何在册厂商的 `classification` / `exclusion_reason`**，未新增候选、未新增排除条目。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-05（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次执行文件哈希一致（幂等）；未决候选 **0** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 302（official 288）** / **evidence edges 5634** |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过 |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件，无需 `npm run sync:skills`） |
+| `npm run validate:learning-agent:spec` | ✓ learning-agent-v1 spec validation passed |
+| `npm run validate`（书校验） | ✓ 32 章通过（仅既有「numeric claim may need source citation」提示，与本批无关） |
+| `npm run test` | ⚠ **190 pass / 1 fail** —— 失败项 `importing the evaluator produces no CLI output or process exit`，报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`（Windows 绝对路径须为 `file://` URL）。与第九十二批**完全同一项**，属**平台既有失败**，非本批引入 |
+| `npm run build:epub:official` | ✓ EPUB 32 章 486 KB |
+| `npm run build:web` | ✓ 通过（32 章页面 + **516** 实体页 + **480** 兜底评测页） |
+| `npm run validate:site` | ✓ 通过（1377 个 HTML / 54581 个内部引用 / 339 个时间轴 / 2719 个事件卡片 / 515 个评测页） |
+
+> `npm run build` 整链在本机**退出码 1**：整链第一步 `npm run test` 命中上述 Windows 平台性预存失败即中止，后续步骤已**逐项单独复跑并全部通过**（见上表）。CI（Linux）不复现该平台差异。
+
+### 汇总
+
+- **新增 release**：**0** 个
+- **新增 evidence**：**0** 条（`evidence edges 5634`，与第九十二批持平）
+- **新增 benchmark id**：**0** 个
+- **新增归档目录**：**0** 个
+- **新增厂商**：无（仍为 **18** 家）
+- **覆盖页候选**：**0** 条新增，无既有候选改写
+- **勘误**：无既有 release / benchmark 字段改写（只追加）
+- **检查点**：`last_max_release_date` **2026-12-04 → 2026-12-04**（本批无新发布，锚点按「单调不回退」规则保持不变）；`last_scan_at` 2026-12-05；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-05**
+- **交付形态**：分支 `model-release-daily-20261205T232057Z`（自 `origin/main` = `d7992bd` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
