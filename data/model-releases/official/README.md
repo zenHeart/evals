@@ -6502,3 +6502,73 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **勘误**：无既有 release / benchmark 字段改写（只追加）
 - **检查点**：`last_max_release_date` **2026-12-04 → 2026-12-04**（本批无新发布，锚点按「单调不回退」规则保持不变）；`last_scan_at` 2026-12-05；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-05**
 - **交付形态**：分支 `model-release-daily-20261205T232057Z`（自 `origin/main` = `d7992bd` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
+
+## 第九十四批：官方模型发布增量（2026-12-06 执行；窗口 2026-11-20 ~ 2026-12-06，锚点 2026-12-04 回退 14 天）
+
+### 开工前收口
+
+上一轮（第九十三批）断在「开 PR → 合并」之间：`gh pr list --state open` 显示 **PR #125**（head `model-release-daily-20261205T232057Z`）仍为 OPEN，而本地 HEAD 停在第九十二批已合并的 `model-release-daily-20261205T010048Z`。复核 PR #125 的 CI：**「Build & Publish / Build EPUB & Web」= SUCCESS**、Deploy = SKIPPED（无 gh-pages 分支时的正常态），确认该批不是半成品 → 按 AGENTS.md §6.10 先把 **#125 squash 合并**（mergedAt 2026-12-06T01:01:18Z，mergeCommit `82bc20a`，**远端分支保留**，未做任何分支删除），**不重跑该批**。
+
+合并后工作树仍是脏的（`data/model-coverage.json` 被改动）。结构化 diff 显示这份脏文件是**上一轮 scan 留下的陈旧生成物**：与 HEAD 的差异只有 `last_scan_at` / `last_scanned_at` / `content_sha256` 三类时间戳与哈希（62 增 62 删），其 `window_until` 是 2026-12-04、且缺少 anthropic / kimi 两条候选，而 `origin/main` 已含 window 2026-12-01 的 2 个候选 → 是 `origin/main` 的真子集，不含他人未提交的新成果。处置：先备份到 `/tmp/ingest-20261206/dirty-model-coverage-20261205T010118Z.json` 留档，再 `git checkout -- data/model-coverage.json` 还原，工作树归零。
+
+随后自更新后的 `origin/main`（`82bc20a`）开出隔离分支 `model-release-daily-20261206T010203Z`，全程在该分支作业，**本地 `main` 未承载任何本批改动**。
+
+### 本批新增发布（2 个）
+
+| 结论 | 官方发布日 | 新增 evidence | 一级来源 |
+|---|---|---|---|
+| **微软 CogACT2**（2.4B 视觉-语言-动作模型） | 2026-11-26 | **28**（全部 verified） | 官方 GitHub 仓 `microsoft/CogACT2`（README「🚩 News」印 `[2026-11-26]`）+ 官方技术报告 arXiv:2611.37948 + 官方 HF 组织四个 checkpoint |
+| **腾讯 WeMM-Decision**（4B / 9B / 27B / 35B-A3B 决策模型系列） | 2026-11-20 | **0**（status `pending`） | 官方 Hugging Face 模型卡 `tencent/WeMM-Decision-{4B,9B,27B,35B-A3B}` |
+
+账本口径：`releases 304（official 290）`、`evidence edges 5662`、`benchmarks 516`、`vendors 18`；无既有 release / benchmark 字段改写，**无勘误**。
+
+### 取证与转录要点
+
+- **CogACT2 的发布日取自官方仓 README 的「🚩 News」小节**（`[2026-11-26]`），不是 arXiv 的 published 日期（2026-11-27）也不是 HF 仓 createdAt；官方仓 README 的「Planned Releases」明列**预训练主干模型与微调代码计划 2026-12** 发布，故本批只收录**四个已发布的微调 checkpoint**（`CogACT2-LIBERO` / `-RoboTwin-Clean` / `-RoboTwin-CleanRandom` / `-RoboDojo`），4 个 model 条目按 checkpoint 分列，每条 evidence 绑定对应 checkpoint 的 `model_id`。
+- **arXiv HTML 版论文的结果表是 DOM 真表格**（LaTeXML 渲染的 `ltx_tabular` 文本层，逐格可机读），故记 **verified**；官方仓 `media/teaser.png` 概览图只有图片形态，**不转录数值、不建 evidence 行**（图行永不自动翻 verified）。论文附录 A3（零样本迁移）与 Table 12（CFG 消融）非自家模型基准成绩，不建行。
+- **同一个表按条件拆行**：Table 4 把「仅 clean 训练」与「clean+random 混合训练」两种设置各自的 Cln./Rnd./Avg. 分列打印，故 RoboTwin 2.0 拆 6 行（`benchmark_variant` 标注训练设置 × 评测场景）；Table 6 的 RoboTwin-Instr 按 Verb / Noun / Attr. / Arm / Seq. / Spat. 六类指令粒度拆分，拆 7 行；Table 9 / Table 10 的真机任务按「机器人型号 × 任务 × seen/unseen」拆 10 行。
+- **RoboDojo 的两列量纲不同，拆两行**：成功率（SR）记 `unit: percent`，progress-based score 是过程分而非完成率，记 `unit: index`，不与百分比横比。
+- **竞品列读数一律进 `notes`，不单独建行**（与 `tencent/hy-embodied-apexio-1-0` 的先例一致）——竞品单独建行会导致同表竞品列被整条丢弃。
+- **WeMM-Decision 建 0 条 evidence 是有意为之**：官方模型卡正文唯一的表是「WeMM-Decision Model Series」**规格表**（基座 / 架构 / 权重体积 / 建议显存），不是评测表；正文出现的 `score` 字样指 **score 这一决策原语的类型名**，不是基准得分，不可当评测分；四个官方仓的 `inference/README.md` 本轮抓取返回 **HTTP 401**（受限访问），仓内 `run_submission_eval.sh` 只是提交脚本、未附跑分输出。按「不臆造数值」建 `pending` 占位、不建 benchmark 实体，缺口逐条写进 `notes`。
+- **WeMM-Decision 的官方一级来源只有 Hugging Face 模型卡本身**：腾讯混元官方博客（`api.hunyuan.tencent.com/api/blog/publicList` 全部 16 条）、腾讯 AI4Science 官方仓 `Tencent-Hunyuan/hyra-results` 的「## News」发布台账、官方 GitHub org Tencent / Tencent-Hunyuan、arXiv、腾讯云开发者技术百科**均未发布该型号**，已在 `notes` 与归档 manifest 的 `limitations` 里逐条声明缺口。
+- **新铸的 6 个 benchmark id 走「自动兜底页 + `unmapped_ids` 说明」**（沿用仓内既有做法，不新建实体档案）：`libero` / `libero-plus` / `libero-pro` / `robodojo` / `robotwin-instr` / `cogact2-real-robot`。这 6 项都是**机器人操作（VLA）类读数**，与站内 8 个用途领域（大模型侧的问答 / 编程 / GUI 操作 / 视觉文档等）不是同一类，已在 `data/compare-rules.json` 的 `unmapped_ids` 逐条写明为何不进对照——与同族先例 `robotwin-2-0`（同属 RoboTwin 系列，腾讯本批已有）口径一致。`robotwin-2-0` 本身复用既有 id，未重复铸号。
+
+### 通道事实（如实记录，不声称穷尽）
+
+- **窗口内逐条判读、确认无其他未建档模型发布**的通道：OpenAI 官方 RSS（1447 条，窗口内 29 条逐条判读）、OpenAI release sitemap（89 条）、Anthropic 模型总表 `.md` 与 `/news`、Google DeepMind RSS（100 条，窗口 4 条）+ blog.google RSS（20 条全部在窗口）、Mistral 官方 RSS（99 条，窗口 6 条）、MiniMax 官方发布日志（最新 Dec 3 M4）、Microsoft new-sitemap / model-sitemap、字节跳动官方 sitemap（38 条）、Kimi 官方博客与 whats-new、DeepSeek 官方更新页（最新 2026-11-13，早于窗口）、GLM `docs.z.ai/llms.txt`（`z.ai/blog` 路径已下线）、thinkingmachines.ai news 与 sitemap、腾讯混元 hyra-results News + `publicList` 博客接口 + HF `tencent` 组织、xAI `docs/models`、Meta research.meta.ai、Qwen `qwen.ai/research`。
+- **明确排除的非新增项**：OpenAI Shirudo（开源安全运行时，非模型发布）、OpenAI Perplexity and Intelligence（研究随笔）、Mistral Keyrings / TextOrca 与 Content authenticity（研究与工具）、Mistral Cloud 上架第三方 GLM-5.4（第三方模型）、Microsoft optimizing-the-frontier-performance-curve（2026-07-29 旧文）、Microsoft Vermeer（第九十三批已裁决不建档）、Meta Muse Voice Transcribe（2026-09-01，早于窗口）、ByteDance SeedRealtime（正文日期 2026-08-05，sitemap `lastmod` 是页面更新时间）、HyProver（agent workflow，无权重，非模型发布）、kimi Organization-Managed Policy（文档页，非模型发布）。
+- **确认已在账本、本轮不重复建档**：CellGemma、MedGemma 2、Gemini 4 Live + Live Translate、mass-spec-skills、antigravity-dataset-curator、Mistral Crash Dynamics、Mistral Multimodal Embed、Voxtral Transcribe 3、MiniMax M4、Microsoft MAI 全系、Sico-GUI、Qwen4-35B-A3B、OmniEVIE-4B、WeMM-Ecom、WeMM-Video、WePocketModel、Yuanbao-Reranker-v1.5、HyFF V1.5、HYM140、HyBioBench、HyEEG、grok-4-20、muse-ember / muse-wonder 等。
+- **本批补了 1 条候选的裁决依据**：`kimi-679c426294f2`（Kimi Code CLI 的「组织托管策略」文档页）此前既无 `release_id` 也无 `exclusion_reason`，本批按同族先例补上分类与排除理由（CLI 配置文档，非模型发布），**未决候选归零**。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-06（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次执行文件哈希一致（幂等）；未决候选 **0** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`（首轮 orphans 为 6，补 `unmapped_ids` 说明后归零） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 304（official 290）** / **evidence edges 5662** |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过 |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件，无需 `npm run sync:skills`） |
+| `npm run validate:learning-agent:spec` | ✓ learning-agent-v1 spec validation passed |
+| `npm run validate`（书校验） | ✓ 32 章通过（仅既有「numeric claim may need source citation」提示，与本批无关） |
+| `npm run test` | ✓ **191 pass / 0 fail** |
+| `npm run build:epub:official` | ✓ EPUB 32 章 486 KB |
+| `npm run build:web` | ✓ 通过（32 章页面 + **516** 实体页 + **486** 兜底评测页） |
+| `npm run validate:site` | ✓ 通过（1386 个 HTML / 54834 个内部引用 / 340 个时间轴 / 2723 个事件卡片 / 515 个评测页） |
+
+> 本批 `npm run build` 整链**退出码 0**（四道门禁一次跑通）。第九十三批曾因一项 Windows 平台性预存失败导致整链 exit 1，本批该用例在 macOS 上正常通过。
+
+### 汇总
+
+- **新增 release**：**2** 个（`microsoft/cogact2`、`tencent/wemm-decision`）
+- **新增 evidence**：**28** 条（全部来自 CogACT2，均 `verified` / `score_status: reported`；WeMM-Decision 0 条，`evidence edges 5662`）
+- **新增 benchmark id**：**6** 个（`libero` / `libero-plus` / `libero-pro` / `robodojo` / `robotwin-instr` / `cogact2-real-robot`；`robotwin-2-0` 复用既有 id）
+- **新增归档目录**：**2** 个（`models/2026-11-26-cogact2/`、`models/2026-11-20-wemm-decision/`，含 `manifest.json` 逐文件哈希）
+- **新增厂商**：无（仍为 **18** 家）
+- **覆盖页候选**：**+2** 条（`release-cogact2` 已归档已报数 / `release-wemm-decision` 已归档未报数），另补 **1** 条既有候选的排除理由
+- **勘误**：无既有 release / benchmark 字段改写（只追加）
+- **检查点**：`last_max_release_date` **2026-12-04 → 2026-12-04**（本批最大发布日 2026-11-26 早于既有锚点，按「单调不回退」规则锚点保持不变）；`last_scan_at` 2026-12-05 → **2026-12-06**；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-06**
+- **交付形态**：分支 `model-release-daily-20261206T010203Z`（自 `origin/main` = `82bc20a` 开出）→ PR 开向 `main` → squash 合并 → 等 CI「Build & Publish」转绿 → 线上 https://evals.zenheart.site 出现新结点才算完成
