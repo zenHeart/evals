@@ -1,0 +1,628 @@
+{
+  "id": "edgebench",
+  "name": "EdgeBench",
+  "full_name": "EdgeBench（真实世界环境学习超长程评测集）",
+  "aliases": [
+    "EdgeBench",
+    "edgebench",
+    "Seed EdgeBench",
+    "ByteDance EdgeBench"
+  ],
+  "status": "active",
+  "categories": [
+    "agent"
+  ],
+  "summary": "EdgeBench 是字节跳动 Seed 发布的 134 个真实世界任务组成的超长程评测集：智能体被放进可执行的真实环境里连续工作 12 小时以上，一边试错一边拿反馈一边改，分数取全程最好的一次提交——它衡量的是「能不能从环境里学会东西」，而不是一次性答对的能力。",
+  "interpretation": "分数是 0–100 的 Overall Score（best-so-far 性能在 134 个任务上的平均），读的时候必须连着时间预算一起读：同一模型在 2 小时约 26–39 分、12 小时约 31–51 分，分差主要来自持续学习而不是一次答对。高分说明模型能把环境反馈变成可复用的改进——论文实测让 Opus 4.8 保留经验连续跑 12 小时比把同样时间拆成 6 次独立重启高 6.9 分（43.0 vs 36.1）；但高分不代表它单次答题更强，12 小时里最好的一列也只有 51.3 分，离饱和很远。而且读数是「模型 + 智能体脚手架 + 上下文窗口」的合量（GPT 系用 Codex 256k、GLM-5.1 与 DS-V4-Pro 用 Claude Code 200k、Claude Opus 4.8 用 Claude Code 1M），换脚手架分数就会变。",
+  "measures": [
+    {
+      "area": "科学问题与机器学习",
+      "focus": "用真实科研数据提出假设、选模型、对照带噪观测并迭代修正；例如从 LIGO 应变数据重建已发表的引力波信号，要同时交出波形、频谱图与源动力学三组输出",
+      "share": "29%（39 题）",
+      "format": "可执行工作区 + 隐藏判分器",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    },
+    {
+      "area": "系统与软件工程",
+      "focus": "在生产级代码库上做大规模改动，单题可能涉及上千行变更、最大的题超过 10 万行代码；例如重写 ffmpeg 的 swscale 缩放内核、用 Zig 重写 git 的核心逻辑",
+      "share": "27%（36 题）",
+      "format": "编译器与验证器 + 隐藏负载评测",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    },
+    {
+      "area": "组合优化",
+      "focus": "开放式、以 NP-hard 为主的问题，没有精确解，进展取决于设计并调优启发式搜索策略；例如带时间窗的车辆路径、分子自组装、订单加法排列优化",
+      "share": "14%（19 题）",
+      "format": "本地求解器 + 隐藏种子评测",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    },
+    {
+      "area": "专业知识工作",
+      "focus": "按真实白领交付物出题，量级对应需要三年以上经验的专业人士约三个工作日完成的工作；例如 CTA 风险预算、跨境投资合规、理赔欺诈审计、AIGC 分镜脚本",
+      "share": "14%（19 题）",
+      "format": "专家评分量表 + 客户式多轮反馈",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    },
+    {
+      "area": "形式化数学与定理证明",
+      "focus": "构建大规模机器检验证明（Lean 4 与 Coq），多数题目为 EdgeBench 新建，支持在已得部分证明上增量扩展；例如费马大定理regular case、球面翻转、组合博弈形式化",
+      "share": "10%（13 题）",
+      "format": "证明检查器状态判定",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    },
+    {
+      "area": "交互游戏与模拟器",
+      "focus": "面向人类玩家设计的真实游戏，状态空间巨大、每局程序化生成，分布外压力大；例如 NetHack、OpenTTD 运输经营、Wesnoth 战术与文字冒险",
+      "share": "6%（8 题）",
+      "format": "对局得分 + 隐藏种子复跑",
+      "cite": [
+        "paper@§2.2",
+        "paper@Figure 2"
+      ]
+    }
+  ],
+  "does_not_measure": [
+    {
+      "text": "视觉理解与 GUI 操作：官方明确排除主要难点在视觉理解的任务，理由是这类任务的成功更取决于视觉底座而非迭代推理，学习能力与感知能力难以分离。",
+      "cite": [
+        "paper@§2.2"
+      ]
+    },
+    {
+      "text": "一次性答题能力：每个任务允许 12 小时以上的连续交互与反复提交，报告的是全程最好成绩，不能与单轮问答基准放在一列比。",
+      "cite": [
+        "paper@§3.1",
+        "repo@Leaderboard"
+      ]
+    },
+    {
+      "text": "未公开的 83 个任务：官方只公开 51 题的 prompt、环境与判分脚本，其余 83 题外部无法复跑，完整 134 题榜单只能在官方侧复现。",
+      "cite": [
+        "repo@Tasks",
+        "paper@§1"
+      ]
+    },
+    {
+      "text": "学科知识覆盖：题面里虽有知识类任务（如大学英语题库、K12 数学推荐），但整套基准衡量的是长程环境学习，不是学科知识广度。",
+      "cite": [
+        "paper@§2.2",
+        "paper@Table 3"
+      ]
+    }
+  ],
+  "dataset": {
+    "sample_count": 134,
+    "splits": [
+      "公开子集（51 题，含 task.toml / instruction.md / environment/ / judge/ / NOTES.md 全套）",
+      "未公开子集（83 题）"
+    ],
+    "languages": [
+      "英语"
+    ],
+    "source_type": "real-world（由领域专家基于真实科研与工程问题构建，官方称超 90% 任务为全新构建）",
+    "public_sample": true,
+    "totals": "134 个真实世界任务（科学 39 / 系统与软件工程 36 / 组合优化 19 / 专业知识工作 19 / 形式化数学 13 / 游戏 8），其中 51 题已公开；全量 134 题 × 3 次独立运行累计约 38,000 小时智能体交互。",
+    "cite": [
+      "paper@§2.2",
+      "paper@Figure 2",
+      "paper@§3.1",
+      "blog@正文",
+      "repo@Tasks"
+    ],
+    "construction": [
+      {
+        "k": "选题标准",
+        "text": "两条硬标准：性能上限高到当前没有任何智能体能饱和；工作流要支持持续学习而不是一次性完成。",
+        "cite": [
+          "paper@§2.1",
+          "paper@§2.2"
+        ]
+      },
+      {
+        "k": "专家共建",
+        "text": "与各领域专家合作检索并共建设计任务；官方记录的人类专家投入平均 57.2 小时/题，最高 320 小时。",
+        "cite": [
+          "paper@Figure 2",
+          "blog@正文"
+        ]
+      },
+      {
+        "k": "快慢双层反馈落地",
+        "text": "每个任务拆成 work 与 judge 两个容器：内环给智能体可写的本地工作区与验证工具（编译器、模拟器、公开数据与验证集），外环只在智能体主动提交时返回权威判分（隐藏测试、专家标注、评分量表）。",
+        "cite": [
+          "paper@§2.3",
+          "paper@Figure 3",
+          "repo@Evaluation Harness"
+        ]
+      },
+      {
+        "k": "六族归类与题量标注",
+        "text": "按科学问题与机器学习、系统与软件工程、组合优化、专业知识工作、形式化数学与定理证明、交互游戏六族归类，并逐族标注题量与占比。",
+        "cite": [
+          "paper@Figure 2"
+        ]
+      },
+      {
+        "k": "开题与开源",
+        "text": "51 个任务的 prompt、环境、判分器与完整评测框架 SForge 一并开源，社区可以提 issue 或 PR 改进题目；能移动分数的改动会提升任务目录里 task.toml 的 version。",
+        "cite": [
+          "repo@Tasks",
+          "repo@What's New"
+        ]
+      }
+    ]
+  },
+  "default_protocol": {
+    "raw": "每个「任务 × 模型」组合跑 3 次独立的 12 小时试验并全程记录提交轨迹：智能体在 work 容器里工作，可以随时把当前产物提交给独立的 judge 容器换分数与反馈；宿主机按固定间隔自动评测，这些自动评测结果不回传给智能体，只用于记录改进轨迹；全程最好的一次提交即为该次运行的最终分，134 题的分数再对 3 次运行取平均。",
+    "cite": [
+      "paper@§3.1",
+      "paper@§2.3",
+      "paper@Figure 3",
+      "repo@Leaderboard"
+    ],
+    "variants": [
+      {
+        "text": "时间预算是分数的一部分：同一模型 2 小时与 12 小时的 Overall Score 差距可达两位数（Claude Opus 4.8 为 39.0 → 51.3），跨来源比较必须对齐时间预算。",
+        "cite": [
+          "repo@Leaderboard",
+          "paper@Table 2"
+        ]
+      },
+      {
+        "text": "脚手架与上下文窗口随模型而变：GPT 系用 Codex（256k 压缩窗口），GLM-5.1 与 DeepSeek-V4-Pro 用 Claude Code（200k 压缩窗口），Claude Opus 4.8 主要用 Claude Code（1M）；论文另给 Opus 4.8 的 200k vs 1M 消融，12 小时分数为 48.0 与 52.5。",
+        "cite": [
+          "paper@§3.1",
+          "paper@§5.3"
+        ]
+      },
+      {
+        "text": "子集不同数值不同：全量 134 题与开源 51 题在同样时间预算下分数不同（Claude Opus 4.8 @12h 为 51.3 与 44.2），两套数不可混排。",
+        "cite": [
+          "repo@Leaderboard"
+        ]
+      },
+      {
+        "text": "官方榜单设定不可自行改动：官方声明榜单数值使用官方实验 YAML 原样运行，包含时间预算、stop hook、auto-eval 与提交冷却等设定。",
+        "cite": [
+          "repo@Leaderboard"
+        ]
+      },
+      {
+        "text": "逐题表里的「—」表示该时间预算下没有有效结果，不是 0 分；论文另用星号标记有效轮次少于 3 的格子。",
+        "cite": [
+          "repo@Per-Task Scores",
+          "paper@§5.1"
+        ]
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "id": "overall-score",
+      "name": "Overall Score（0–100）",
+      "direction": "越高越好",
+      "description": "best-so-far 性能在全部任务上的平均分，量纲是 0–100 的性能分（论文 Table 1 注：performance points on the 0–100 score scale），官方榜单按它排名；同一模型在不同时间预算下取值不同。",
+      "range": [
+        0,
+        100
+      ],
+      "unit": "score",
+      "cite": [
+        "paper@Table 2",
+        "paper@Table 1",
+        "repo@Leaderboard"
+      ]
+    },
+    {
+      "id": "category-score",
+      "name": "分类分（六大能力领域 @12h）",
+      "direction": "越高越好",
+      "description": "在六个能力领域各自的平均分（12 小时预算），用来看模型在哪类任务上强、在哪类上弱；全量 134 题与开源 51 题各有一套分类分。",
+      "range": [
+        0,
+        100
+      ],
+      "unit": "score",
+      "cite": [
+        "repo@Category Scores @12h",
+        "paper@Figure 5"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "id": "tech-report",
+      "date": "2026-07-02",
+      "label": "官方技术报告《EdgeBench: Unveiling Scaling Laws of Learning from Real-World Environments》（论文首页 Date: July 2, 2026；arXiv:2607.05155 于 2026-07-06 提交）",
+      "cite": [
+        "paper@首页",
+        "arxiv@abs"
+      ]
+    },
+    {
+      "id": "official-release",
+      "date": "2026-07-07",
+      "label": "字节跳动 Seed 官方博客正式发布 EdgeBench，公布全量 134 题榜单并开源 51 题与评测框架 SForge；官方仓库同日转入社区维护（任务移入 edgebench/ 目录），README 同步发布 SForge 1.1.0（E2B 后端、OpenCode 智能体、统一 reasoning effort 档位）",
+      "cite": [
+        "blog@日期栏",
+        "repo@What's New",
+        "site@首页"
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "issue": "只有不到一半任务公开",
+      "impact": "官方只公开 51 题的 prompt、环境与判分脚本，其余 83 题外部无法复跑，全量 134 题榜单的复现只能依赖官方侧",
+      "severity": "中",
+      "response": "官方把任务格式与评测框架 SForge 一并开源，社区可复跑公开子集并提 PR 修题",
+      "reader": "看到「134 题」这个数字时，注意自己能跑的只有 51 题",
+      "cite": [
+        "repo@Tasks",
+        "paper@§1"
+      ]
+    },
+    {
+      "issue": "读数是模型与脚手架的合量",
+      "impact": "GPT 系用 Codex 256k、GLM-5.1 与 DS-V4-Pro 用 Claude Code 200k、Claude Opus 4.8 用 Claude Code 1M；论文的 200k vs 1M 消融显示同一模型只换窗口，12 小时分数就差 4.4 分（52.5 vs 48.0）",
+      "severity": "高",
+      "response": "官方公开了各模型的运行设定与官方实验 YAML，第三方可用 SForge 按同一设定复跑",
+      "reader": "跨厂商比 EdgeBench 分数前，先确认两边的智能体脚手架与上下文窗口是否一致",
+      "cite": [
+        "paper@§3.1",
+        "paper@§5.3"
+      ]
+    },
+    {
+      "issue": "公开子集可被针对性优化",
+      "impact": "51 个任务的题面、环境与判分器都在官方仓库公开，第三方可用同一套题目迭代自己的智能体与提交策略；work / judge 双容器能挡住直接改判分器，但挡不住「照着公开题面刷分」",
+      "severity": "中",
+      "response": "官方用容器隔离、隐藏用例与提交门控限制评测黑客，并在任务目录保留 NOTES.md 记录已知问题与版本",
+      "reader": "把公开子集上的分数当作上限参考而非均衡性证据；子集分数会随社区迭代变化",
+      "cite": [
+        "repo@Evaluation Harness",
+        "paper@§2.3"
+      ]
+    },
+    {
+      "issue": "任务与评测本身都很贵",
+      "impact": "官方记录的人类专家投入平均 57.2 小时/题、最高 320 小时；官方博客提示单个 12 小时前沿模型任务成本可达数百至上万美元，整轮约 50 题是五位数美元",
+      "severity": "中",
+      "response": "官方开源评测框架与 51 题，把第三方复跑门槛降下来",
+      "reader": "看到「12 小时」要意识到这是实打实的算力与时间开销，不是随手可跑的榜单",
+      "cite": [
+        "paper@Figure 2",
+        "blog@正文"
+      ]
+    },
+    {
+      "issue": "个别模型的读数受服务可用性影响",
+      "impact": "论文脚注记 GPT-5.4 在实验后半段服务可用性下降，可能部分解释其预测偏差；逐题表中带星号的格子有效轮次少于 3",
+      "severity": "低",
+      "response": "官方在附录 B 记录该情况，并在表中用星号标注低有效轮次格子",
+      "reader": "GPT-5.4 的曲线与其余模型的差距，部分可能来自服务波动而非模型能力本身",
+      "cite": [
+        "paper@§3.2 脚注",
+        "paper@§5.1"
+      ]
+    },
+    {
+      "issue": "刻意排除视觉与 GUI 方向",
+      "impact": "主要难点在视觉理解的任务被官方排除在题集之外，因此 EdgeBench 不覆盖 GUI 操作与视觉推理能力",
+      "severity": "低",
+      "response": "官方给出理由：这类任务的成功更取决于视觉底座而非迭代推理，学习能力与感知能力难以分离",
+      "reader": "别拿 EdgeBench 分数去推断 GUI 智能体或视觉推理能力",
+      "cite": [
+        "paper@§2.2"
+      ]
+    }
+  ],
+  "notes": "EdgeBench 由字节跳动 Seed 于 2026-07-07 官方博客发布（论文首页日期为 2026-07-02，arXiv 提交于 2026-07-06）。官方榜单只含别家模型（Claude Opus 4.8 / GPT-5.5 / GPT-5.4 / GLM-5.1 / DeepSeek-V4-Pro），没有字节自家模型，因此本站不建 doubao 模型 release；这些读数按「基准发布方统一评测」口径补录进各模型自己的 release，同表其余模型的读数只写进各行 notes。",
+  "official_sources": [
+    {
+      "kind": "site",
+      "url": "https://edge-bench.org/"
+    },
+    {
+      "kind": "paper",
+      "url": "https://edge-bench.org/paper.pdf"
+    },
+    {
+      "kind": "repo",
+      "url": "https://github.com/ByteDance-Seed/EdgeBench"
+    },
+    {
+      "kind": "dataset",
+      "url": "https://huggingface.co/datasets/ByteDance-Seed/EdgeBench"
+    },
+    {
+      "kind": "announcement",
+      "url": "https://seed.bytedance.com/en/blog/edgebench-measuring-real-world-environment-learning-and-discovering-a-new-scaling-law"
+    }
+  ],
+  "related_benchmarks": [
+    "swebench",
+    "mlebench",
+    "agents-last-exam",
+    "frontier-code",
+    "terminalbench"
+  ],
+  "content_status": "reviewed",
+  "last_verified_at": "2026-12-07",
+  "profile": {
+    "template": "benchmark-profile/v2",
+    "verified_at": "2026-12-07",
+    "sources": [
+      {
+        "id": "paper",
+        "kind": "paper",
+        "title": "EdgeBench: Unveiling Scaling Laws of Learning from Real-World Environments（官方技术报告 PDF，含文本层）",
+        "url": "https://edge-bench.org/paper.pdf",
+        "accessed": "2026-12-07"
+      },
+      {
+        "id": "arxiv",
+        "kind": "paper",
+        "title": "arXiv:2607.05155 EdgeBench 摘要页（Submitted on 6 Jul 2026）",
+        "url": "https://arxiv.org/abs/2607.05155",
+        "accessed": "2026-12-07"
+      },
+      {
+        "id": "blog",
+        "kind": "announcement",
+        "title": "字节跳动 Seed 官方博客《EdgeBench：衡量真实世界环境学习，发现新 Scaling Law》（页面印刷日期 2026-07-07）",
+        "url": "https://seed.bytedance.com/en/blog/edgebench-measuring-real-world-environment-learning-and-discovering-a-new-scaling-law",
+        "accessed": "2026-12-07"
+      },
+      {
+        "id": "repo",
+        "kind": "repo",
+        "title": "ByteDance-Seed/EdgeBench 官方仓库（README 榜单 Markdown 真表、SForge 评测框架说明、任务目录约定）",
+        "url": "https://github.com/ByteDance-Seed/EdgeBench",
+        "accessed": "2026-12-07"
+      },
+      {
+        "id": "dataset",
+        "kind": "dataset",
+        "title": "HuggingFace 数据集 ByteDance-Seed/EdgeBench（公开 51 题）",
+        "url": "https://huggingface.co/datasets/ByteDance-Seed/EdgeBench",
+        "accessed": "2026-12-07"
+      },
+      {
+        "id": "site",
+        "kind": "site",
+        "title": "EdgeBench 官方项目页（任务分类、学习曲线与榜单）",
+        "url": "https://edge-bench.org/",
+        "accessed": "2026-12-07"
+      }
+    ],
+    "header": {
+      "publisher": {
+        "v": "字节跳动 Seed（ByteDance Seed）",
+        "cite": [
+          "paper@首页",
+          "blog@页眉"
+        ]
+      },
+      "first_release": {
+        "v": "2026-07-07（官方博客发布日；论文首页日期 2026-07-02，arXiv 提交 2026-07-06，官方仓库创建 2026-06-23）",
+        "cite": [
+          "blog@日期栏",
+          "paper@首页",
+          "arxiv@abs"
+        ]
+      }
+    },
+    "cites": {
+      "summary": [
+        "blog@正文",
+        "repo@Overview",
+        "paper@摘要"
+      ],
+      "interpretation": [
+        "paper@§3.1",
+        "paper@§5.2",
+        "repo@Leaderboard",
+        "paper@Table 2"
+      ]
+    },
+    "problem": {
+      "text": "现有评测集大多只测「模型已经会什么」：MMLU 考知识、SWE-bench 考最终补丁、Terminal-Bench 考一次任务的终态产出，报告的都是一次性结果。而智能体部署之后的关键能力是「进了环境还能不能持续变强」——这类学习行为需要足够长的时间跨度和足够丰富的反馈层次才会显现，短任务往往是从记忆里直接调答案。EdgeBench 用 12 小时起步的任务契约与快慢双层反馈，把「改进轨迹」本身变成可测量的量，并据此给出第一条环境学习的 scaling law。",
+      "cite": [
+        "paper@§1",
+        "paper@§2.1",
+        "paper@§6",
+        "paper@Table 3"
+      ]
+    },
+    "ladder": [
+      {
+        "label": "官方榜单当前最高（Full Benchmark 134 任务 @12h）",
+        "value": "51.3",
+        "note": "Claude Opus 4.8（Claude Code 1M 压缩窗口）；同为 12 小时预算时 GPT-5.5 为 48.4、GPT-5.4 为 39.3、GLM-5.1 为 37.4、DS-V4-Pro 为 31.0",
+        "cite": [
+          "repo@Leaderboard",
+          "paper@Table 2"
+        ]
+      },
+      {
+        "label": "同表最低时间预算（@2h）",
+        "value": "23.3 – 39.0",
+        "note": "五个受测模型在 2 小时预算下的区间（DS-V4-Pro 23.3 → Claude Opus 4.8 39.0），说明榜单上大部分分数是「跑够时间」换来的",
+        "cite": [
+          "repo@Leaderboard",
+          "paper@Table 2"
+        ]
+      },
+      {
+        "label": "论文拟合出的可达分数上限（log-sigmoid 的 S_max）",
+        "value": "34 – 63",
+        "note": "论文对五个模型拟合出的可达分数支撑：Claude Opus 4.8 55、GPT-5.5 60、GPT-5.4 52、GLM-5.1 63、DS-V4-Pro 34；S_max 是拟合区间内的可达分数，不等于绝对上限",
+        "cite": [
+          "paper@Figure 1",
+          "paper@§3.2"
+        ]
+      },
+      {
+        "label": "本站账本当前最高",
+        "auto": "ledger-top"
+      }
+    ],
+    "misreadings": [
+      {
+        "text": "把 EdgeBench 分数当成「模型答对题的能力」——它测的是 12 小时里最多能学到多少，同一模型换个时间预算分数就变，跨来源比较必须对齐时间预算。",
+        "cite": [
+          "paper@§3.1",
+          "repo@Leaderboard"
+        ]
+      },
+      {
+        "text": "把不同脚手架下的分数直接排高低——GPT 系用 Codex、GLM 与 DS 用 Claude Code，论文的 200k vs 1M 消融显示同一模型只换上下文窗口就差 4.4 分。",
+        "cite": [
+          "paper@§3.1",
+          "paper@§5.3"
+        ]
+      },
+      {
+        "text": "把它当通用智能体能力排名——官方刻意排除视觉与 GUI 任务，且 134 题里有 83 题未公开，榜单既不覆盖 GUI 方向也无法被第三方完整复现。",
+        "cite": [
+          "paper@§2.2",
+          "repo@Tasks"
+        ]
+      },
+      {
+        "text": "以为「提交次数越多 = 学得越快」——论文实测有效提交率与最终分数并非单调关系，提交更频繁的模型并不一定排在前面。",
+        "cite": [
+          "paper@Figure 11",
+          "paper@§5.1"
+        ]
+      }
+    ],
+    "background": [
+      {
+        "k": "发布方",
+        "v": "字节跳动 Seed（ByteDance Seed）",
+        "cite": [
+          "paper@首页",
+          "blog@页眉"
+        ]
+      },
+      {
+        "k": "核心作者",
+        "v": "Deyao Zhu、Xin Zhou、Shengling Qin、Xuekai Zhu、Hangliang Ding、Shu Zhong（共同一作，Shu Zhong 为项目负责人）",
+        "cite": [
+          "paper@Author Contributions"
+        ]
+      },
+      {
+        "k": "首次公开",
+        "v": "2026-07-02 技术报告（arXiv:2607.05155 于 2026-07-06 提交）；2026-07-07 字节跳动 Seed 官方博客正式发布并开源 51 题与评测框架",
+        "cite": [
+          "paper@首页",
+          "arxiv@abs",
+          "blog@日期栏"
+        ]
+      },
+      {
+        "k": "评测框架",
+        "v": "SForge —— 两容器隔离（work / judge）的长程评测骨架，含任务格式、官方实验 YAML、CLI 与 Docker / Kubernetes / E2B 后端",
+        "cite": [
+          "repo@Evaluation Harness",
+          "repo@Quick Start"
+        ]
+      },
+      {
+        "k": "题集与代码位置",
+        "v": "官方 GitHub 仓 ByteDance-Seed/EdgeBench 的 edgebench/ 目录（每题含 task.toml、instruction.md、environment/、judge/、NOTES.md）；官方 HF 数据集 ByteDance-Seed/EdgeBench；官方文档站 bytedance-seed.github.io/EdgeBench",
+        "cite": [
+          "repo@Tasks",
+          "dataset@sidebar",
+          "repo@Quick Start"
+        ]
+      },
+      {
+        "k": "论文与项目页",
+        "v": "技术报告 PDF https://edge-bench.org/paper.pdf；项目页 https://edge-bench.org/（含榜单与逐题学习曲线）",
+        "cite": [
+          "site@首页",
+          "paper@首页"
+        ]
+      }
+    ],
+    "official_results": {
+      "table": {
+        "as_of": "2026-12-07",
+        "columns": [
+          "来源",
+          "模型",
+          "Overall @2h（134 题）",
+          "Overall @12h（134 题）",
+          "Overall @12h（51 公开题）",
+          "@12h 分类分（134 题：科学 / 代码 / 优化 / 知识 / 数学 / 游戏）"
+        ],
+        "rows": [
+          [
+            "官方 GitHub README 真表（与官方技术报告 Table 2 逐格一致）",
+            "Claude Opus 4.8",
+            "39.0",
+            "51.3",
+            "44.2",
+            "48.5 / 67.4 / 36.5 / 47.0 / 55.0 / 39.3"
+          ],
+          [
+            "官方 GitHub README 真表（与官方技术报告 Table 2 逐格一致）",
+            "GPT-5.5",
+            "36.8",
+            "48.4",
+            "43.1",
+            "44.3 / 65.0 / 33.6 / 45.7 / 50.0 / 39.1"
+          ],
+          [
+            "官方 GitHub README 真表（与官方技术报告 Table 2 逐格一致）",
+            "GPT-5.4",
+            "29.7",
+            "39.3",
+            "34.2",
+            "33.5 / 54.1 / 27.9 / 38.8 / 40.8 / 29.0"
+          ],
+          [
+            "官方 GitHub README 真表（与官方技术报告 Table 2 逐格一致）",
+            "GLM-5.1",
+            "26.0",
+            "37.4",
+            "30.4",
+            "33.8 / 50.9 / 26.4 / 43.5 / 24.6 / 29.3"
+          ],
+          [
+            "官方 GitHub README 真表（与官方技术报告 Table 2 逐格一致）",
+            "DeepSeek-V4-Pro",
+            "23.3",
+            "31.0",
+            "25.7",
+            "30.0 / 43.0 / 21.5 / 37.0 / 14.1 / 16.9"
+          ]
+        ]
+      },
+      "cite": [
+        "repo@Leaderboard",
+        "repo@Category Scores @12h",
+        "paper@Table 2"
+      ]
+    }
+  }
+}
