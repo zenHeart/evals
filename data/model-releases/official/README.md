@@ -6580,3 +6580,75 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **门禁**：改写后重跑 `node scripts/reconcile-coverage.mjs`（**幂等**，连续两次文件哈希一致，未决候选 **0**，该候选 `exclusion_reason` 未被 reconcile 覆盖）、`node scripts/validate-model-coverage.mjs`、`node scripts/validate-data.mjs`（PASS）、`npm run build`（整链退出码 **0**，tests 191 pass / 0 fail，validate-site 全部通过）；`dist/coverage/index.html` 实测「窗口起点」命中数 **1 → 0**。
 - **遗留观察（不属本次改动，按仓内「只追加不改既有文件」惯例留档备查）**：站点 `/coverage/` 另有 **35 条**候选说明使用「发布日在增量窗口 2026-10-23 ~ 2026-11-09 之外……本轮不越窗建档」「落在本批增量窗口之外」等措辞（`qwen` 29 条、`microsoft` 2 条、`glm` / `openai` / `xai` 各 1 条等）。这些措辞**不含** AGENTS.md 点名的五个红线词（「已核验 / 待核验 / 待补 / 证据账本 / 窗口起点」），且仓内既有批次（见第八十五批附近「窗口外存量回填缺口」写法）已认可此类表述，故本批**未做批量改写**——批量收敛会触及 35 条既有记录，属于独立的「公开文案措辞收敛」批次范围。后续如需一次性收敛，建议单开一批统一处理。
 - **模板层补记（`scripts/build-model-pages.mjs`，覆盖页渲染处）**：改写完上面那一条后，实测发现覆盖页仍有 **5 条**候选（`mistral` 3 条、`openai` 2 条）的排除理由带着 Markdown 强调标记 `**…**`。该页用 `esc()` 直出文本、**不解析 Markdown**，读者看到的是一串字面星号。处置：**不改数据**，只在渲染处把 `**文字**` 转成 `<b>文字</b>`（先转义再转换，`<b>` 是转义后插入的安全标签），一次覆盖全部既有记录与后续新增记录。改后 `dist/coverage/index.html` 实测字面 `**` 命中数 **>0 → 0**，`<b>` 标签正常渲染。
+
+## 第九十五批：官方模型发布增量（2026-12-07 执行；窗口 2026-11-20 ~ 2026-12-06，锚点 2026-12-04 回退 14 天）
+
+### 开工前收口
+
+`git fetch origin --prune` 后 `origin/main` = **6333f66**（本地 `main` 停在 `d7992bd`，落后且不承载本批改动）；`git status --porcelain=v1 --untracked-files=all` **为空**；`gh pr list --state open --limit 20` **为空** —— 没有「上一轮断在开 PR → 合并之间」的 OPEN PR，不属并发跑批分流表里的 A/B/C/D 任一例外情形，按常规路径开工。
+
+本批**全程在仓外隔离工作树**作业：自 `origin/main` = `6333f66` 开出分支 `model-release-daily-20261206T232117Z`，工作树位于 `C:\Users\cheng\code\.worktrees\evals\model-release-daily-20261206T232117Z`；公开 evals 的 `main` 工作区**全程未被本批改动**（只做只读 `git status` 快照）。
+
+### 本批结论：零新增 release（增量窗口内官方通道无未建档模型发布）
+
+窗口 **2026-11-20 ~ 2026-12-06**（锚点 2026-12-04 回退 14 天重叠）。逐条判读在册 18 家厂商的官方发布通道后，**窗口内没有新的、尚无一级来源的模型发布需要建档**；本批的新增价值是**发现通道补齐**：把字节跳动官方 `sitemap.xml` 登记为在册扫描入口，补登 5 条此前从未进入候选账本的官方文章（含窗口内的新基准发布文 EdgeBench）。
+
+### 本批新增候选（5 条，覆盖页候选 799 → 804）
+
+字节官方 `seed.bytedance.com/sitemap.xml` 全量 13 篇 `/blog/` 文章此前**未被登记为扫描入口**，因此其文章从未进入候选账本。本批把该 sitemap 登记为 `doubao` 的第 4 个入口（状态 `partial`，记录 `last_scanned_at` 与 `content_sha256`），并补登其中尚未被任何既有候选覆盖的 5 篇：
+
+| 候选 id | 官方文章 | 官方 lastmod | 本批裁决 |
+|---|---|---|---|
+| `doubao-b5a78c513b9b` | **EdgeBench** —— 真实环境学习评测基准 + 新 scaling law | 2026-12-01 | **窗口内的官方新基准发布文**，本轮登记候选；建档与数值转写需渲染官方页面取可机读分数，留待下一批 |
+| `doubao-7bd604e7656c` | Seed3D 2.0（更高精度 / 更好可用性） | 2026-09-18 | 窗口外存量模型发布；官方 sitemap `lastmod` 早于窗口起点，属存量回填范围 |
+| `doubao-11ae318b7157` | Seed 全双工语音 LLM（专注式拾音 / 强干扰抑制） | 2026-09-03 | 窗口外存量模型发布；同属存量回填范围 |
+| `doubao-dc0beecf4800` | Seed STEM 计划「分子逆合成挑战赛」启动 | 2026-12-01 | 活动 / 挑战赛公告，非模型发布 |
+| `doubao-695cc098782f` | 字节 Seed 2027 基座模型校园招聘（含实习） | 2026-12-01 | 招聘公告，非模型发布 |
+
+三条模型类候选的 `release_id` 均为 `null`、`archive_status` 为 `not_archived`，**本批不臆造规格与分数、不建 release 实体**；`exclusion_reason` 只在「窗口外存量回填」这一条上如实写明，读者可见理由不含内部流程词。
+
+### 跳过清单（本轮不建档，理由逐条可核）
+
+- **`nvidia/failure-gen-yam-bimanual-inference`**（HF 官方组织仓，`createdAt` 2026-12-03，tags `cosmos / robotics / video-generation`，`pipeline_tag=robotics`）—— 窗口内的真实模型发布，但 **NVIDIA 不在本仓在册的 18 家厂商内**。按「发现未注册厂商 → 先注册厂商 + 登记真实彩色 logo + `LOGO_EXT` 登记」的前置要求，本轮**不落候选、不建档**，留待厂商接入批次处理；不假造厂商条目或 logo。
+
+### 通道事实（如实记录，不声称穷尽）
+
+窗口内逐条判读、确认**无未建档模型发布**的通道：
+
+- **OpenAI 官方 RSS**：1447 条，窗口内 29 条逐条判读；最新一条是 2026-12-05 的《Joint statement from OpenAI and Anthropic on recent advances in cryptography》（密码学联合声明，非模型发布）。窗口内其余为客户案例 / 合作伙伴 / 产品与 API 功能 / 研究随笔（如 *How we measure alignment*、*The demand for frontier intelligence*、*Perplexity and Intelligence*），均按「非模型发布」处理。
+- **Google DeepMind 官方 RSS**（100 条，窗口内 4 条：CellGemma / Antigravity 科学数据整备 / Mass Spec Skills / 形式化验证找更快量子算法）与 **blog.google 根 RSS**（20 条**全部**在窗口内，最新 2026-12-03）：模型类条目（MedGemma 2 / Gemini 4 Live + Live Translate / CellGemma）**第九十二批已建档**，其余为产品、开发者功能与公司公告。
+- **Mistral 官方 RSS**：100 条，窗口内 6 条（Crash Dynamics / Keyrings + TextOrca / Content authenticity / GLM-5.4 上架 Mistral Cloud / Voxtral Transcribe 3 深度解析 / Multimodal Embed）—— 其中 Crash Dynamics、Multimodal Embed、Voxtral Transcribe 3 **已建档**，Keyrings/TextOrca 与 Content authenticity 属研究与工具，GLM-5.4 是**第三方模型上架**。
+- **Anthropic**：官方 news RSS 本轮 **404**（与既有批次记录的同一路径状态一致），改用平台模型总表 `platform.claude.com/docs/en/models/overview.md` 取证：当前阵容（Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 / Fable 5.1 / Mythos 5.1 / Fable 5 / Mythos 5 / Opus 5 / Opus 4.8 / Sonnet 5）与**已建档完全一致**，窗口内无新增。
+- **MiniMax 官方模型日志** `platform.minimax.io/docs/release-notes/models`：最新仍为 **Dec. 3, 2026 MiniMax M4**（第九十批已建档），窗口内无更新。
+- **腾讯混元官方产物仓** `Tencent-Hunyuan/hyra-results` 的「## News」：窗口内 4 条 —— 2026-12-01 HYM140 与 2026-12-01 HyFF V1.5（**已建档**）、2026-11-26 HyProver（agent workflow，无权重，非模型发布）、2026-11-20 HyEEG（**已建档**）。
+- **Hugging Face 官方组织仓**（Qwen / microsoft / mistralai / moonshotai / zai-org / tencent / thinkingmachines / google / meta-llama / nvidia / apple / Alibaba-NLP）：`createdAt ≥ 2026-12-03` 的只有 `Qwen/Qwen4-35B-A3B(-FP8)`、`microsoft/Sico-GUI-{0.8B,2B,4B,9B}`（**第九十二批已建档**）与 nvidia 的那一条（见跳过清单）。
+- **本轮扫描状态如实写回** `data/model-coverage.json`：`xai` 两条入口 `inaccessible`（本机网络不可达，**未能完成 xAI 通道读回**）、`meta` 的 `ai.meta.com/blog/` `inaccessible`（`research.meta.ai` 为 `partial`）、`glm` 的 `z.ai/blog/` `inaccessible`（与渠道表记录的站点改版后 404 一致）、`stepfun` 的 `stepfun.ai/research/` `inaccessible`（与渠道表记录的一致）、`qwen.ai/` 与 `seed.bytedance.com/en/blog/` `needs_render`、`tencent` 的 `hy.tencent.com/` 与 `hunyuan.tencent.com/research` `needs_render`。**`partial` 只代表检查过入口，不代表穷尽历史与分页**。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-06（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；未决候选 **0**（general/vertical 既无 release 也无排除理由者 **0**） |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过 |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 516** / **releases 304（official 290）** / **evidence edges 5662** |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
+| `node --test tests/*.test.mjs` | 见「本批门禁备注」 |
+| `npm run validate`（书校验） | ✓ 32 章通过（仅既有 numeric-claim 提示） |
+| `npm run build:epub:official` / `npm run build:web` / `npm run validate:site` | 见「本批门禁备注」 |
+
+> **本批门禁备注（平台性预存失败，与本批改动无关）**：`node --test tests/*.test.mjs` 在 Windows 上存在**预存**的平台性失败 `importing the evaluator produces no CLI output or process exit`（`ERR_UNSUPPORTED_ESM_URL_SCHEME`：Windows 绝对路径需 `file://` 前缀）。该失败在**不含本批任何改动的 `origin/main` 干净工作树**上可复现，与本批改动无因果关系；CI（Linux）不复现该平台差异。
+
+### 汇总
+
+- **新增 release**：**0** 个（增量窗口 2026-11-20 ~ 2026-12-06 内官方通道无未建档模型发布）
+- **新增 evidence**：**0** 条
+- **新增 benchmark 实体**：**0** 个（窗口内的官方新基准 EdgeBench 本轮只登记候选，建档留待下一批）
+- **新增归档目录**：**0** 个
+- **新增厂商**：无（仍为 **18** 家）
+- **覆盖页新增候选**：**5** 条（字节官方 sitemap 补登），候选总数 799 → **804**；另把字节官方 `sitemap.xml` 登记为第 4 个扫描入口
+- **勘误**：无既有 release / benchmark 字段改写（只追加）
+- **检查点**：`last_scan_at` → **2026-12-06**；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-06**
+- **交付形态**：分支 `model-release-daily-20261206T232117Z`（自 `origin/main` = `6333f66` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
