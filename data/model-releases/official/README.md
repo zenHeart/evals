@@ -6652,3 +6652,102 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **勘误**：无既有 release / benchmark 字段改写（只追加）
 - **检查点**：`last_scan_at` → **2026-12-06**；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-06**
 - **交付形态**：分支 `model-release-daily-20261206T232117Z`（自 `origin/main` = `6333f66` 开出）→ PR 开向 `main`，**不自动合并**，等人工评审
+
+## 第九十六批：官方模型发布增量（2026-12-07 执行；窗口 2026-11-20 ~ 2026-12-07，锚点 2026-12-04 回退 14 天）
+
+### 开工前收口
+
+`git fetch origin --prune` 后发现 **OPEN PR #129**（head 分支 `model-release-daily-20261206T232117Z`，即第九十五批），属技能分流表里的**情况 A**（上一轮断在「开 PR → 合并」之间）。该 PR 的 CI 已绿（`Build EPUB & Web` = SUCCESS、`GitGuardian Security Checks` = SUCCESS，run id `47716606698`；`mergeStateStatus=CLEAN`、`mergeable=MERGEABLE`），故先 `gh pr merge 129 --squash` 合并（**省略 `--delete-branch`，远端分支一律保留**），`origin/main` 由 `6333f66` → **`7020335`**；随后从更新后的 `origin/main` 开出本轮分支 `model-release-daily-20261207T010205Z`（**不在本地 `main` 上作业**）。开工时工作树干净，无他人遗留产物。
+
+### 本批结论：零新增 release + EdgeBench 完整落地（兑现上一批承诺）
+
+窗口 **2026-11-20 ~ 2026-12-07**（锚点 2026-12-04 回退 14 天重叠）。逐条判读在册 **18 家**厂商的官方发布通道后，**窗口内没有新的、尚无一级来源的模型发布需要建档**；本批的新增价值是**把上一批登记为候选的 EdgeBench 评测基准完整落地**：建评估档案 + 建归档目录 + 把官方榜单成绩**补录进 5 个受测模型各自的既有档案**，并把遗留的 **4 条悬空候选逐条判定归零**。
+
+### EdgeBench 落地（本批主体）
+
+**发布日取证（本批纠正了上一批的口径）**：官方博客页**印刷日期栏 = 2026-07-07**，同页内嵌路由数据的 CMS 字段 `PublishDate` = **1783353600000**（= 2026-07-06T16:00Z = **CST 2026-07-07**，与印刷日期互证）；官方技术报告 PDF 首页 `Date: July 2, 2026`；arXiv `2607.05155` 显示 `Submitted on 6 Jul 2026`；官方 GitHub 仓 `ByteDance-Seed/EdgeBench` 的 `created_at` = 2026-06-23；官方 HF 数据集 `ByteDance-Seed/EdgeBench` 的 `createdAt` = 2026-06-24；官方项目页 `edge-bench.org` 署名 `July 2, 2026`。六个一手来源一致指向 **2026 年 7 月**，即 EdgeBench 的真实发布日是 **2026-07-07**，**早于本批窗口起点 2026-11-20**，属存量基准发布，不是窗口内的新发布。
+
+> **勘误说明（只追加，不改上一批内容）**：第九十五批 README 把候选 `doubao-b5a78c513b9b` 记为「**窗口内的官方新基准发布文**」，并把日期写成 **2026-12-01** —— 该日期取自字节官方 `sitemap.xml` 的 `lastmod`（页面最后修改时间），**不是发布日期**。本批以官方页面印刷日期为准，EdgeBench 发布日应记为 **2026-07-07**，且它属于**窗口外存量**而非窗口内新发布。此处仅作留痕更正，既有批次节未作改动。
+
+**官方榜单没有字节自家模型 → 不建 doubao release**：EdgeBench 官方榜单的受测模型是 **Claude Opus 4.8 / GPT-5.5 / GPT-5.4 / GLM-5.1 / DS-V4-Pro** 五个别家模型；官方技术报告全文（31,025,722 字符解压文本）穷举检索 `Doubao` = 0、`TARS` = 0、`Seedance` = 0、`Seedream` = 0，`Seed` 仅 1 处且为「ByteDance Seed」署名。因此**没有字节自家模型的成绩行可录**，按既有形状（`models[]` 只列自家模型、竞品列只进 notes）无法建 doubao release —— 本批改按仓库既有的 **「基准发布方统一评测」** 形状（比照 Humanity's First Exam 补录进各模型 release 的先例）处理。
+
+| 本批交付 | 位置 | 说明 |
+|---|---|---|
+| 归档目录 | `models/2026-07-07-edgebench/` | `page.html`（官方博客页原始字节）/ `repo-readme.md`（官方 GitHub README raw 原文，榜单真表来源）/ `site.html`（官方项目页）/ `paper.pdf`（官方技术报告，6,967,685 B，含文本层）/ `images/`（官方博客页 7 张图原样落盘）/ `index.md`（全量转录表）/ `manifest.json`（逐文件 sha256，测试实测一致） |
+| 评估档案 | `data/benchmarks/edgebench.json` | `benchmark-profile/v2` 模板，**新建实体**；含 6 项 measures、4 项 does_not_measure、4 步 construction、5 项 protocol variants、2 项 metrics、6 条 limitations、4 条 misreadings、官方结果快照表 |
+| 补录 evidence | `anthropic/claude-opus-4-8`、`openai/gpt-5-5`、`openai/gpt-5-4`、`glm/glm-5-1`、`deepseek/deepseek-v4-pro` | 每个 release 追加 **3 条**（134 题全量 @12h、134 题全量 @2h、51 题公开子集 @12h），共 **15 条**，全部 `verified`；`attribution_type` 一律 `benchmark_owner_reported`（分数由基准发布方统一评测与统一判分，不是各厂商自报） |
+
+**数值取数纪律**：15 条读数**逐格转录自官方 GitHub README 的 Markdown 真表**（`Full Benchmark (134 tasks)` / `Open-Source Subset (51 tasks)`），并与官方技术报告 PDF 第 12 页 **Table 2「Aggregate leaderboard」** 逐格互证一致；**没有任何一条来自读图**（该 PDF 的图表数值虽在文本层可机读，本批仍只取表格行），故无「待人工核验图表行」。
+
+**协议要点（写入各行 `protocol`）**：每个「任务 × 模型」组合跑 **3 次独立的 12 小时试验**；GPT 系用 **Codex（256k 压缩窗口）**，GLM-5.1 与 DeepSeek-V4-Pro 用 **Claude Code（200k）**，Claude Opus 4.8 用 **Claude Code（1M）**；work / judge 双容器隔离，智能体在运行中反复提交、**取全程最好一次**为最终分；宿主机按固定间隔自动评测但结果**不回传**智能体。读数是「模型 + 脚手架 + 上下文窗口」的合量，跨厂商比较前须对齐时间预算与脚手架 —— 官方 README 真表里同一模型从 2 小时到 12 小时的差值本身就是这个基准的核心结论（如 Claude Opus 4.8 为 39.0 → 51.3，GPT-5.5 为 36.8 → 48.4）。
+
+### 悬空候选逐条判定（4 条 → 0）
+
+第九十五批补登字节官方 sitemap 后新增的 5 条候选中，有 4 条**既无 `release_id` 也无 `exclusion_reason`**（悬空）。本批逐条回到官方页面取印刷日期并判定：
+
+| 候选 id | 官方文章（页面印刷日期） | 本批裁决 | `classification` |
+|---|---|---|---|
+| `doubao-b5a78c513b9b` | EdgeBench：衡量真实世界环境学习，发现新 Scaling Law（**2026-07-07**） | 官方发布的**评测基准**（非独立模型发布）；官方榜单只收录别家模型，字节自家模型没有成绩行。读数已按「基准发布方统一评测」补录进 5 个受测模型的既有档案，基准本身已建评估档案（EdgeBench） | `product` |
+| `doubao-695cc098782f` | 字节 Seed 2027 基座模型校园招聘（含实习）（2026-04-01） | 校园招聘公告，非独立模型发布 | `product` |
+| `doubao-dc0beecf4800` | Seed STEM 计划「分子逆合成挑战赛」启动（2026-11-16） | 学术挑战赛活动公告（赛事与征集），非独立模型发布 | `product` |
+| `doubao-7bd604e7656c` | Seed3D 2.0：更高精度与更易用（2026-04-23） | 3D 生成模型，**属本批增量扫描范围之外的存量发布**，待后续历史全量审计批次建档 | `vertical` |
+
+四条 `exclusion_reason` 全部是读者语言，不含内部流程词；`next_backfill_at` 置 `null`（排除项不再排回填）。判定后 `data/model-coverage.json` 中**「既无 release 又无排除理由」的候选由 4 条降为 0 条**。
+
+### 跳过清单（本轮不建档，理由逐条可核）
+
+- **NVIDIA 官方组织仓**（HF `author=nvidia`，窗口内新建仓 11-24 ~ 12-03）—— 窗口内的真实模型发布，但 **NVIDIA 不在本仓在册的 18 家厂商内**。按「发现未注册厂商 → 先注册厂商 + 登记真实彩色 logo + `LOGO_EXT` 登记」的前置要求，本轮**不落候选、不建档**，留待厂商接入批次处理；不假造厂商条目或 logo。
+- **字节官方 `microsoft/vermeer-L-CA` 与 `vermeer-L-esm6B-multiscale`**（HF 新建仓 11-30）—— README raw 取回 **404**，属空壳仓、无模型卡正文，不满足建档所需的一级来源。
+
+### 通道事实（如实记录，不声称穷尽）
+
+窗口内逐条判读、确认**无未建档模型发布**的通道：
+
+- **OpenAI 官方 RSS**（1447 条，窗口内 **29** 条逐条判读）：全部为客户案例 / 合作与联合声明 / 产品与 API 功能 / 研究随笔；`introducing-shirudo`（11-23）实取确认是**开源 Linux 安全运行时**而非模型发布；`introducing-medchembench`（11-20）已建档为 `openai/medchembench`。
+- **Anthropic**：官方 `platform.claude.com/docs/en/models/overview.md`（200，19,565 B）列出 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 / Fable 5.1 / Mythos 5.1 / Fable 5 / Mythos 5 / Opus 5 / Opus 4.8 / Sonnet 5，与**已建档完全一致**；newsroom 顶部的 `December 7, 2026` 是页面级徽标（其下第一篇实为 11-09 的 Fable 5.2 / Mythos 5.2，已建档），窗口内无新模型。
+- **Google**：DeepMind 官方 RSS（100 条，窗口内 4 条：CellGemma 12-01、Antigravity 科学数据整备 12-01、Mass Spec Skills 11-24、形式化验证量子算法 11-23）+ blog.google 根 RSS（20 条**全部**在窗口内：MedGemma 2 12-03、Gemini 4 Live 与 Live Translate 12-02、CellGemma 12-01 **均已建档**；Pillowfort 12-03 为游戏创作工具；Gemini API mid-conversation 为 API 功能），窗口内无未建档模型发布。
+- **Mistral 官方 RSS**（100 条，窗口内 6 条）：Crash Dynamics（12-03，已建档）、Multimodal Embed（11-30，已建档）、Voxtral Transcribe 3（11-30，已由 `mistral/voxtral-3` 收录）、Keyrings / TextOrca（12-02 研究）、Content authenticity（12-02 工具）、GLM-5.4 上架 Mistral Cloud（12-02 **第三方模型**上架）→ 无新增。
+- **MiniMax** 官方模型日志：最新仍为 **Dec. 3, 2026 MiniMax M4**（已建档），窗口内无更新。
+- **腾讯混元** 官方产物仓 `Tencent-Hunyuan/hyra-results` 的「## News」（窗口内 4 条）：HYM140（12-01，已建档）、HyFF V1.5（12-01，已建档）、HyProver（11-26，agent workflow、无权重、非模型发布）、HyEEG（11-20，已建档）。
+- **Hugging Face 官方组织仓**（Qwen / microsoft / mistralai / moonshotai / zai-org / tencent / thinkingmachines / google / meta-llama / nvidia / apple / Alibaba-NLP / stepfun-ai / MiniMaxAI）窗口内新建仓逐一判读：Qwen/Qwen4-35B-A3B（12-03，已建档）、microsoft/Sico-GUI-*（12-04，已建档）、google/medgemma-2-*（12-01，已建档）、tencent/Hy-Embodied-Apexio（11-27，已建档 12-03）、WePocketModel（11-25，已建档）、OmniEVIE（11-24，已建档）、WeMM-Decision / WeMM-Video（11-20，已建档）、Yuanbao-Reranker-v1.5（11-30，已建档）、tencent/WeMM-Ecom-*（11-23，已建档）、microsoft/CogACT2-*（11-26，已建档）；无未建档模型发布。
+- **xAI**：官方 `docs.x.ai/docs/models.md` 与 `docs.x.ai/docs/release-notes.md` **本轮首次可达**（均为 200），最新模型仍为 **grok-4.7**（2026-09-21，已建档）；release-notes 仅有 November / October 变更，slug 探测 grok-5 / grok-4-8 / grok-4-9 / grok-voice-4 / grok-imagine-video-2 / grok-code-fast-2 等全部 404。
+- **Meta** `research.meta.ai`：最新为 Muse Wonder（10-12）、Muse Ember（11-09，已建档）、Muse Spark 系列（10-15 及更早）、Bringing Specialized Models to Muse（11-06，已建档），窗口内无新增。
+- **Kimi** `www.kimi.com/en/blog/`：最新 Kimi K3.1 Pro（2026-10-24，已建档）；Kimi Code whats-new 全为 CLI 版本条目。
+- **DeepSeek** `/updates`：最新 2026-11-13 为应用 API 全套上线（无独立标题），非模型发布。
+- **GLM** `docs.z.ai/llms.txt`（200）：GLM-5.4 / 5.3 / 5.3-Flash / 5.3-FlashX / 5.3-FlashX-Legal / 5.2 / 5-Turbo，GLM-5.4（11-23）已建档。
+- **Qwen** `qwen.ai/research`：静态 GET 返回 SPA 空壳，改用**内置浏览器渲染**读出完整卡片日期列表 —— Release 2026/11/16 Qwen4-Max（已建档）、Open-Source 2026/09/20 Qwen-Image-2.1（已建档）、Release 2026/09/18 Qwen3.8-LiveTranslate 与 Qwen3.8-Omni-Flash（已建档）、Open-Source 2026/09/03 E-Commerce Bench（窗口外），窗口内无新增。
+- **字节跳动** 官方 `sitemap.xml`（38 locs / 13 篇 `/blog/`）逐篇取页面**印刷日期**（见下表），13 篇真实日期为：Seed Audio 1.5 = 2026-11-30、Seed STEM 挑战赛 = 2026-11-16、Seedream 5.5 = 2026-11-09、Seed Alignment 招聘 = 2026-10-14、SeedRealtime = 2026-08-05、Seedance 2.5 = 2026-07-31、Seed Audio 1.0 = 2026-07-20、Seedream 5.0 Pro = 2026-07-08、**EdgeBench = 2026-07-07**、Seed2.1 = 2026-06-23、Seed3D 2.0 = 2026-04-23、Seed 全双工语音 LLM = 2026-04-09、2027 校招 = 2026-04-01 —— 窗口内仅 Seed Audio 1.5（已建档）。
+- **小米** `mimo.xiaomi.com/blog`：MiMo-V2.6 系列等，已建档最新为 `xiaomi/mimo-v2-6`（2026-09-22），首页与博客均无 11-20 之后的新发布。
+- **阶跃星辰** `stepfun.ai/research` 仍不可达，改走 `platform.stepfun.com/docs/zh/guides/models/step-5.md`（200，step-5 已建档 11-30）；`docs/sitemap.xml`（162 locs）全为 API / 公告 / 套餐，无新模型。
+- **微软** 官方 `new-sitemap.xml`（47 locs）+ `model-sitemap.xml`（8 locs）：对不在账本 `primary_sources` 的 news 页逐条取 JSON-LD `datePublished`，窗口内唯一的新条目 `sico-gui`（12-04，已建档）与 `mai-transcribe-2-5`（12-03，已建档）均已入库；`rl-infrastructure-at-microsoft-ai`（11-23）为基础设施文章。
+- **Particle** 官方仅 `introducing-particle-1`（2026-10-28，已建档），窗口内无新增。
+- **Thinking Machines** news：Training a Scalable Forecasting Agent（11-24，Mantic 客座文章，post-trained from Inkling 2 Small，无权重 / 无 checkpoint / 无模型卡 → 非新模型发布）、Inkling 2 Mini（11-20，已建档）、Inkling 2 Small（11-05，已建档）、`tml-d24-varloop-research`（11-20，已建档）。
+
+**通道状态改善（如实记录）**：`xai` 的两条官方文档入口**本轮首次可达**（此前通道表记载 TLS 层不可达），已把状态写回 `data/model-coverage.json`。`partial` 只代表检查过入口，**不代表穷尽历史与分页**。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-07（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；未决候选 **0**（既无 release 又无排除理由者 **0**，本批由 4 → 0） |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过 |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / **benchmarks 517** / **releases 304（official 290）** / **evidence edges 5677**（较上批 +15） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（已报告但缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0；归属分布新增 `benchmark_owner_reported` 15 条） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
+| `node --test tests/*.test.mjs` | ✓ **191 / 191 通过，0 失败**（含「本批官方归档文件与 manifest 哈希一致」与「覆盖对账幂等」） |
+| `npm run build`（书校验 + EPUB + Web + validate-site） | ✓ 通过 —— 32 章书校验通过；EPUB 486 KB（32 章）；Web 构建 865 URL；**评测页 517 个实体页 + 486 个自动页**；`validate-site` 全过（链接检查 1387 个 HTML / 54918 条内部引用、时序单调性 341 个时间轴 / 2728 张事件卡片、统一档案模板渲染 516 个评测页） |
+
+### 汇总
+
+- **新增 release**：**0** 个（增量窗口 2026-11-20 ~ 2026-12-07 内 18 家官方通道无未建档模型发布）
+- **新增 evidence**：**15** 条 = **15 verified + 0 pending**（5 个受测模型 × 3 条：134 题全量 @12h、134 题全量 @2h、51 题公开子集 @12h）
+- **新增 benchmark 实体**：**1** 个（`edgebench`，`benchmark-profile/v2`；官方结果快照表与本站账本最高行均已渲染）
+- **新增归档目录**：**1** 个（`models/2026-07-07-edgebench/`，12 个文件，manifest 哈希自校验一致）
+- **新增厂商**：无（仍为 **18** 家）
+- **候选总数**：**804**（净增 0）；**悬空候选 4 → 0**（4 条逐条给出读者语言的排除理由）
+- **勘误**：上一批把 EdgeBench 记为「窗口内新基准发布文」且日期取自 sitemap `lastmod`（2026-12-01），本批以官方页面印刷日期为准更正为 **2026-07-07**（窗口外存量）—— 只在本批节留痕，既有 release / benchmark 文件未改写
+- **待人工核验图表行**：**无**（15 条读数全部取自官方 Markdown 真表并与技术报告 Table 2 互证，无一条来自读图）
+- **检查点**：`last_scan_at` → **2026-12-07**；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-07**
+- **交付形态**：分支 `model-release-daily-20261207T010205Z`（自 `origin/main` = `7020335` 开出）→ PR 开向 `main` → squash 合并（远端分支保留）
