@@ -6752,6 +6752,7 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **检查点**：`last_scan_at` → **2026-12-07**；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-07**
 - **交付形态**：分支 `model-release-daily-20261207T010205Z`（自 `origin/main` = `7020335` 开出）→ PR 开向 `main` → squash 合并（远端分支保留）
 
+
 ## 第九十七批：官方模型发布增量（2026-12-08 CST / 2026-12-07 UTC 执行；窗口 2026-11-20 ~ 2026-12-07，锚点 2026-12-04 回退 14 天）
 
 ### 执行形态变更：首次由 MiniMax Code App 执行本流程
@@ -6793,13 +6794,14 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 
 ### 跳过清单（本轮不建档，理由逐条可核）
 
-- **OpenAI `sora-2` / `introducing-indqa` / `gpt-5-safe-completions`** 三个官方文章 slug —— 三者均**未出现在官方 RSS 的日期权威窗口内**，且文章页未暴露 `datePublished`、官方 release sitemap 的 `lastmod` 仅为页面更新时间，**无法从一级来源确定发布日期**。按「无官方一级来源不建档 / 不臆造」红线，**本轮不建 release、不建归档、不登记候选**，留待能取到印刷日期或 RSS 条目的人工核验批次处理。
+- **OpenAI `introducing-indqa`**（文章标题《Introducing IndQA》）—— 本轮复核发现该条**早已登记在覆盖页候选账本**（候选 id `openai-f688037bba7d`，官方日期 **2025-11-03**），且已逐条裁决为「官方发布的是**评测基准**而非独立模型，非独立模型发布」，`release_id` 为 `null`、`exclusion_reason` 已写明、`next_backfill_at` 为 `null`。**本轮不重复登记、不改写既有候选**，仅作留痕。
+- **OpenAI `gpt-5-safe-completions`**（文章标题《From hard refusals to safe-completions: toward output-centric safety training》）—— 官方文章**标题本身即表明是安全训练方法的研究文章**，非独立模型发布，按「非模型发布」排除，不建 release、不建归档。
+- **OpenAI `sora-2`**（文章标题《Sora 2 is here》）—— 官方文章页未暴露 `datePublished`，官方 release sitemap 的 `lastmod`（2026-12-03）只是页面更新时间，该 slug 也未出现在官方 RSS 的日期权威条目中，**发布日期无法从一级来源确定**；按「无官方一级来源不建档 / 不臆造」红线，本轮**不建 release、不建归档**，也**不登记为候选**（登记候选同样需要可核的发布日期），留待能取到官方印刷日期或 RSS 条目的批次处理。
 - **微软 `mai-transcribe-2-is-the-fastest-…`**（`datePublished` 2026-09-03）—— 窗口外存量模型文章，非本轮增量。
 - **字节 SeedRealtime 全双工 LLM**（正文印刷日期 2026-08-05）—— 窗口外存量，已由 `doubao/seedrealtime` 建档。
 - **NVIDIA 官方组织仓**窗口内新建仓 —— NVIDIA 仍**不在本仓在册的 18 家厂商内**，按「发现未注册厂商 → 先注册厂商 + 登记真实彩色 logo + `LOGO_EXT` 登记」的前置要求，本轮不落候选、不建档（与第九十六批同一处置）。
 
 ### 门禁实测
-
 
 | 命令 | 结果 |
 |---|---|
@@ -6808,13 +6810,13 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 | `node scripts/reconcile-coverage.mjs`（连续两次） | ✓ 通过且**幂等**（两次执行文件一致）；未决候选 **0** |
 | `node scripts/validate-model-coverage.mjs` | ✓ 通过（general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
 | `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
-| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / benchmarks / releases / evidence edges 见上 |
+| `node scripts/validate-data.mjs` | ✓ PASS |
 | `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
 | `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件） |
 | `npm run validate`（书校验） | ✓ 32 章通过（仅既有 numeric-claim 提示，与本批无关） |
-| `npm run build`（EPUB + Web + validate-site） | ⚠ **本轮受单次调度周期墙钟上限约束未跑完**（本批改动只涉及 `data/` 三处数据文件，不触及任何章节正文与构建脚本）；完整整链由 CI（Linux）复核 |
+| `npm run build`（EPUB + Web + validate-site） | ⚠ 本机在 `npm run build` 阶段触达**单次调度周期墙钟上限**（`timeout_seconds: 2700`）未跑完；**CI（Linux）随后对同一提交跑通整链** —— "Build & Publish" run `47950110988` = **success**（head SHA `510c05a`） |
 
-> **门禁备注（如实记录）**：本轮调度周期在 `npm run build` 阶段触达墙钟上限，故 EPUB / Web / validate-site 三步未在本机跑完；数据层六道门禁（reconcile 幂等、覆盖页校验、对账审计、validate-data、evidence 来源审计、技能镜像）**全部实跑通过**，书校验亦通过。本批对仓库的改动**仅** `data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`（扫描时间戳与入口状态）、`data/ingest-checkpoint.json`（检查点），不涉及章节正文、构建脚本与样式，故站点构建结果不受影响。
+> **门禁备注（如实记录）**：本轮调度周期在 `npm run build` 阶段触达墙钟上限，故 EPUB / Web / validate-site 三步**未在本机跑完**；数据层六道门禁（reconcile 幂等、覆盖页校验、对账审计、validate-data、evidence 来源审计、技能镜像）**全部实跑通过**，书校验亦通过；合并后又在**合并态**上复跑同八道门禁，**八道全部 exit 0**。本批对仓库的改动**仅** `data/model-releases/official/README.md`（本批批次节）与 `data/model-coverage.json`（入口状态、扫描时间戳与内容哈希）两个文件，**不涉及**章节正文、构建脚本与样式，故站点构建结果不受影响。检查点文件 `data/generated/ingest-checkpoint.json` **本轮未改动**——第九十六批已把 `last_scan_at` 落在 2026-12-07、`last_max_release_date` 落在 2026-12-04，本批同属 UTC 2026-12-07 且无新发布，`checkpoint.mjs commit` 按「锚点不前进、只追加」规则**算出无差异**，故文件保持原样（这是预期行为，不是漏跑）。
 
 ### 汇总
 
@@ -6825,6 +6827,6 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **新增厂商**：无（仍为 **18** 家）
 - **覆盖页新增候选**：**0** 条；未决候选 **0**（既无 release 又无排除理由者 **0**）
 - **勘误**：无既有 release / benchmark 字段改写（只追加）
-- **检查点**：`last_scan_at` **2026-12-07**（与第九十六批同属 UTC 2026-12-07，两批相隔约 21 小时，锚点与窗口均未前移）；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-07**
+- **检查点**：`last_scan_at` **2026-12-07**、`last_max_release_date` **2026-12-04** —— 与第九十六批**同属 UTC 2026-12-07**（两批相隔约 21 小时），本批无新发布，故**锚点不前进、窗口不前移**，`data/generated/ingest-checkpoint.json` 本轮**无差异改动**（同值写回）
 - **执行形态**：本批首次由 **Workflow Schedule `evals-model-release-cwr` 唤起 MiniMax Code App（mcode）** 执行；OpenClaw 旧声明 `workflow:daily-model-releases-and-provider-refresh` 已停用（`enabled=false`），**两个执行器不会跑同一个批次**
-- **交付形态**：分支 `model-release-daily-20261207T234023Z`（自 `origin/main` = `d436146` 开出，隔离工作树 `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261207T234023Z`）→ PR 开向 `main` → squash 合并（远端分支保留）；公开 evals 的 `main` 工作区全程未被本批改动
+- **交付形态**：分支 `model-release-daily-20261207T234023Z`（自 `origin/main` = `d436146` 开出，隔离工作树 `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261207T234023Z`）→ PR #131 开向 `main` → squash 合并 → 合并后 `origin/main` = **`510c05a`**；远端分支一律保留，未做任何分支删除
