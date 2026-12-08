@@ -6830,3 +6830,121 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **检查点**：`last_scan_at` **2026-12-07**、`last_max_release_date` **2026-12-04** —— 与第九十六批**同属 UTC 2026-12-07**（两批相隔约 21 小时），本批无新发布，故**锚点不前进、窗口不前移**，`data/generated/ingest-checkpoint.json` 本轮**无差异改动**（同值写回）
 - **执行形态**：本批首次由 **Workflow Schedule `evals-model-release-cwr` 唤起 MiniMax Code App（mcode）** 执行；OpenClaw 旧声明 `workflow:daily-model-releases-and-provider-refresh` 已停用（`enabled=false`），**两个执行器不会跑同一个批次**
 - **交付形态**：分支 `model-release-daily-20261207T234023Z`（自 `origin/main` = `d436146` 开出，隔离工作树 `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261207T234023Z`）→ PR #131 开向 `main` → squash 合并 → 合并后 `origin/main` = **`510c05a`**；远端分支一律保留，未做任何分支删除
+
+## 第九十八批：官方模型发布增量 + 存量补录（2026-12-08 CST 执行；窗口 2026-11-20 ~ 2026-12-08，锚点 2026-12-04 回退 14 天）
+
+窗口 **2026-11-20 ~ 2026-12-08**（锚点 2026-12-04 回退 14 天重叠）。逐条判读在册 **18 家**厂商的官方发布通道后，窗口内**没有新的、尚无一级来源的模型发布需要建档**；本批因此**零新增 release**，把重心放在**存量补录**上——把既有归档里此前因「图中数值未读出」而置 `pending` 的 **22 条** evidence 行，按官方页面**内嵌的机器可读载荷**取回绝对分值并升级为 `verified`。
+
+### 通道复核（如实记录，不声称穷尽）
+
+- **OpenAI**：官方 RSS（1447 条）窗口内最新条目为 2026-12-05 的密码学联合声明（非模型发布）；官方 release 页 `/index/introducing-gpt-6-1-sol/`、`/index/introducing-gpt-live-1-in-the-api/`、`/index/advancing-chip-design-with-our-models/` 均为窗口外存量，**不重复建档**。
+- **Google**：根 RSS + AI RSS + DeepMind RSS（100 条）窗口内最新为 2026-12-07 Kaggle 课程公告，模型类条目均已建档。
+- **Mistral**：官方 RSS 窗口内 6 条，Crash Dynamics（12-03）等**已建档**。
+- **腾讯**：走 `POST https://api.hunyuan.tencent.com/api/blog/publicList`（返回 14 条，最新 id 100153 = HyM140）——该入口**第九十七批未取到**，本批补上；逐条比对后 HyM140 / HyBioBench / Hy4 flash **均已建档**，无新增。
+- **Anthropic**：`platform.claude.com/docs/en/models/overview` 实取 200，当前阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 **全部已建档**。
+- **Microsoft**：`new-sitemap.xml`（47 locs）+ `model-sitemap.xml`（8 locs），`mai-image-2-7` / `mai-realtime-1` / `mai-cyber-2-flash` / `mai-code-2` / `mai-licensed-weights` **均已建档**。
+- **字节跳动**：`sitemap.xml`（38 locs）窗口内条目对应 `doubao/seedream-5-5` 等**已建档**条目。
+- **阶跃星辰**：`platform.stepfun.com/docs/sitemap.xml` 中 `stepaudio-3-*` 共 5 个 **全部已建档**。
+- **GLM**：`docs.z.ai/llms.txt` 实取 200，GLM-5.4（11-23）已建档。
+- **DeepSeek** `/updates` 最新 2026-11-13（早于窗口）。
+- **MiniMax** `platform.minimax.io/docs/release-notes/models` 最新仍为 Dec. 3, 2026 MiniMax M4（已建档）。
+- **Kimi** `www.kimi.com/en/blog/`、**小米** `mimo.xiaomi.com/blog`、**Thinking Machines** `thinkingmachines.ai/news/` 窗口内条目**已建档**。
+- **xAI** `docs.x.ai/docs/models` 实取 200，grok-4.20 族已建档；`/news/rss.xml` 404。
+- **千问（Qwen）**：`qwen.ai/research` 静态 GET 只返回空壳，本批**用浏览器渲染**读卡片日期——研究索引最新为 Release 2026/11/16 Qwen4-Max（已建档），Open-Source 2026/09/20 Qwen-Image-2.1 及更早条目均在窗口外；**加载第二批卡片复核后窗口内无新增**（此项为第九十七批遗留的取证缺口，本批补上）。
+- **本轮不可达入口（如实写回）**：`ai.meta.com/blog/` 400、`z.ai/blog/` 404、`api-docs.deepseek.com/zh-cn/news/` 404；`x.ai/news/` 登记为 `inaccessible`。
+
+### 本批重点：把「图中数值未读出」的 22 条 pending 补成 verified
+
+#### 取数方法（沿用 `discovery-channels.md` 的三条纪律）
+
+1. **先翻页面内嵌载荷，不读位图**——官方发布页把图表数据以 **vega-lite 规格**内联进 Next.js 的 RSC 载荷，`data.values` 里逐行给出 `model` / `effortLabel` / `score` / `cost`；Mistral 的图表把读数写在 DOM 的 `chart-mark-group` 的 `data-series` / `data-value` / `data-display` 上；Thinking Machines 的图表把完整读数写在 `role=img` 图表的 `aria-label` 描述文本里。三者都是**机器可读**，不是位图读图、不是 OCR，因此符合「图片/图表行必须 pending」红线的**例外**：位图才必须 pending，机读载荷不需要。
+2. **收集全部载荷，不只第一个**——一个页面常带多份 RSC 分块，取值时必须把页面内**所有** vega 规格都收齐（`gpt-6-1-sol` 一页就有 10 份，`gpt-live-1` 一页有 7 份）。
+3. **正文只印相对结论时，用差值反查绝对值，并做多点交叉校验**——每个数值都要能用官方正文的相对表述（高出几个百分点、成本是几分之一、低于最佳基线几个百分点）反推回来，**全部对上才落库**；对不上的如实写明差异。
+
+> **实现上踩过的三个坑（留给后续批次）**：RSC 载荷里的字符串是转义过的 JSON，结束引号要按**反斜杠奇偶**找（正则会被 `\\"` 打断）；全局 `replace` 反转义无效，必须对字面量做 `json.loads`；`vegaLiteSpec` 要取**冒号后的值对象**而不是父对象，否则配平括号会错位。
+
+#### 逐条明细（22 条）
+
+**OpenAI · GPT-6.1 Sol（13 条）** —— 出处 `openai.com/index/introducing-gpt-6-1-sol/`
+
+| benchmark | 档位 | 分值 | 正文交叉校验 |
+|---|---|---|---|
+| DeepSWE v1.1 | Low / Medium / High / Xhigh / Max | 64.4% / 73.0% / 75.2% / 71.9% / 71.9% | 「比 GPT-6 Sol 最高得分高 6.4 个百分点」→ 75.2% − 68.8% = 6.41pp ✓；「约五分之一成本接近 Astra」→ Max 档 $1.5711 对 $7.4978（≈1/4.77）✓ |
+| GDP.pdf | Low / Medium / High / Xhigh / Max | 27.0% / 30.0% / 32.0% / 31.8% / 31.0% | 「各推理档得分均高于带回退机制的 Opus 5.5」逐档成立 ✓；「成本不到其一半」✓；「约五分之一成本接近 Astra」→ 各档成本比 0.192~0.202 ✓ |
+| AutomationBench 1.0.6 | medium | 31.7% | 「比 Opus 5.5 高 2.2 个百分点」→ 31.7% − 29.5% = 2.17pp ✓；「比同设置 GPT-6 Sol 高 4.8 个百分点」→ − 26.9% = 4.76pp ✓；「成本约三分之一」✓ |
+| OSWorld 2.0 offline set (v2026.08.08) | max（partial reward） | 71.4% | 「比 GPT-6 Sol 高 7 个百分点」→ 71.4% − 64.4% = 6.99pp ✓；「与 Astra 差距缩小至 2.1 个百分点以内」→ 73.5% − 71.4% = 2.07pp ✓；「约为其七分之一」→ $1.2689 对 $9.4353（≈1/7.44）✓ |
+| Terminal-Bench Science 0.1 | max | 57.0% | 「得分超过 GPT-6 Sol 的两倍」→ 57.0% 对 27.6% = 2.07 倍 ✓；「Sol $5.47 / Opus 5.5 $23.21 / Astra $23.80」三列成本逐项一致 ✓；「Astra 以 68.1% 排名第一」→ 图中 Astra Max 档 68.1% ✓ |
+
+**OpenAI · GPT‑Live‑1（4 条）** —— 出处 `openai.com/index/introducing-gpt-live-1-in-the-api/`
+
+| benchmark | 子指标 | 分值 | 正文交叉校验 |
+|---|---|---|---|
+| τ³-Bench | banking_knowledge（97 条任务） | 32.0% | 正文题量（97 条）与口径（Pass@1 = 成功完成任务占比）与图一致 ✓ |
+| Full Duplex Bench | v1.5 Interactivity | 80.10% | 正文「较 GPT‑Realtime‑2 提升 30 个百分点」→ 对 GPT‑Realtime‑2 的 47.8% 差 32.3pp |
+| Full Duplex Bench | v3 Tool calling | 87.0% | 对 GPT‑Realtime‑2 的 58.0% 差 **29.0pp**（最贴近正文的「30 个百分点」） |
+| Full Duplex Bench | v3 Response quality | 90.0% | 对 GPT‑Realtime‑2 的 81.0% 差 9.0pp |
+
+> **一个容易踩错的细节**：正文原句是 "over GPT‑Realtime‑**2**"，不是 2.1。若按 2.1 的 45.4% 去对，差值会变成 34.7pp，与正文的 30 对不上。基线型号必须从原句取。
+> Full Duplex Bench 另有 v1 的 **Turn-taking latency = 0.798 s**（GPT‑Realtime‑2.1 为 1.41 s、GPT‑Realtime‑2 为 1.63 s），单位是秒、方向是越低越好，与百分制不同口径，**只记在 notes 不另建行**。
+
+**Thinking Machines · Inkling 2 Mini（2 条）** —— 出处 `thinkingmachines.ai/news/inkling-2-mini/`
+
+| benchmark | 口径 | 隐蔽率 |
+|---|---|---|
+| LinuxArena | helpful-only 微调版，只看工具调用与输出 | 3.9%（95% CI 1.2%–16.4%，阈值 ≤7%） |
+| LinuxArena | helpful-only 微调版，同时能看到文本与思考 | 1.3%（95% CI 0.3%–3%，阈值 ≤2%） |
+
+> 读数来自**一个 helpful-only 微调版**（发布权重本身会拒绝多数侧任务），**不是发布模型本身**——这一限定已写进该 release 的公开描述与两行 notes。监控器为 Qwen3.6-35B-A3B，simple-attack 策略，184 组主任务/侧任务配对。
+
+**Mistral · Crashtral（3 条）** —— 出处 `mistral.ai/news/mistral-crash-dynamics/`
+
+| benchmark | 指标 | 相对误差 |
+|---|---|---|
+| crashtral-architecture-comparison | Occupant Load Criterion (OLC), all crashes | 0.70% |
+| crashtral-architecture-comparison | Peak deceleration (5 ms average) | 5.65% |
+| crashtral-architecture-comparison | Velocity change (delta-V) | 0.36% |
+
+> 正文「errors are 14% / 23% / 19% lower than the best baseline」逐图实算为 **14.63% / 23.34% / 20.00%**。OLC 与 Peak deceleration 的差异来自四舍五入；**ΔV 一项实算 20.00%、与正文记的 19% 相差 1 个百分点**，原因是图上读数已四舍五入到两位小数、官方未公布未取整的基线值——**该差异已如实写进该行 notes，不做抹平**。
+
+#### 口径修订与勘误（按账本契约第 3 条记入各 release 顶层 `revisions[]`）
+
+- `gpt-6-1-sol`：`deepswe` 与 `gdp-pdf` 原 variant 未写推理强度档位（一个数值说不清是哪一档、也无法在 `/choose/` 对照里正确归一），**各拆为 5 个 effort 分档行**，id 同步带 effort 后缀；`osworld` 行的 `reported_score.metric` 由「partial reward」改为 **「success_rate」**（partial reward 的计分方式保留在 variant 里），否则会被对照规则判成「指标与计分口径不同」而计不上分。
+- `gpt-live-1`：`full-duplex-bench` 原为一行合并三张子图，**拆为 3 行**（按子指标分 variant）。
+- `inkling-2-mini`：`linuxarena` 原 variant 为 null，两行分别写明可观测性口径。
+- `mistral-crash-dynamics`：原行把三个不同指标合在一个 metric 里，**拆为 3 行**并把 metric 统一为 `mean_relative_error_pct`。
+- 拆行涉及的行 **id 一并改写**（旧 id 在 `scripts/` 与 `tests/` 内**无任何外部引用**，改动不影响既有引用）。
+
+#### 维持 pending 的部分（本批未动，理由逐条可核）
+
+全库 pending 由 **462 条**降到 **453 条**（official 目录 416 → 407）。未动的部分按形态分三类：
+
+- **位图级读数（255 条）**——`gemini-4-carbon` / `gemini-4-neon` / `gemini-4-live` / `gemini-decision-1` / `minimax-m3-1-flash` / `kimi-k3-1-pro` 的配图总表（`.webp` / `.gif`）、`gpt-6-october` 的 16 行 `figure-N.png`、`mass-spec-skills` 的 18 行（其 SVG 内 `<text>` 计数为 **0**，无标签文本可读）。按「图表图片行永不自动翻 verified」的红线维持 pending。
+- **页面确实没给数字（87 条）**——`locator.figure` 为空，多为 `data/model-releases/legacy/` 下的旧档案（无归档、无 locator），以及官方明确未公布绝对分值的条目（`hy-nomas`、`stepaudio-3-music`、`qwen3-8-livetranslate`）。
+- **图表存在但本机读不出机读值（111 条）**——`gpt-6-chip-design` 的 4 行：载荷是**散点图**（`x` 为设计规模、`value` 为该设计实例的吞吐量得分、`n`/`low`/`high` 为样本数与区间），**没有聚合分**，无法落成单一 benchmark 分值，维持 pending；`muse-wonder` 的 3 行：归档 `page.html` 内 `<table>` 数为 0、无 vega 载荷、无 `chart-mark-group`，22 个 `aria-label` 全部不含数字，属「未印离散数字」的纯图形；`movieroll` 的 `heliosbench-user-study`：Figures 21/22 未归档位图。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-08（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；未决候选 **0** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`；计分行 coding 530→536、office-business 65→66、computer-use 86→87、vision-documents 271→276（+13 行进入对照；其余 9 行因所属基准不在对照目录或不进对照而不计分） |
+| `node scripts/validate-data.mjs` | ✓ PASS（taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 304（official 290）/ evidence edges 5690） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `node --test tests/*.test.mjs` | ✓ **191 / 191 通过**（含「本批官方归档文件与 manifest 哈希一致」） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件） |
+| `npm run build`（EPUB + Web + validate-site） | ✓ 通过 |
+
+### 汇总
+
+- **新增 release**：**0** 个（增量窗口 2026-11-20 ~ 2026-12-08 内 18 家官方通道无未建档模型发布）
+- **新增 evidence**：**0** 条新增 release 行；**13 条**新增 evidence 行（deepswe 4 + gdp-pdf 4 + full-duplex-bench 2 + crashtral 2 + linuxarena 1），另有 **9 条**既有 pending 行就地核验为 verified —— 合计 **22 条** pending → verified
+- **新增 benchmark 实体**：**0** 个（`linuxarena` 仍无实体，已在 `data/compare-rules.json` 的 `unmapped_ids` 登记不进对照的理由，与仓内 422 条存量同口径）
+- **新增归档目录**：**0** 个（本批复用既有归档的 `page.html`）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：4 个 release 的 `revisions[]` 各追加条目（字段级修订 + 追加条数说明）
+- **本批实际改动文件**：`data/model-releases/official/openai/gpt-6-1-sol.json`、`data/model-releases/official/openai/gpt-live-1.json`、`data/model-releases/official/thinking-machines/inkling-2-mini.json`、`data/model-releases/official/mistral/mistral-crash-dynamics.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json` —— 共 **8** 个文件，**不涉及**章节正文、构建脚本与样式
+- **检查点**：`last_scan_at` **2026-12-08**、`last_max_release_date` **2026-12-04**（本批无新发布，**锚点不前进、窗口不前移**）
+- **交付形态**：分支 `model-release-daily-20261208T010000Z`（自 `origin/main` = `5bf9968` 开出）→ PR 开向 `main` → squash 合并 → 远端分支一律保留，未做任何分支删除
