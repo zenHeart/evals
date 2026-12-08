@@ -6948,3 +6948,77 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **本批实际改动文件**：`data/model-releases/official/openai/gpt-6-1-sol.json`、`data/model-releases/official/openai/gpt-live-1.json`、`data/model-releases/official/thinking-machines/inkling-2-mini.json`、`data/model-releases/official/mistral/mistral-crash-dynamics.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json` —— 共 **8** 个文件，**不涉及**章节正文、构建脚本与样式
 - **检查点**：`last_scan_at` **2026-12-08**、`last_max_release_date` **2026-12-04**（本批无新发布，**锚点不前进、窗口不前移**）
 - **交付形态**：分支 `model-release-daily-20261208T010000Z`（自 `origin/main` = `5bf9968` 开出）→ PR 开向 `main` → squash 合并 → 远端分支一律保留，未做任何分支删除
+
+## 第九十九批：官方模型发布增量（2026-12-09 CST 执行；窗口 2026-11-24 ~ 2026-12-08，锚点 2026-12-08 回退 14 天）
+
+> 执行方式：MiniMax Code App（`mcode` 0.6.12）在 cwr 上由 `Workflow.Schedule.evals-model-release-cwr` 计划触发，隔离 worktree `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261208T233514Z`（自 `origin/main` = `9c01e3c` 开出），全程不触碰私有 provider 与凭据。
+
+### 新增 release（2 个）
+
+| release | 厂商 | 发布日与证据 | evidence | 归档 |
+|---|---|---|---|---|
+| `muse-ember-1-1` | meta | **2026-12-08**；JSON-LD `datePublished=2026-12-08T00:00:00.000Z`，`article:published_time` 同值，页身印刷「December 8, 2026」 | 14 条，全部 verified（12 行结果表 + 1 行图注机读成本表 + 1 行 OSWorld binary 拆分） | `models/2026-12-08-muse-ember-1-1/` |
+| `nano-banana-3` | google | **2026-12-08**；JSON-LD `datePublished=2026-12-08T17:00:00+00:00`，`article:published_time=2026-12-08`，页身印刷「Dec 08, 2026」 | **0 条**（发布文无任何评测数值），release 级 `status: pending` | `models/2026-12-08-nano-banana-3/` |
+
+### Muse Ember 1.1：官方 DOM 机读结果表逐行转录（Featured model. Muse Ember 1.1 (max) 列）
+
+页脚脚注已一并采纳为协议字段：所有模型默认 **max reasoning effort**（仅 Claude Haiku 5.5 在 Agent Arena Index 与 Arena 3D 两行用 high effort）；Artificial Analysis 结果取自 **Intelligence Index v5.0.2**（2026-12-08 发布），单任务成本按各模型目录列表价计；Personal Superintelligence Index 与其余为 **Meta 自家评测套件内部结果**；Coding Agent Index 的 harness 为 **Muse Code / Claude Code / Codex**；Terminal-Bench 4.1 的 harness **全部是 mini-swe-agent**；OSWorld 2.1 为 **partial-credit reward / binary success** 双口径；Agent Arena Index 与 Arena 3D 结果于 2026-12-08 发布。
+
+| 评测 | 分数 | 归因 | 竞品列（同表原文） |
+|---|---|---|---|
+| AutomationBench-AA | 42.2 | third_party_reported（AA 系列） | 1.0 37.8 / Haiku 13.9 / Luna 20.2 |
+| Agents' Last Exam | 66.4 | vendor_reported（Meta 自家套件） | 61.6 / 57.0 / 57.1 |
+| Personal Superintelligence Index | 50.6 | vendor_reported（Meta 内部复合指数） | 46.7 / 36.1 / 37.8 |
+| Agent Arena Index | 1,125 | third_party_reported（arena.ai 榜单） | 1,098 / 1,103 (high) / 1,100 |
+| Terminal-Bench 4.1-AA | 54.0 | third_party_reported（harness=mini-swe-agent） | 41.9 / 33.3 / 12.6 |
+| Coding Agent Index-AA | 46 | third_party_reported | 40 / 30 / 26 |
+| FrontierCode 2.0.1-AA | 29.7 | third_party_reported | 27.0 / 34.9（本行最佳）/ 25.2 |
+| Arena-3D (Elo) | 1,690 | third_party_reported（榜单 Elo） | 1,577 / 1,630 (high) / 1,586 |
+| GDP.pdf-AA | 27.4 | third_party_reported（AA 系列） | 22.8 / 20.8 / 22.8 |
+| OSWorld 2.1 | 75.7 (partial) | third_party_reported | 69.5 / 68.9 / 50.5 |
+| OSWorld 2.1 (binary) | 39.1 | third_party_reported | 33.8 / 27.8 / 17.0 |
+| Artificial Analysis Index | 41 | third_party_reported（v5.0.2） | 36 / 37 / 28 |
+| Vals Index | 61.7 | third_party_reported（Vals 独立评测） | 58.1 / 57.0 / 50.3 |
+| 单任务成本（Artificial Analysis 口径） | $0.077 | third_party_reported | 1.0 $0.116/$0.136；Haiku $0.092–$0.411；Luna $0.073–$0.152 |
+
+#### 口径判定与拆分（逐条可核）
+
+- **OSWorld 2.1 拆两行**：同格印 75.7（partial）与 39.1（binary），二值判定与部分给分口径不可混用，故按 `benchmark_variant` 拆 `--osworld` 与 `--osworld-binary` 两行。
+- **Terminal-Bench 版本不同拆行**：既有 `muse-ember` 收录的是 **4.0**（40.9），本行是 **4.1-AA**（54.0），版本不同不合并。
+- **FrontierCode 版本不同拆行**：既有 `muse-ember` 收录 **2.0-AA**，本行是 **2.0.1-AA**。
+- **散点图不单独建行**：页面「Intelligence vs. Cost Per Task」是 figure，其机读数据表另给 Muse Ember 1.1 的 Index 分数 **40.8**，与结果表 Artificial Analysis Index **41** 为同一指数的取整差异（一位小数 vs 取整）；按仓库「图表图片行永不自动翻 verified」的口径，其**指数分**不单独建行，只在结果表那一行 notes 记明差异；但同表**单任务成本 $0.077** 是机读表里的独立测量项，另立 `--muse-ember-1-1-cost-per-task` 行。
+- **相对成本图不建行**：「Cost Per Token as Context Grows」是 32K→1M 的**相对倍率**（Muse Ember 1.0 @32K = 1×），非绝对分数，只进正文转录与 notes。
+- **跨页差异不抹平**：本页 Muse Ember 1.0 的 Personal Superintelligence Index 为 **46.7**，既有 `muse-ember` release 记 **46.8**，两条各自记行、差异如实保留（其余 1.0 对照值与既有档一致）。
+- **新铸 benchmark id 3 个**：`agent-arena-index`（arena.ai 的 Agent Arena Index 榜指数；账本既有 `agent-arena` 是 Gemini 4 收录的 steerability 分项，口径不同故不归并）、`arena-3d`（3D 榜 Elo；既有 `arena` 是 Chatbot Arena、`arena-3d-design` 是设计榜分项，均非本项）、`muse-ember-cost-per-task`（单任务成本对照）。三者均标 `new-benchmark`，暂不建实体，先由兜底详情页顶着。
+
+### Nano Banana 3：发布文无评测数值（据实记 pending）
+
+DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分比分数或评测名称；三张 `<figure>` 均为交互演示（drag / layers / brand 嵌入页）与能力示意截图，无数值坐标轴。故 `benchmark_evidence` 为空、release 级 `status` 取 `pending`——与既有 `nano-banana-2` 同口径（pending = 占位发布，尚未收录可机读评测），**不**用「文本描述能力」冒充评测分。
+
+规格按官方明示记录：原生 1K/2K 输出、可放大至 4K 与 8K（DeepMind 模型页同述 2K/4K/8K）；**API 模型名、定价、参数量、上下文长度官方均未公布**，对应字段一律记 `null`，不由二手页面或历史版本推断补齐。来源标识：官方称每张生成或编辑图像都带不可见的 SynthID 水印与 C2PA Content Credentials。
+
+### 跳过清单
+
+本批无跳过项：窗口内 18 家在册厂商官方通道巡检后，**唯一两条未建档候选**（`nano-banana-3`、`muse-ember-1-1`）均有一级来源且已建档；其余候选均为既有模型、产品/工具公告或已在账本内的条目。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-24 ~ 2026-12-08（锚点 2026-12-08 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json`；本轮新发现候选 2 条 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次运行 diff 为空（幂等）；未决候选 **0** |
+| `node scripts/validate-data.mjs` | ✓ PASS（taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 306（official 292）/ evidence edges 5704） |
+| `node --test tests/*.test.mjs` | ⚠ **190 / 191 通过**；唯一失败 `tests/learning-agent-run-eval.test.mjs`「importing the evaluator produces no CLI output or process exit」为 **Windows 本机环境既有失败**（`ERR_UNSUPPORTED_ESM_URL_SCHEME`：`--input-type=module -e` 里 `await import(<Windows 绝对路径>)` 未走 file:// URL），在**未做任何改动的 baseline checkout**（`C:\Users\cheng\code\github\evals` @ `5bf9968`）上**同样失败**，与本批改动无关；Linux CI 环境不受影响 |
+| `npm run build`（EPUB + Web + validate-site） | 见本批交付说明（CI "Build & Publish" 为最终判定） |
+
+### 汇总
+
+- **新增 release**：**2** 个（`meta/muse-ember-1-1`、`google/nano-banana-3`）
+- **新增 evidence**：**14** 条 = **14 verified + 0 pending**（全部出自 Muse Ember 1.1 官方 DOM 机读表）；Nano Banana 3 为 0 条
+- **新增 benchmark id**：**3** 个（`agent-arena-index`、`arena-3d`、`muse-ember-cost-per-task`，均 new-benchmark，兜底页已生成）
+- **新增归档目录**：**2** 个（`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/`），各含 `page.html` + `images/` + `index.md` + `manifest.json`（含 sha256）
+- **新增厂商**：无（仍为 **18** 家）
+- **检查点**：`last_scan_at` **2026-12-08**、`last_max_release_date` **2026-12-08**（本批有 2026-12-08 新发布，**锚点前进**，窗口前移至 2026-11-24 ~ 2026-12-08）
+- **本批实际改动文件**：`data/model-releases/official/meta/muse-ember-1-1.json`、`data/model-releases/official/google/nano-banana-3.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/` —— 不涉及章节正文、构建脚本与样式
+- **交付形态**：分支 `model-release-daily-20261208T233514Z`（自 `origin/main` = `9c01e3c` 开出）→ PR 开向 `main`，**按 Issue #357 验收条款「no automatic merge or publish」不自动合并**，交人工复核
