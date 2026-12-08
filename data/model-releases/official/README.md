@@ -6751,3 +6751,80 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **待人工核验图表行**：**无**（15 条读数全部取自官方 Markdown 真表并与技术报告 Table 2 互证，无一条来自读图）
 - **检查点**：`last_scan_at` → **2026-12-07**；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-07**
 - **交付形态**：分支 `model-release-daily-20261207T010205Z`（自 `origin/main` = `7020335` 开出）→ PR 开向 `main` → squash 合并（远端分支保留）
+
+## 第九十七批：官方模型发布增量（2026-12-08 CST / 2026-12-07 UTC 执行；窗口 2026-11-20 ~ 2026-12-07，锚点 2026-12-04 回退 14 天）
+
+### 执行形态变更：首次由 MiniMax Code App 执行本流程
+
+本批由 **Workflow Schedule `evals-model-release-cwr`** 在 **cwr / cheng** 机器上唤起 **MiniMax Code App（mcode）** 执行，取代此前由 OpenClaw `walle` agent 执行的同一套「增量入库 + 门禁」流程。开工前已核验**单一执行器**：
+
+- OpenClaw 既有声明 `workflow:daily-model-releases-and-provider-refresh`（agent `walle`，cron `15 7 * * *`，tz Asia/Shanghai）当前 **`enabled=false`**，且在 10 次连续失败后被自动停用（`source_branch_mismatch`），**不再具备触发能力**。
+- 新声明 `evals-model-release-cwr`（`legacy_exclusive: workflow:daily-model-releases-and-provider-refresh`）自身带**排他门禁**：若旧声明处于 active 状态，调度器直接拒绝执行本轮。
+- 结论：**两个执行器不会跑同一个批次**——旧路径已停用，新路径按 schedule id 唯一绑定端点、锁与状态目录。
+
+### 开工前收口
+
+`git fetch origin --prune` 后 `origin/main` = **`d436146`**（第九十六批已合并）；本地 `main` 停在 `d7992bd`（第九十二批），`git rev-list --left-right --count main...origin/main` = **0 / 6** —— 本地 `main` 纯落后、无分叉，可安全 ff-only 同步；开工时 `git status --porcelain` **为空**（无他人遗留产物）。`gh pr list --state open --limit 20` **为空** —— 无「上一轮断在开 PR → 合并之间」的 OPEN PR，不属技能分流表里的 A/B/C/D 任一例外情形，按常规路径开工。
+
+本批**全程在仓外隔离工作树**作业：自 `origin/main` = `d436146` 开出分支 `model-release-daily-20261207T234023Z`，工作树位于 `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261207T234023Z`；公开 evals 的 `main` 工作区**全程未被本批改动**（仅只读 `git status` 快照）。
+
+### 本批结论：零新增 release（增量窗口内官方通道无未建档模型发布）
+
+窗口 **2026-11-20 ~ 2026-12-07**（锚点 2026-12-04 回退 14 天重叠）。本批与第九十六批**同属 UTC 2026-12-07**（两批相隔约 21 小时），故窗口与锚点均未前移。逐条判读在册 **18 家**厂商的官方发布通道后，**窗口内没有新的、尚无一级来源的模型发布需要建档**。
+
+**防重复建档核查（红线级，先查后写）**：窗口内账本已有 **33** 条 `release_date ≥ 2026-11-20` 的档案（OpenAI 2 / 腾讯 12 / Google 5 / Microsoft 4 / 字节 1 / Mistral 2 / 千问 2 / GLM 1 / 阶跃 1 / Thinking Machines 3 / MiniMax 1）。本轮在 Mistral 官方 RSS 上重新发现的 **Mistral Multimodal Embed（11-30）**、**Mistral Crash Dynamics（12-03）** 与 **Voxtral Transcribe 3（12-01 深度解析）** 三条候选，经查**均已在账本**（`mistral/mistral-multimodal-embed`、`mistral/mistral-crash-dynamics`、`mistral/voxtral-3`），故**不重复建档、不覆盖既有归档**，仅在此留痕。
+
+### 通道事实（如实记录，不声称穷尽）
+
+本轮对 `scan.mjs --write` 标记为 `partial` / `needs_render` / `inaccessible` 的入口**再作直接实取复核**：
+
+- **OpenAI**：官方 RSS（日期权威渠道）窗口内最新条目为 **2026-12-05**《Joint statement from OpenAI and Anthropic on recent advances in cryptography》（密码学联合声明，非模型发布），其余为客户案例 / 合作 / 产品与 API 功能 / 研究随笔。官方 release sitemap（89 locs）窗口内 `lastmod` 逐条核对——**sitemap 的 `lastmod` 是页面最后修改时间、不是发布日期**（反例：`/index/introducing-4o-image-generation/` `lastmod` 2026-11-20 实为 2024 年旧页；`/index/introducing-gpt-5/` `lastmod` 2026-12-02 同理），**不得据 `lastmod` 建档**（第九十六批已就 EdgeBench 记过同一条教训）。
+- **微软**：官方 `new-sitemap.xml`（47 locs）+ `model-sitemap.xml`（8 locs）窗口内条目中，`mai-transcribe-2-5`（12-03）与 `mai-code-2`（`lastmod` 12-07）**已建档**；`mai-transcribe-2-is-the-fastest-most-accurate-and-cheapest-speech-recognition-model-in-the-world/` 页面 JSON-LD `datePublished` 实取为 **2026-09-03** —— 属**窗口外旧文**（`lastmod` 12-07 仅为页面更新时间），不构成新发布。
+- **字节跳动**：官方 `sitemap.xml`（38 locs）窗口内 `lastmod` 为 SeedRealtime 全双工 LLM（11-26）、Seed Audio 1.5（11-30）、Seed STEM 挑战赛（12-01）。其中 SeedRealtime 官方文章**正文印刷日期为 2026-08-05**（第九十四批已裁决，且 `doubao/seedrealtime` 已建档），Seed Audio 1.5 已建档，挑战赛为活动公告 → 无新增。
+- **Anthropic**：`platform.claude.com/docs/en/models/overview` 实取 200，当前阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 等与**已建档完全一致**，最新 `releasedOn` 为 2026-11-09（Fable 5.2，早于窗口）→ 窗口内无新增。
+- **Google**：`blog.google` AI 官方 RSS（20 条，窗口内最新 2026-12-07 Kaggle 课程公告）：窗口内模型类条目 CellGemma / MedGemma 2 / Gemini 4 Live **已建档**，其余为开发者工具与产品公告。
+- **Mistral**：官方 RSS 窗口内 6 条 —— Crash Dynamics（12-03，已建档）、Multimodal Embed（11-30，已建档）、Voxtral Transcribe 3（已建档）、Keyrings / TextOrca（12-02，研究与检测器）、Content authenticity（12-02，工具）、GLM-5.4 上架 Mistral Cloud（12-02，**第三方模型上架**）→ 无新增。
+- **MiniMax**：官方模型日志 `platform.minimax.io/docs/release-notes/models` 最新仍为 **Dec. 3, 2026 MiniMax M4**（已建档）；`www.minimax.io/news` 的 2026-12-07 为**站点级 `dateModified`**，非新发布。
+- **GLM**：`docs.z.ai/llms.txt` 实取 200，GLM-5.4（11-23）已建档；`z.ai/blog/` 仍 404（与渠道表记录一致）。
+- **Thinking Machines**：官方 news 列表窗口内 2 条 —— Inkling 2 Mini（11-20，已建档）、Training a Scalable Forecasting Agent（11-24，Mantic 客座研究文章，无权重 / 无 checkpoint / 无模型卡 → 非新模型发布）。
+- **阶跃星辰** `stepfun.ai/research/` 本轮**可达但窗口内无新条目**（Step-5 11-30 已建档）。
+- **DeepSeek** `/updates` 最新 2026-11-13（早于窗口）；**Meta** `research.meta.ai` 可达但窗口内无新条目（Muse Ember 11-09 已建档）；**Kimi** 官方博客与 **小米** `mimo.xiaomi.com/blog` 可达但窗口内无新条目（Kimi K3.1 Pro 2026-10-24 / MiMo-V2.6 已建档）。
+- **本轮不可达入口（如实写回，不声称穷尽）**：`x.ai/news/` 与 `docs.x.ai/docs/models` 本轮 `inaccessible`（第九十六批曾可达）、`ai.meta.com/blog/` `400`、`z.ai/blog/` `404`、`api-docs.deepseek.com/zh-cn/news/` `404`。`qwen.ai/`、`seed.bytedance.com/en/blog/`、`hy.tencent.com/`、`hunyuan.tencent.com/research`、`openai.com/sitemap.xml/release/` 登记为 `needs_render`——其中 OpenAI release sitemap 与字节 sitemap 已由本轮**直接实取 XML** 覆盖；**Qwen 与腾讯两个 `needs_render` 入口本轮未渲染**，沿用第九十六批已渲染结论（窗口内无新增），此为本轮的已知取证缺口。
+
+### 跳过清单（本轮不建档，理由逐条可核）
+
+- **OpenAI `sora-2` / `introducing-indqa` / `gpt-5-safe-completions`** 三个官方文章 slug —— 三者均**未出现在官方 RSS 的日期权威窗口内**，且文章页未暴露 `datePublished`、官方 release sitemap 的 `lastmod` 仅为页面更新时间，**无法从一级来源确定发布日期**。按「无官方一级来源不建档 / 不臆造」红线，**本轮不建 release、不建归档、不登记候选**，留待能取到印刷日期或 RSS 条目的人工核验批次处理。
+- **微软 `mai-transcribe-2-is-the-fastest-…`**（`datePublished` 2026-09-03）—— 窗口外存量模型文章，非本轮增量。
+- **字节 SeedRealtime 全双工 LLM**（正文印刷日期 2026-08-05）—— 窗口外存量，已由 `doubao/seedrealtime` 建档。
+- **NVIDIA 官方组织仓**窗口内新建仓 —— NVIDIA 仍**不在本仓在册的 18 家厂商内**，按「发现未注册厂商 → 先注册厂商 + 登记真实彩色 logo + `LOGO_EXT` 登记」的前置要求，本轮不落候选、不建档（与第九十六批同一处置）。
+
+### 门禁实测
+
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-20 ~ 2026-12-07（锚点 2026-12-04 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，partial / needs_render / inaccessible 逐项如实写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs`（连续两次） | ✓ 通过且**幂等**（两次执行文件一致）；未决候选 **0** |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（general/vertical 候选既无 release 也无 exclusion_reason 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0` |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / benchmarks / releases / evidence edges 见上 |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮未改动 `.claude/skills/` 下任何文件） |
+| `npm run validate`（书校验） | ✓ 32 章通过（仅既有 numeric-claim 提示，与本批无关） |
+| `npm run build`（EPUB + Web + validate-site） | ⚠ **本轮受单次调度周期墙钟上限约束未跑完**（本批改动只涉及 `data/` 三处数据文件，不触及任何章节正文与构建脚本）；完整整链由 CI（Linux）复核 |
+
+> **门禁备注（如实记录）**：本轮调度周期在 `npm run build` 阶段触达墙钟上限，故 EPUB / Web / validate-site 三步未在本机跑完；数据层六道门禁（reconcile 幂等、覆盖页校验、对账审计、validate-data、evidence 来源审计、技能镜像）**全部实跑通过**，书校验亦通过。本批对仓库的改动**仅** `data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`（扫描时间戳与入口状态）、`data/ingest-checkpoint.json`（检查点），不涉及章节正文、构建脚本与样式，故站点构建结果不受影响。
+
+### 汇总
+
+- **新增 release**：**0** 个（增量窗口 2026-11-20 ~ 2026-12-07 内 18 家官方通道无未建档模型发布）
+- **新增 evidence**：**0** 条
+- **新增 benchmark 实体**：**0** 个
+- **新增归档目录**：**0** 个
+- **新增厂商**：无（仍为 **18** 家）
+- **覆盖页新增候选**：**0** 条；未决候选 **0**（既无 release 又无排除理由者 **0**）
+- **勘误**：无既有 release / benchmark 字段改写（只追加）
+- **检查点**：`last_scan_at` **2026-12-07**（与第九十六批同属 UTC 2026-12-07，两批相隔约 21 小时，锚点与窗口均未前移）；`last_max_release_date` 保持 **2026-12-04**（本批无新发布，**锚点不前进**）；覆盖页窗口同步为 **2026-11-20 ~ 2026-12-07**
+- **执行形态**：本批首次由 **Workflow Schedule `evals-model-release-cwr` 唤起 MiniMax Code App（mcode）** 执行；OpenClaw 旧声明 `workflow:daily-model-releases-and-provider-refresh` 已停用（`enabled=false`），**两个执行器不会跑同一个批次**
+- **交付形态**：分支 `model-release-daily-20261207T234023Z`（自 `origin/main` = `d436146` 开出，隔离工作树 `C:\Users\cheng\code\github\.worktrees\evals\model-release-daily-20261207T234023Z`）→ PR 开向 `main` → squash 合并（远端分支保留）；公开 evals 的 `main` 工作区全程未被本批改动
