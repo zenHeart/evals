@@ -6989,7 +6989,8 @@ Microsoft Ignite 2026 总发布页一次公布七项模型。逐项对账 `micro
 - **散点图不单独建行**：页面「Intelligence vs. Cost Per Task」是 figure，其机读数据表另给 Muse Ember 1.1 的 Index 分数 **40.8**，与结果表 Artificial Analysis Index **41** 为同一指数的取整差异（一位小数 vs 取整）；按仓库「图表图片行永不自动翻 verified」的口径，其**指数分**不单独建行，只在结果表那一行 notes 记明差异；但同表**单任务成本 $0.077** 是机读表里的独立测量项，另立 `--muse-ember-1-1-cost-per-task` 行。
 - **相对成本图不建行**：「Cost Per Token as Context Grows」是 32K→1M 的**相对倍率**（Muse Ember 1.0 @32K = 1×），非绝对分数，只进正文转录与 notes。
 - **跨页差异不抹平**：本页 Muse Ember 1.0 的 Personal Superintelligence Index 为 **46.7**，既有 `muse-ember` release 记 **46.8**，两条各自记行、差异如实保留（其余 1.0 对照值与既有档一致）。
-- **新铸 benchmark id 3 个**：`agent-arena-index`（arena.ai 的 Agent Arena Index 榜指数；账本既有 `agent-arena` 是 Gemini 4 收录的 steerability 分项，口径不同故不归并）、`arena-3d`（3D 榜 Elo；既有 `arena` 是 Chatbot Arena、`arena-3d-design` 是设计榜分项，均非本项）、`muse-ember-cost-per-task`（单任务成本对照）。三者均标 `new-benchmark`，暂不建实体，先由兜底详情页顶着。
+- **新铸 benchmark id 2 个**：`arena-3d`（arena.ai 的 Arena-3D 榜 Elo；既有 `arena` 是 Chatbot Arena、`design-arena` 是设计榜分项，均非本项）、`muse-ember-cost-per-task`（单任务成本对照）。二者均标 `new-benchmark`，暂不建实体，先由兜底详情页顶着，并已登记进 `data/compare-rules.json` 的 `unmapped_ids`（第三方榜单 / 成本读数，不进对照）。
+- **Agent Arena Index 不另铸 id**：该读数与既有 `google/gemini-4-neon` 行（`benchmark_id=agent-arena`、`metric=agent_arena_index`、值 1336）是同一口径，故沿用该 benchmark id 与写法；早期批次留下的 `agent-arena-index` 未被任何发布使用，本批不复活它。
 
 ### Nano Banana 3：发布文无评测数值（据实记 pending）
 
@@ -7009,16 +7010,17 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 | `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json`；本轮新发现候选 2 条 |
 | `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次运行 diff 为空（幂等）；未决候选 **0** |
 | `node scripts/validate-data.mjs` | ✓ PASS（taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 306（official 292）/ evidence edges 5704） |
-| `node --test tests/*.test.mjs` | ⚠ **190 / 191 通过**；唯一失败 `tests/learning-agent-run-eval.test.mjs`「importing the evaluator produces no CLI output or process exit」为 **Windows 本机环境既有失败**（`ERR_UNSUPPORTED_ESM_URL_SCHEME`：`--input-type=module -e` 里 `await import(<Windows 绝对路径>)` 未走 file:// URL），在**未做任何改动的 baseline checkout**（`C:\Users\cheng\code\github\evals` @ `5bf9968`）上**同样失败**，与本批改动无关；Linux CI 环境不受影响 |
-| `npm run build`（EPUB + Web + validate-site） | 见本批交付说明（CI "Build & Publish" 为最终判定） |
+| `node --test tests/*.test.mjs` | ⚠ **191 / 192 通过**；唯一失败 `tests/learning-agent-run-eval.test.mjs`「importing the evaluator produces no CLI output or process exit」为 **Windows 本机环境既有失败**（`ERR_UNSUPPORTED_ESM_URL_SCHEME`：`--input-type=module -e` 里 `await import(<Windows 绝对路径>)` 未走 file:// URL），在**未做任何改动的 baseline checkout**（`C:\Users\cheng\code\github\evals` @ `5bf9968`）上**同样失败**，与本批改动无关；Linux CI 环境不受影响 |
+| `npm run build`（EPUB + Web + validate-site） | ✓ 通过（Windows 本机实测；CI "Build & Publish" 为最终判定） |
+| `node --test tests/compare-audit.test.mjs` | ✓ 11 / 11 通过（含「指标写法对不上不被悄悄丢掉」「评估 id 能对上档案/别名/unmapped 说明」两条守卫） |
 
 ### 汇总
 
 - **新增 release**：**2** 个（`meta/muse-ember-1-1`、`google/nano-banana-3`）
 - **新增 evidence**：**14** 条 = **14 verified + 0 pending**（全部出自 Muse Ember 1.1 官方 DOM 机读表）；Nano Banana 3 为 0 条
-- **新增 benchmark id**：**3** 个（`agent-arena-index`、`arena-3d`、`muse-ember-cost-per-task`，均 new-benchmark，兜底页已生成）
+- **新增 benchmark id**：**2** 个（`arena-3d`、`muse-ember-cost-per-task`，均 new-benchmark，兜底页已生成，并已登记进 `data/compare-rules.json` 的 `unmapped_ids`）
 - **新增归档目录**：**2** 个（`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/`），各含 `page.html` + `images/` + `index.md` + `manifest.json`（含 sha256）
 - **新增厂商**：无（仍为 **18** 家）
 - **检查点**：`last_scan_at` **2026-12-08**、`last_max_release_date` **2026-12-08**（本批有 2026-12-08 新发布，**锚点前进**，窗口前移至 2026-11-24 ~ 2026-12-08）
-- **本批实际改动文件**：`data/model-releases/official/meta/muse-ember-1-1.json`、`data/model-releases/official/google/nano-banana-3.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/` —— 不涉及章节正文、构建脚本与样式
+- **本批实际改动文件**：`data/model-releases/official/meta/muse-ember-1-1.json`、`data/model-releases/official/google/nano-banana-3.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`（新 id 的 `unmapped_ids` 登记）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/` —— 不涉及章节正文、构建脚本与样式
 - **交付形态**：分支 `model-release-daily-20261208T233514Z`（自 `origin/main` = `9c01e3c` 开出）→ PR 开向 `main`，**按 Issue #357 验收条款「no automatic merge or publish」不自动合并**，交人工复核
