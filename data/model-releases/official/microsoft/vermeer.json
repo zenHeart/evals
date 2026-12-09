@@ -1,0 +1,74 @@
+{
+  "id": "vermeer",
+  "vendor_id": "microsoft",
+  "release_title": "Vermeer: Autoregressive generative modeling of microscopy（官方新增 vermeer-L-CA 与 vermeer-L-esm6B-multiscale 两个 checkpoint）",
+  "release_date": "2026-11-30",
+  "date_precision": "day",
+  "models": [
+    {
+      "id": "vermeer-l-ca",
+      "name": "Vermeer-L-CA",
+      "variant": "L 规格 + 通道增广（channel augmentation）训练版；用 ESM-C 600M 做条件，在全视野（full fields-of-view）上训练",
+      "params": "344M",
+      "context_window": null,
+      "pricing": null,
+      "modalities": [
+        "图像"
+      ],
+      "capability_summary": "微软开源的显微镜图像自回归生成模型：给定前三个参考通道（细胞核、微管、内质网）与目标蛋白质的 ESM-C 嵌入，生成对应的荧光蛋白通道，做「虚拟染色」。官方 README 把评测指标（FID、均方误差等）指向一篇尚未公开的 preprint，本 release 暂无可机读的评测数值。",
+      "key_traits": [
+        "虚拟染色",
+        "蛋白定位生成",
+        "MIT 开源",
+        "自回归生成"
+      ]
+    },
+    {
+      "id": "vermeer-l-esm6b-multiscale",
+      "name": "Vermeer-L-esm6B-multiscale",
+      "variant": "L 规格 + ESM-C 6B 条件 + 多尺度训练版（含单细胞裁剪）；官方 README 明示其条件嵌入取自 6B 的 ESM-C",
+      "params": "345M",
+      "context_window": null,
+      "pricing": null,
+      "modalities": [
+        "图像"
+      ],
+      "capability_summary": "微软开源的显微镜图像自回归生成模型：给定前三个参考通道（细胞核、微管、内质网）与目标蛋白质的 ESM-C 嵌入，生成对应的荧光蛋白通道，做「虚拟染色」。官方 README 把评测指标（FID、均方误差等）指向一篇尚未公开的 preprint，本 release 暂无可机读的评测数值。",
+      "key_traits": [
+        "虚拟染色",
+        "蛋白定位生成",
+        "ESM-C 6B 条件",
+        "多尺度训练"
+      ]
+    }
+  ],
+  "capability_tags": [
+    "ai4science",
+    "imaging",
+    "generative",
+    "protein"
+  ],
+  "primary_sources": [
+    {
+      "url": "https://github.com/microsoft/Vermeer",
+      "kind": "official_code_repo",
+      "language": "en"
+    },
+    {
+      "url": "https://huggingface.co/microsoft/vermeer-L-CA",
+      "kind": "official_model_card",
+      "language": "en"
+    },
+    {
+      "url": "https://huggingface.co/microsoft/vermeer-L-esm6B-multiscale",
+      "kind": "official_model_card",
+      "language": "en"
+    }
+  ],
+  "benchmark_evidence": [],
+  "retrieved_at": "2026-12-09",
+  "last_verified_at": "2026-12-09",
+  "status": "pending",
+  "notes": "本条是「官方权重发布」型建档：没有官方发布公告，只有官方代码仓与官方模型仓的权重，故 release 级 status=pending（占位发布，尚未收录可机读评测），benchmark_evidence 为空。\n窗口内事件（2026-11-30）：微软官方 GitHub 仓 github.com/microsoft/Vermeer 在 2026-11-30 有两次 README 提交（18:33Z 与 21:06Z）。21:06Z 那次把「Model Weights」表从直接指向单个 .ckpt 文件改为指向官方 HuggingFace 仓树，并新增两行 —— vermeer_L_CA 与 vermeer_L_esm6B_multiscale，同时补写「后者用 ESM-C 6B 嵌入做条件、训练含多尺度与单细胞裁剪，其余 checkpoint 用 ESM-C 600M、在全视野上训练」的说明；同日 18:33Z 那次删除了「LLM Agent Integration」小节。官方 HuggingFace 组织 microsoft 上这两个仓的 createdAt 均为 2026-11-30（vermeer-L-CA 20:09:33Z、vermeer-L-esm6B-multiscale 20:10:35Z），与提交时间互证。\n模型族完整时间线（官方 HuggingFace 仓 createdAt 实取）：vermeer-B 2026-04-06（112M，唯一带 MIT 许可标签与 README 的仓，README 正文只有许可声明）；vermeer-L / vermeer-L-AP / vermeer-XL 2026-05-26（344M / 344M / 777M）；官方 GitHub 仓创建于 2026-06-04。**模型族首发在窗口之前**，本条只覆盖 2026-11-30 新增的两个 checkpoint；更早的四个 checkpoint 不在增量窗口内，留待存量审计批次按官方发布日单独回查。\n官方 README 的权重表完整列出六个 checkpoint（B 112M / L 344M / L_CA 344M / L_AP 344M / L_esm6B_multiscale 345M / XL 777M），本条 models[] 只收窗口内新增的两个变体，其余四个变体不并入本条。\n规格（官方 vermeer_config.json 实取）：两个 checkpoint 均为 gpt_model=GPT-L、model_type=ca_esm_embed_mean_pool、n_max_channels=4、block_size_per_channel=256、cls_token_num=1、image_size=256、downsample_size=16、训练 115,000 步、词表 16384；vermeer-L-CA 用 esmc_600m（esm_dim=1152）、loss 施加于全部通道、通道增广开启；vermeer-L-esm6B-multiscale 用 esmc_6b（esm_dim=2560）、loss 只施加于蛋白通道、通道增广关闭、min_channels=2。上下文长度与 API 定价官方未公布，对应字段一律 null。\n为何 0 条 evidence：官方 README 明写评测指标（FID、均方误差等）见其 preprint，但该 preprint 本轮在 arXiv（题名含 Vermeer）与 bioRxiv（2026-11-01 ~ 2026-12-09）均未检索到；两个新仓的 README 返回 404（无模型卡正文），官方仓 README 也没有任何评测结果表。按「图表图片行永不自动翻 verified」与「不臆造任何数值」的红线，本条不记任何数值，也不从二手转写取值。\n官方一级来源核查记录：microsoft.ai 三个 sitemap（page-sitemap / new-sitemap / model-sitemap）均无 vermeer 条目；microsoft.ai/news 与 microsoft.ai/models 下无对应发布文；microsoft.com/en-us/research/project/vermeer 是 2011 年的同名交互式显示装置项目（UIST 2011），与本模型无关，未采信。模型存在性与规格以官方 GitHub 仓 + 官方 HuggingFace 组织为准。\n待补项：官方 preprint 或模型卡一旦公开评测数值（FID / MSE 等），按 pending → verified 的既定路径补录行级证据，并在本 release 的 revisions[] 追加一条说明。",
+  "revisions": []
+}
