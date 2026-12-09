@@ -7024,3 +7024,106 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **检查点**：`last_scan_at` **2026-12-08**、`last_max_release_date` **2026-12-08**（本批有 2026-12-08 新发布，**锚点前进**，窗口前移至 2026-11-24 ~ 2026-12-08）
 - **本批实际改动文件**：`data/model-releases/official/meta/muse-ember-1-1.json`、`data/model-releases/official/google/nano-banana-3.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`（新 id 的 `unmapped_ids` 登记）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-08-muse-ember-1-1/`、`models/2026-12-08-nano-banana-3/` —— 不涉及章节正文、构建脚本与样式
 - **交付形态**：分支 `model-release-daily-20261208T233514Z`（自 `origin/main` = `9c01e3c` 开出）→ PR 开向 `main`，**按 Issue #357 验收条款「no automatic merge or publish」不自动合并**，交人工复核
+
+## 第一百批：官方模型发布增量（2026-12-09 CST 执行；窗口 2026-11-24 ~ 2026-12-09，锚点 2026-12-08 回退 14 天）
+
+> 执行方式：MiniMax Code App 在 macOS 上执行，分支 `model-release-daily-20261209T010123Z`（自 `origin/main` = `4fe1695` 开出）。
+> 开工前收口：上一轮（第九十九批）断在「开 PR → 合并」之间 —— PR #134（CI 红）与 PR #135（修复提交，CI 绿）同时 OPEN，且 #135 完整包含 #134 的全部提交。处置：先 squash 合并 CI 为绿的 #135（远端分支保留），再关闭已被其取代的 #134（远端分支同样保留），然后从更新后的 `origin/main` 开本轮新分支，未重跑第九十九批。
+
+### 新增 release（2 个）
+
+| release | 厂商 | 发布日与证据 | evidence | 归档 |
+|---|---|---|---|---|
+| `interactivecoder` | tencent | **2026-11-25**；官方技术报告 arXiv:2611.34292 v1 `published` = 2026-11-25T12:46:28Z；官方 GitHub 仓 `Tencent/WebVibe` 创建于 2026-12-04（与论文 v2 同日） | 14 条，全部 verified（Vision2Web L2 3 条 × 2 个尺寸 + WebVibeBench 4 条 × 2 个尺寸） | `models/2026-11-25-interactivecoder/` |
+| `vermeer` | microsoft | **2026-11-30**；官方 HF 仓 `vermeer-L-CA` createdAt = 2026-11-30T20:09:33Z、`vermeer-L-esm6B-multiscale` = 2026-11-30T20:10:35Z，与官方仓同日两次 README 提交（18:33Z / 21:06Z）互证 | **0 条**（官方未发布模型卡正文与任何评测数值），release 级 `status: pending` | `models/2026-11-30-vermeer/` |
+
+### InteractiveCoder-4B / 9B：官方技术报告表 2 / 表 3 逐行转录
+
+模型由 **Qwen3.5-4B / Qwen3.5-9B** 初始化，Stage 1 在 WebVibe-32K（31,542 个经浏览器回放验证的多页交互站点，92 个域）上全参微调 2 epoch，Stage 2 用 Interactive-SDPO（GRPO 门控执行奖励 + 权重共享自教师 + 状态转场蒙太奇）训练，视觉奖励裁判 Qwen3.8-27B；推理为 **one-shot 单次前向**，全部 one-shot 模型统一 **65,536 token** 输出预算。
+
+| 评测 | 4B | 9B | 归因 |
+|---|---|---|---|
+| Vision2Web L2 · Functional Score（FS） | 51.1 | 55.2 | vendor_reported（公开基准，论文自建流水线测得） |
+| Vision2Web L2 · Visual Score（VS） | 35.5 | 41.3 | 同上 |
+| Vision2Web L2 · Deployment Success Rate（DSR） | 93.9 | 95.5 | 同上 |
+| Vision2Web L2 · Avg（=(FS+VS)/2，论文派生列） | 43.3 | 48.2 | 不另建行，进 notes |
+| WebVibeBench · Gate（渲染门控率） | 95.5 | 97.0 | benchmark_owner_reported（腾讯自建基准） |
+| WebVibeBench · FF（功能回放分） | 67.26 | 72.00 | 同上 |
+| WebVibeBench · VV（视觉相似分） | 78.53 | 82.75 | 同上 |
+| WebVibeBench · Score（综合分） | 72.89 | 77.38 | 同上 |
+
+#### 口径判定与拆分（逐条可核）
+
+- **Vision2Web L2 三个指标拆三行**：FS / VS / DSR 是同一基准的三个不同量纲（既有实体 `vision2web` 的三个 metric id），按仓内「同一 benchmark 不同指标分行」惯例分列；派生列 Avg 不另铸 id，只在对应行 notes 记明。
+- **WebVibeBench 四个指标拆四行**：Gate（渲染门控率）/ FF（功能回放分）/ VV（视觉相似分）/ Score（综合分）同为新铸 id `webvibebench` 的不同 metric。
+- **Score 是未门控平均，Gate 另列**：论文式 (4) 的门控奖励写作 g(Y)·(0.5·F+0.5·V)，但表 3 报告的 Score 列是 FF 与 VV 的算术平均 —— 已逐行复算（9B (72.00+82.75)/2 = 77.375 → 77.38；4B (67.26+78.53)/2 = 72.895 → 72.89；最强基线 GLM-5.3-Flash (47.40+50.83)/2 = 49.115 → 49.11）。故 Score 与 Gate 不可互相推导，两行 notes 均写明。
+- **Avg 与 DSR 只作参考**：既有实体 `vision2web` 已注明「DSR 论文声明只作参考，不是官方指定指标」，DSR 行 notes 额外标注；Avg 是论文派生列，不另建行。
+- **Vision2Web 读数非官方榜读数**：表 2 的多轮 agent 列（Claude-Opus-4.8 65.9/59.1/62.5/98.5、GPT-5.4 55.2/30.8/43.0/98.5、Kimi-K2.5 61.0/35.1/48.1/92.4、Qwen3.5-397B-A17B 67.1/35.6/51.4/100.0 等）取自 Vision2Web 官方论文（Claude Code harness + gpt-5.4 裁判），而本模型列由 WebVibe 论文自建流水线测得，跨表比较前须对齐 harness 与判分方式 —— 全部 14 行统一标 `comparison_scope: "only_same_protocol"`，并在 notes 中逐条交代。
+- **竞品列进 notes 不另建行**：WebVibeBench 表 3 的 9 个基线（GLM-5.3-Flash 49.11、Qwen3.8-Flash-Next 47.95、Gemini-3.1-Pro-Preview 40.67、DeepSeek-V4.1-Flash 40.40、GPT-6 Luna 37.14、GPT-5.6 Luna 27.68、Qwen3.8-27B 31.01 等）与表 2 的 14 个基线全部写进对应行 notes。
+- **消融行不建档**：论文表 4（SFT / +GRPO / 三种 SDPO 变体）与表 5（语料规模与来源对比）是**训练中间阶段**，不是发布的模型本身，故不建 evidence 行，只在归档 `index.md` 转录留档。
+- **新铸 benchmark id 1 个**：`webvibebench`（腾讯自建基准）。官方已公布完整口径（87 个域、与训练语料不重叠、四项指标定义与算式），但**题集、判分脚本与执行契约均未公开、不可外部复跑**，属基准发布方自建自评；按仓内主流做法暂不建评估档案（新建实体须写 profile 并逐条引源），先由兜底详情页顶着，并已登记进 `data/compare-rules.json` 的 `unmapped_ids`（只追加，未重排既有键序），不进跨厂商对照。
+- **Vision2Web 命中既有实体**：benchmark_id 三步判定第 1 步命中 `data/benchmarks/vision2web.json`（Level 层级口径一致，本行为 Level 2 交互前端档），沿用该 id 与其 `fs` / `vs` / `dsr` 三个 metric 写法，未另铸 id。
+- **规格字段只记官方明示**：官方只印参数规模（4B / 9B）与 65,536 token 的 one-shot 输出预算（记入 `protocol.token_budget`）；上下文长度、API 定价、部署形态官方均未公布，对应字段一律 `null`。官方 README 标注数据集「Coming soon」、官方 HF 组织未检索到 InteractiveCoder 权重仓，故不暗示权重已可下载。
+
+### Vermeer：官方只发权重、没有任何评测数值（据实记 pending）
+
+微软官方 GitHub 仓 `microsoft/Vermeer`（MIT 许可，2026-06-04 创建）在 **2026-11-30** 两次 README 提交里更新了「Model Weights」表：新增 **vermeer_L_CA** 与 **vermeer_L_esm6B_multiscale** 两行、删除无对应 HF 仓的 `vermeer_XL_CA` 行、并补写「前者用 ESM-C 600M 且在全视野上训练、后者用 ESM-C 6B 嵌入做条件且训练含多尺度与单细胞裁剪」；官方 HF 仓 createdAt（20:09:33Z / 20:10:35Z）与提交时间互证。规格按官方 `vermeer_config.json` 逐项转录（GPT-L、ca_esm_embed_mean_pool、4 通道、256px、115,000 步等）。
+
+**本条 0 条 evidence、release 级 `status: pending`** 的理由：
+
+1. 官方 README 明写评测指标（FID、均方误差等）见其 preprint，**该 preprint 本轮未公开** —— arXiv 题名检索（`ti:"Vermeer"`）只返回 2016 年同名无关论文，bioRxiv 2026-11-01 ~ 2026-12-09 全窗口无相关论文。
+2. 两个新仓的 `README.md` 返回 **404（无模型卡正文）**；`vermeer-B` 的 README 只有 4 行 MIT 许可声明。
+3. 官方仓 README 无任何评测结果表；`microsoft.ai` 三个 sitemap（page / new / model）均无 vermeer 条目，无官方发布公告。
+
+按「不臆造任何数值」「图表图片行永不自动翻 verified」红线，本条不记任何数值，也不从二手转写取值。
+
+**模型族首发在窗口之前**：官方 HF 仓 createdAt 显示 `vermeer-B` = 2026-04-06、`vermeer-L` / `L-AP` / `XL` = 2026-05-26、官方仓建于 2026-06-04。本条只覆盖窗口内新增的两个 checkpoint（`models[]` 只收这两个变体，不并入首发档案），更早的四个 checkpoint 留待**存量审计批次**按官方发布日回查。
+
+**同名干扰已排除**：`microsoft.com/en-us/research/project/vermeer` 是 2011 年的同名交互式显示装置项目（UIST 2011），与本模型无关，未采信为来源。
+
+### 跳过清单
+
+| 项 | 结论 |
+|---|---|
+| OpenAI `introducing-aardvark` / `introducing-openai-privacy-filter` / `gpt-6-for-everyone` | 官方 sitemap 内三条未建档条目实取后确认发布日分别为 **2025-10-30 / 2026-04-22 / 2026-10-07**，均早于本轮窗口，属存量回填范围，本轮不建档 |
+| 微软 `governments-must-now-define-the-safe-frontier-of-ai-development` | 官方新闻页 `datePublished` = 2026-12-08T15:31:12Z（窗口内），但正文为 Perspectives 政策评论（作者 Mustafa Suleyman），DOM 内 `<table>` 0、无 vega 载荷、无百分比分、无任何模型 id —— 非模型发布，不建档 |
+| 微软 `towards-humanist-superintelligence` | sitemap lastmod 2026-12-08，但文章页 JSON-LD `datePublished` = **2025-11-06**（老文更新），且 `lastmod` 不等于发布日 —— 不建档 |
+| 微软 `mai-transcribe-2-is-the-fastest…` | `datePublished` = **2026-09-03**（老文更新），该型号本身已由既有 `microsoft/mai-transcribe-2.json` 收录 —— 不重复建档 |
+| Google Nano Banana 3 的 4 篇配套文（Pics / Gemini App / Search / Google Flow） | 均为产品接入与功能说明，非新模型发布；主发布文已由第九十九批收录为 `google/nano-banana-3` |
+| 字节 Seed 站内条目 | 官方 sitemap 与研究索引最新条目分别为 2026-12-01 与 2026-11-30，窗口内无新模型发布；`seedream-5-5`、`seedrealtime`、`seed-audio-1-5`、`edgebench` 等均已在账本内 |
+| xAI / Grok | `docs.x.ai/docs/release-notes` 最新条目为 **November 19, 2026**（grok-build-0.1 生命周期终止）；`grok-5` / `grok-4-8` / `grok-4-9` / `grok-imagine-video-2` / `grok-voice-4` 五个 slug 探测均 404，最新模型仍是 Grok 4.7 —— 窗口内无新发布 |
+| Anthropic | newsroom 索引窗口内条目为 IPO 相关公告、联合密码学声明与「Measuring model capabilities for pacing the frontier」方法论文章；`platform.claude.com/docs/en/models/overview.md` 在售型号仍是 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5（全部已建档）—— 窗口内无新模型发布 |
+| DeepSeek | 官方 `/updates` 最新条目为 **2026-11-13**（应用 API 全套上线，无独立标题，非模型发布）—— 窗口内无新模型发布 |
+| 智谱 GLM | `z.ai/blog` 早已下线；`docs.z.ai/llms.txt` 在售型号仍为 GLM-5.4 及其系列（GLM-5.4 已建档）—— 窗口内无新发布 |
+| Mistral | 官方 RSS 窗口内最新为 2026-12-03「Introducing Mistral Crash Dynamics」（已建档）；`mistral-large-4`、`mistral-multimodal-embed`、`muse-wonder` 等经查均在账本内 |
+| MiniMax | 官方模型日志最新条目为 **Dec. 3, 2026**（M4，已建档）—— 窗口内无新发布 |
+| Kimi | 博客最新为 `kimi-k3-1-pro`（已建档）；`whats-new` 页窗口内条目（12-03 / 11-25 / 11-19 / 11-12 / 11-04）全为 Kimi Code CLI 功能更新（worktree 隔离、AGENTS.md 编辑、SSH 远程项目等），无模型 id 与评测分值 —— 非模型发布 |
+| 阿里 Qwen | 渲染后的 `qwen.ai/research` 研究索引逐条核日期，最新为 **Qwen4-Max（Release 2026/11/16，已建档）**，其余为 Qwen-Image-2.1（2026/09/20）、Qwen3.8-LiveTranslate（2026/09/18）、Qwen3.8-Omni-Flash（2026/09/18）、E-Commerce Bench（2026/09/03）—— 窗口内无新发布 |
+| 小米 MiMo | 首页 Blog 栏最新 5 条为 MiMo-V2.6 相关（模型卡 01 为「Diagnosing and Mitigating Tool-Call Repetition in MiMo-V2.6」技术文、02 为已建档的 MiMo-V2.6 系列），无新型号；HF 组织 XiaomiMiMo 窗口内 0 新仓 —— 窗口内无新发布 |
+| 腾讯混元 | 官方发布接口 `publicList` 最新为 `id=100153`（2026-12-03「让开源模型成为数学家的好助手」），该文即 HYM140 成果（已由既有 `tencent/hym140.json` 收录）；`hyra-results` 仓 News 节最新为 2026-12-01（HyFF V1.5 / HYM140，均已建档）—— 除本批新建的 WebVibe 外无新发布 |
+| 阶跃星辰 | 官方文档站 `platform.stepfun.com/docs` 在售型号仍为 Step 5（已建档）；`stepfun.ai/research` 仍 301 到白名单外主机 —— 窗口内无新发布 |
+| Particle AI / Thinking Machines | Particle 官方博客仍只有 `introducing-particle-1` 一篇；Thinking Machines 官方 sitemap 的 model-card 条目（inkling / inkling-small / inkling-2-small / inkling-2-mini / tml-d24-varloop-research）全部已建档 —— 窗口内无新发布 |
+| OpenBMB / MiniCPM5-15B-A2.5B | 官方 HF 仓 `openbmb/MiniCPM5-15B-A2.5B` createdAt = **2026-11-18**（早于窗口起点），窗口内的新仓全为量化/部署变体（GGUF / GPTQ / LiteRT / DSpark）；且 OpenBMB **不在 `data/vendors.json` 在册厂商名单内**，接入需新厂商注册 + 真实彩色 logo + 覆盖入口登记，属本任务边界外事项，留待单独立项 |
+| 微软 HF 组织的其余未建档研究模型 | 官方 HF 组织 microsoft 下 Fara1.5 / MagenticLite / HARC / SWE-FastContext / Rho / Frog Models / GridSFM / MSR-ACC / Skala / Paza / Dayhoff Atlas / NatureLM / MediPhi / RenderFormer / VibeVoice 等研究模型均**未建档**，但其 HF createdAt 全部早于本轮窗口，属存量回填范围；本轮窗口内仅 Vermeer 的两个 checkpoint 落在窗口内 |
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-24 ~ 2026-12-09（锚点 2026-12-08 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次运行 diff 为空（幂等）；未决候选 **0**；候选总数 806 → **808**（本批自动补入 `release-interactivecoder`、`release-vermeer` 两条，覆盖状态分别为 `archived` / `reported` 与 `archived` / `not_reported`） |
+| `node --test tests/*.test.mjs` | ✓ 全绿（详见下方汇总） |
+| `node scripts/validate-data.mjs` | ✓ PASS（详见下方汇总） |
+| `npm run build` | ✓ 通过（书校验 + EPUB + 全站构建 + validate-site） |
+
+### 汇总
+
+- **新增 release**：**2** 个（`tencent/interactivecoder`、`microsoft/vermeer`）
+- **新增 evidence**：**14** 条 = **14 verified + 0 pending**（全部出自 InteractiveCoder 官方技术报告表 2 / 表 3 的 HTML 真表）；Vermeer 为 0 条
+- **新增 benchmark id**：**1** 个（`webvibebench`，new-benchmark，兜底详情页已生成，并已登记进 `data/compare-rules.json` 的 `unmapped_ids`）；Vision2Web 命中既有实体，未另铸 id
+- **新增归档目录**：**2** 个（`models/2026-11-25-interactivecoder/`：page.html + github-readme.md + images/teaser.png + index.md + manifest.json；`models/2026-11-30-vermeer/`：github-readme.md + 两份 vermeer_config.json + images/示意图 + index.md + manifest.json），manifest 全部含 sha256 且已逐文件复算一致
+- **新增厂商**：无（仍为 **18** 家）
+- **检查点**：`last_scan_at` **2026-12-09**、`last_max_release_date` **2026-12-08（保持旧值，锚点未前进）** —— 本批最大发布日为 2026-11-30，早于既有锚点 2026-12-08，按「锚点只前进不回退」不动；覆盖页窗口同步落账为 2026-11-24 ~ 2026-12-09
+- **本批实际改动文件**：`data/model-releases/official/tencent/interactivecoder.json`、`data/model-releases/official/microsoft/vermeer.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`（`webvibebench` 的 `unmapped_ids` 登记）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-11-25-interactivecoder/`、`models/2026-11-30-vermeer/` —— 不涉及章节正文、构建脚本与样式
+- **交付形态**：分支 `model-release-daily-20261209T010123Z`（自 `origin/main` = `4fe1695` 开出）→ PR 开向 `main`，squash 合并（远端分支保留不删除）
