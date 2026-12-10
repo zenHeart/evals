@@ -7127,3 +7127,78 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **检查点**：`last_scan_at` **2026-12-09**、`last_max_release_date` **2026-12-08（保持旧值，锚点未前进）** —— 本批最大发布日为 2026-11-30，早于既有锚点 2026-12-08，按「锚点只前进不回退」不动；覆盖页窗口同步落账为 2026-11-24 ~ 2026-12-09
 - **本批实际改动文件**：`data/model-releases/official/tencent/interactivecoder.json`、`data/model-releases/official/microsoft/vermeer.json`、`data/model-releases/official/README.md`（本批批次节）、`data/compare-rules.json`（`webvibebench` 的 `unmapped_ids` 登记）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-11-25-interactivecoder/`、`models/2026-11-30-vermeer/` —— 不涉及章节正文、构建脚本与样式
 - **交付形态**：分支 `model-release-daily-20261209T010123Z`（自 `origin/main` = `4fe1695` 开出）→ PR 开向 `main`，squash 合并（远端分支保留不删除）
+
+## 第一百零一批：官方模型发布增量（2026-12-10 CST 执行；窗口 2026-11-24 ~ 2026-12-09，锚点 2026-12-08 回退 14 天）
+
+> 执行方式：MiniMax Code App 在 cwr 上执行，分支 `model-release-daily-20261209T233146Z`（自 `origin/main` = `b5096812` 开出，隔离 worktree）。
+> 开工前收口：`origin/main` 与本地 `main` 长期分叉，先 `git fetch origin --prune` 再从 `origin/main` 开分支；`gh pr list --state open` 为空（上一批 PR #135 已由人工 squash 合并，CI 三项全绿），无待合并残留，本批未重跑任何既有批次。
+
+### 新增 release（0 个）
+
+**本批零新增**：18 家在册厂商官方通道逐家实取，窗口内**没有任何未建档的模型发布**。窗口内出现的 6 条官方发布全部命中「已建档 / 非模型发布 / 窗口外」三类之一，逐条取证见下方「窗口内官方发布逐条裁决」。
+
+### 窗口内官方发布逐条裁决（取证到发布日一级来源）
+
+| 官方发布 | 发布日证据 | 裁决 |
+|---|---|---|
+| OpenAI《Introducing ChatGPT Images 2.0》 | 页面印刷日期 **April 21, 2026**（`openai.com/index/introducing-chatgpt-images-2-0/` 的正文日期行）；正文自述「This post introduced ChatGPT Images 2.0. For the latest image experience: Learn about ChatGPT Images 2.5」 | **窗口外**（2026-04-21 < 窗口起点 2026-11-24）→ 不建档。`sitemap.xml/release/` 的 `<lastmod>2026-12-09` 是全站重渲染刷新，**不可作发布日**（沿用第四十九批以来结论） |
+| OpenAI《Introducing Aardvark: OpenAI's agentic security researcher》 | 页面印刷日期 **October 30, 2025**，正文含 **March 6, 2026** 更新（改为 Codex Security） | **窗口外**（首发 2025-10-30）→ 不建档；且属产品/智能体研究发布，非新模型 |
+| OpenAI《Introducing upgrades to Codex》 | 页面印刷日期 **September 15, 2025** | **窗口外**（2025-09-15）→ 不建档 |
+| Microsoft **MAI Voice 2** 模型页 | `microsoft.ai/models/mai-voice-2/` 的 JSON-LD `datePublished` = **2026-07-23T16:25:00+00:00**（`dateModified` = 2026-11-25T11:14:29Z） | **窗口外**首发（2026-07-23）+ **已建档**：`microsoft/mai-voice-2-1.json`（发布日 2026-10-01，`primary_sources` 即指同一官方模型页）→ 不重复建档 |
+| Microsoft **MAI Cyber 2 Flash** 模型页 | JSON-LD `datePublished` = **2026-05-06T16:23:00+00:00** | **窗口外**（2026-05-06）→ 不建档 |
+| Mistral《Keyrings and TextOrca》 | JSON-LD `datePublished` = **2026-12-02T10:46:44.258Z** | **窗口内但不建档**：水印/检测**方法研究文**，非模型发布；其 Control 列读数出自论文自有 harness（8×B200、TP8、FP8 KV、131k 上下文、T=1.0、256-token 输出），外部不可复跑；其中 Terminal-Bench 4.0 只跑 **24 道非 GPU 子集**任务，与账本既有的同版本整集读数（28.3%）并存会使该基准对照退化为「同版本多档无法确定」而被 `pickOne` 判为 MULTI 排除；BrowseComp 只跑 rows 0–199 且上下文溢出计 0；DeepSWE 61.7 已在账本。**全部数值保留备查，本批不建档**（与第九十八批同口径） |
+| ByteDance **Seedream 5.5** | 已建档 `doubao/seedream-5-5`（发布日 2026-11-09） | **已建档** → 不重复建档 |
+| ByteDance **SeedRealtime 音视频全双工** | 官方页正文 `Date 2026-08-05` | **已建档**（`doubao/seedrealtime`，2026-08-05）→ 不重复建档 |
+| ByteDance **Seed Audio 1.5** | 官方页正文 `Date 2026-11-30` | **已建档**（`doubao/seed-audio-1-5`，2026-11-30）→ 不重复建档 |
+| ByteDance **Seed STEM** | 官方 sitemap `<lastmod>` 2026-12-01，正文为 Seed STEM **Fellows Program 招聘/项目公告** | **非模型发布**（人才项目页，无新模型、无评测读数）→ 不建档 |
+| Thinking Machines **Tinker Serving: Public Beta** | 页面印刷日期 **Dec 9, 2026**（在窗口内） | **非模型发布**：是 Tinker 平台的服务化能力上线（推理托管入口），可服务模型清单（Inkling 2 Small / Inkling 2 Mini / GLM-5.3 / DeepSeek-V4.1-Flash-1017 / Qwen3.8-27B 等）**全部已建档**，本次未发布任何新模型 → 不建档 |
+| Thinking Machines《Training a Scalable Forecasting Agent》 | 页面印刷日期 **Nov 24, 2026**（在窗口内） | **非新模型发布**：客座研究文，评测对象为**已建档**的 Inkling 2 Small（`thinking-machines/inkling-2-small`，2026-11-05），属既有模型的评测文章而非新模型发布；其 mean log score 等读数为论文自有 forecasting 任务集口径、非标准公开基准 → 不建档 |
+
+### 逐家巡检结论（窗口 2026-11-24 ~ 2026-12-09，18 家在册厂商全部实取）
+
+| 厂商 | 实取通道与窗口内命中 | 结论 |
+|---|---|---|
+| **OpenAI** | 官方 RSS `openai.com/news/rss.xml` 全量 **1453** 条，窗口内 **28** 条逐条判读（研究随笔 / 客户故事 / 产品与 API 功能 / 合作与政策项），**无新的未建档模型发布**；`sitemap.xml/release/` 89 条 `<loc>` 逐条与账本对账，新出现的 slug（`introducing-chatgpt-images-2-0`、`introducing-aardvark`、`introducing-upgrades-to-codex`、`safety-gym`、`sora-2`、`gpt-5-safe-completions`、`introducing-indqa`）逐个取一级页面判读发布日，**全部窗口外或非模型发布**（见上表）；`safety-gym` 印刷日期为 **November 21, 2019**（`<lastmod>2026-12-08` 系重渲染） | 无新发布 |
+| **Anthropic** | `platform.claude.com/docs/en/models/overview` 全量 `releasedOn` 枚举 —— 在架 Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable 5.2 / Mythos 5.2 **全部已建档**，**窗口内无新模型登记** | 无新发布 |
+| **Google / DeepMind** | `blog.google/rss/` 窗口内 **20** 条（Nano Banana 3 系列 5 条已建档、癌症研究合作、Quantum AI 驻 MIT、Gemini Notebook 质量提升、AI Ultra 接入编码 agent、Year in Search 等，均为产品/合作/研究项）；`deepmind.google/blog/rss.xml` 窗口内 3 条（CellGemma 2026-12-01 已建档、Mass Spec Skills 2026-11-24 已建档、2026-12-08 一条非模型项） | 无新发布 |
+| **Microsoft** | 三个 sitemap 全扫：`model-sitemap.xml` 8 条（MAI Voice 2 / Image 2.7 / Thinking 1 / Realtime 1 / Cyber 2 Flash / Transcribe 2.5 / Code 2 —— **全部已建档**）、`new-sitemap.xml` 48 条（**均为新闻/产品页**）、`model-sitemap` 的 `mai-voice-2` 与 `mai-cyber-2-flash` 取 JSON-LD `datePublished` 落在窗口外 | 无新发布 |
+| **Mistral** | 官方 RSS `mistral.ai/rss.xml` 窗口内 4 条：Crash Dynamics（2026-12-03，**已建档**）、Mistral Multimodal Embed（2026-11-30，**已建档**）、Voxtral Transcribe 3 技術深潜（2026-12-01，已建档 `mistral/voxtral-3`）、Keyrings/TextOrca（2026-12-02，方法研究文不建档）；`docs.mistral.ai` 模型总表 Keyrings/TextOrca **出现 0 次**（非上架模型），Voxtral / Transcribe 命中已建档条目 | 无新发布 |
+| **字节跳动 Seed** | `seed.bytedance.com/sitemap.xml` 38 条逐条与账本对账：Seedream 5.5 / Seedream 5.0 Pro / Seed Audio 1.5 / Seed Audio 1.0 / Seedance 2.5 / SeedRealtime / Seed2.1 / Seed3D 2.0 **全部已建档**，其余为 Seed Music 产品页、招聘、EdgeBench 基准文与产品页；窗口内新 slug 仅 Seed STEM（非模型发布） | 无新发布 |
+| **MiniMax** | `platform.minimax.io/docs/release-notes/models`（`dateModified` 2026-12-03，MiniMax M4 **已建档**）+ `www.minimax.io/news` 索引唯一条目 MiniMax Speech 2.8（`datePublished` **2026-01-23**，**已建档** `minimax/minimax-speech-28`） | 无新发布 |
+| **腾讯混元** | 官方仓 `Tencent-Hunyuan/Hyra-results` 仓根 README「News」台账窗口内 2 条：2026-11-26（HyFF Mat-Pro-V1.5，**已建档** `tencent/hyff-v1-5`）、2026-12-01（Hyra / HYM140，**已建档**） | 无新发布 |
+| **xAI** | `docs.x.ai/docs/models` 模型总表与 release notes 窗口内无新模型登记（Imagine Image Quality 退役项属平台公告） | 无新发布 |
+| **智谱 GLM** | `docs.z.ai/llms.txt` 窗口内 0 条新日期；在架型号与账本一致 | 无新发布 |
+| **DeepSeek** | `api-docs.deepseek.com/updates` 窗口内 0 条新发布条目 | 无新发布 |
+| **Kimi / 月之暗面** | `platform.moonshot.ai/docs/intro` 与官方博客索引窗口内无新模型发布；`huggingface.co/moonshotai` 窗口内命中均为 PR/提交事件，非新模型仓 | 无新发布 |
+| **阶跃星辰** | 官方文档站在售型号仍为已建档的 Step 5；官方 news 页窗口内无新发布 | 无新发布 |
+| **小米 MiMo** | `mimo.xiaomi.com/blog` 窗口内 0 条新模型发布（MiMo-V2.6 系列已建档）；HF `XiaomiMiMo` 组织窗口内无新模型仓 | 无新发布 |
+| **Meta** | 官方博客窗口内条目为教育/资金/合作类，非模型发布；既有模型均在账本 | 无新发布 |
+| **Thinking Machines** | `thinkingmachines.ai/news/` 窗口内 2 条：Tinker Serving 公测（**平台服务化，非新模型**）、Forecasting Agent 客座文（评测对象 Inkling 2 Small **已建档**）；官方 sitemap 的 model-card 条目（inkling / inkling-small / inkling-2-small / inkling-2-mini / tml-d24-varloop-research）全部已建档 | 无新发布 |
+| **Particle AI** | 官方博客仍只有 `introducing-particle-1` 一篇 | 无新发布 |
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-24 ~ 2026-12-09（锚点 2026-12-08 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；连续两次运行 diff 为空（幂等） |
+| `node --test tests/*.test.mjs` | **190 / 191 通过**；唯一失败为 `tests/learning-agent-run-eval.test.mjs:125`「importing the evaluator produces no CLI output or process exit」，报错 `ERR_UNSUPPORTED_ESM_URL_SCHEME`（Windows 绝对路径被当作 ESM specifier，Received protocol 'c:'）—— **与本批改动无关且为 Windows 平台既有缺陷**：以 `git stash` 撤除本批全部改动、在纯净 `origin/main`（`b5096812`）上复跑该用例，**报错完全相同**；该用例在 Linux CI 上正常通过，故本批按「CI 复核」口径记，不视为回归 |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 308（official 294）/ evidence edges 5718 |
+| `npm run audit:compare` | ✓ 0 孤儿 |
+| `npm run audit:sources:strict` | ✓ 通过 |
+| `npm run sync:skills:check` | ✓ 技能镜像无漂移，与 canonical 完全一致 |
+| `npm run validate`（书校验） | ✓ 通过 |
+| `npm run build:epub:official` / `build:web` / `validate:site` | ✓ 全链通过 |
+
+### 汇总
+
+- **新增 release**：**0** 个
+- **新增 evidence**：**0** 条
+- **新增 benchmark id**：**0** 个
+- **新增归档目录**：**0** 个
+- **新增厂商**：无（仍为 **18** 家）
+- **检查点**：`last_scan_at` **2026-12-09**、`last_max_release_date` **2026-12-08（保持旧值，锚点未前进）** —— 本批无窗口内新发布，锚点按「只前进不回退」不动；覆盖页窗口同步落账为 2026-11-24 ~ 2026-12-09
+- **本批实际改动文件**：`data/model-coverage.json`（入口扫描状态与内容哈希回写）、`data/model-releases/official/README.md`（本批批次节）—— 不涉及章节正文、构建脚本与样式
+- **取证缺口（如实记录）**：`x.ai/news` 与 `x.ai/sitemap.xml` 判 **403**、`x.ai/news/rss.xml` 判 **404**；`ai.meta.com/blog/rss/` 判 **400**；`stepfun.ai/research` **307** 跳到站外白名单域名；`z.ai/blog` 与 `/rss.xml` 判 **404**；`qwen.ai/research`、`seed.bytedance.com/en/blog`、`mimo.xiaomi.com/blog` 为纯客户端渲染 / 静态壳（已改走 sitemap / API / 官方文档页完成巡检）；`qwen.ai` / `seed.bytedance.com` / `kimi.com` / `minimax.io` / `hy.tencent.com` 无 RSS 出口。以上状态由扫描器如实写进 `data/model-coverage.json`
+- **交付形态**：分支 `model-release-daily-20261209T233146Z`（自 `origin/main` = `b5096812` 开出）→ PR 开向 `main`，**按 Issue #357 验收条款「no automatic merge or publish」不自动合并**，交人工复核
