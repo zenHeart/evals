@@ -7202,3 +7202,110 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **本批实际改动文件**：`data/model-coverage.json`（入口扫描状态与内容哈希回写）、`data/model-releases/official/README.md`（本批批次节）—— 不涉及章节正文、构建脚本与样式
 - **取证缺口（如实记录）**：`x.ai/news` 与 `x.ai/sitemap.xml` 判 **403**、`x.ai/news/rss.xml` 判 **404**；`ai.meta.com/blog/rss/` 判 **400**；`stepfun.ai/research` **307** 跳到站外白名单域名；`z.ai/blog` 与 `/rss.xml` 判 **404**；`qwen.ai/research`、`seed.bytedance.com/en/blog`、`mimo.xiaomi.com/blog` 为纯客户端渲染 / 静态壳（已改走 sitemap / API / 官方文档页完成巡检）；`qwen.ai` / `seed.bytedance.com` / `kimi.com` / `minimax.io` / `hy.tencent.com` 无 RSS 出口。以上状态由扫描器如实写进 `data/model-coverage.json`
 - **交付形态**：分支 `model-release-daily-20261209T233146Z`（自 `origin/main` = `b5096812` 开出）→ PR 开向 `main`，**按 Issue #357 验收条款「no automatic merge or publish」不自动合并**，交人工复核
+
+## 第一百零二批：官方模型发布增量 + 存量补录（2026-12-10 CST 执行；窗口 2026-11-24 ~ 2026-12-10，锚点 2026-12-08 回退 14 天）
+
+> 执行方式：MiniMax Code App 在 cwr 上执行，分支 `model-release-daily-20261210T010129Z`（自 `origin/main` = `e0a3bc5` 开出）。
+> 开工前收口：`gh pr list --state open` 发现**上一轮（第一百零一批）断在「开 PR → 合并」之间**（PR #137 为 OPEN、head 分支 `model-release-daily-20261209T233146Z` 比本地当前分支更新）→ 按 Step 0 的 **A 情况**先确认该 PR 的 CI「Build & Publish」为绿（`Build EPUB & Web` pass、run 48442813355 success），再 squash 合并（远端分支保留不删），然后从更新后的 `origin/main` 开本轮分支。**未重跑那一批**。
+
+### 新增 release（0 个）
+
+**本批零新增**：18 家在册厂商官方通道逐家实取，窗口内**没有任何未建档的模型发布**。窗口内出现的官方发布全部命中「已建档 / 非模型发布 / 窗口外」三类之一，逐条取证见下方逐家巡检表。
+
+本批因此把重心放在**存量补录**上：把 2026-11-30 provenance audit 因「来源 locator 为空」而整体降级为 `pending` 的旧档评测行，按官方发布页**正文明文**逐条核回绝对分值并升级为 `verified`。
+
+### 逐家巡检结论（窗口 2026-11-24 ~ 2026-12-10，18 家在册厂商全部实取）
+
+| 厂商 | 实取通道与窗口内命中 | 结论 |
+|---|---|---|
+| **OpenAI** | 官方 RSS `openai.com/news/rss.xml` 全量 **1453** 条，窗口内 **28** 条逐条判读（研究随笔 / 客户故事 / 产品与 API 功能 / 合作与政策项），无新的未建档模型发布；`sitemap.xml/release/` **89** 条 `<loc>` 逐条与账本对账，账本外的新 slug（`introducing-chatgpt-images-2-0` `introducing-aardvark` `introducing-upgrades-to-codex` `safety-gym` `sora-2` `gpt-5-safe-completions` `introducing-indqa` `jukebox` `dall-e-2` `dall-e-3` `microscope` `roboschool`）逐个取一级页面判读印刷日期——**全部窗口外**（2017–2025，最新为 `introducing-indqa` 2025-11-03）或非模型发布 | 无新发布 |
+| **Anthropic** | `platform.claude.com/docs/en/models/overview.md`（20 KB `.md` 变体直出）在架阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 **全部已建档**；`anthropic.com/news` 索引窗口内条目为 IPO 定价 / 合作 / 政策类，无模型发布 | 无新发布 |
+| **Google / DeepMind** | 三条 RSS 全扫：`blog.google/rss/` 20 条 + `blog.google/innovation-and-ai/technology/ai/rss/` 12 条 + `deepmind.google/blog/rss.xml` 100 条；窗口内模型类条目只有 Nano Banana 3（2026-12-08，**已建档**）、CellGemma（2026-12-01，**已建档**）、Mass Spec Skills（2026-11-24，**已建档**），其余为产品 / 合作 / 研究项 | 无新发布 |
+| **Microsoft** | `new-sitemap.xml` 48 条 + `model-sitemap.xml` 8 条全扫：MAI Voice 2 / Image 2.7 / Thinking 1 / Realtime 1 / Cyber 2 Flash / Transcribe 2.5 / Code 2 **全部已建档** | 无新发布 |
+| **Mistral** | 官方 RSS `mistral.ai/rss.xml` 99 条，窗口内 **6** 条：Crash Dynamics（**已建档**）/ Mistral Multimodal Embed（**已建档**）/ Voxtral Transcribe 3（**已建档**）/ Keyrings & TextOrca（2026-12-02，水印检测**方法研究文**，非模型发布）/ Content authenticity and detection tools（2026-12-02，**产品工具**发布）/ GLM-5.4 is now available on Mistral Cloud（2026-12-02，**别家模型 day-zero 分销**，GLM-5.4 本身**已建档**） | 无新发布 |
+| **字节跳动 Seed** | `seed.bytedance.com/sitemap.xml` **38** 条逐条与账本对账：Seedream 5.5 / Seed Audio 1.5 / SeedRealtime / Seed2.1 / Seed3D 2.0 **全部已建档**；其余为 Seed STEM 挑战赛、校招与人才公告、EdgeBench 基准文（基准发布，官方榜单只收别家模型） | 无新发布 |
+| **MiniMax** | `platform.minimax.io/docs/release-notes/models` 倒序条目最新仍为 **Dec. 3, 2026 · MiniMax M4**（**已建档**）；`minimax.io/news` 索引唯一条目 Speech 2.8（**已建档**） | 无新发布 |
+| **腾讯混元** | 官方博客接口 `POST https://api.hunyuan.tencent.com/api/blog/publicList`（**16** 条）逐条取 `displayPublishTime`：100153《让开源模型成为数学家的好助手》（2026-12-03，HyProver + HYM140）**已建档**为 `tencent/hym140`（发布日 2026-12-01、6 条 evidence 全 verified，正文即取自该接口 id=100153）、100152 HyBioBench（2026-11-30，**已建档**）、100145 Hy4 flash（2026-11-16，**已建档**）；另直读 `Tencent-Hunyuan/hyra-results` 仓根 README「## News」台账（2026-12-01 / 11-26 / 11-20 三条）逐条对账 | 无新发布 |
+| **xAI** | `x.ai/news` 静态 GET **403** → 改用**内置浏览器渲染**（落点 `spacexsi.com/news`），取到完整「Latest updates + Timeline + Archive」三段：最新模型发布仍是 **Grok 4.7（2026-09-21，已建档）**，其后是 Partner Network（2026-10-22，公司公告）；`docs.x.ai/docs/models` 与 `/docs/release-notes` 的页脚日期（Dec 8 / Dec 7, 2026）经逐条核对**只是文档站整页更新时间戳**，不是发布日 | 无新发布 |
+| **智谱 GLM** | `docs.z.ai/llms.txt`（9 KB）+ `docs.z.ai/guides/llm/glm-5`（378 KB）直取，在架型号 GLM-5.4 / 5.3-Flash / 5.3-FlashX / 5.3-FlashX-Legal / 5.3 / 5.2 / 5-Turbo **全部已建档** | 无新发布 |
+| **DeepSeek** | `api-docs.deepseek.com/updates` 窗口内 **0** 条新发布条目（最新仍为 2026-11-13，早于窗口） | 无新发布 |
+| **Kimi** | `platform.moonshot.ai/docs/pricing` + `/docs/guide/models` 在架 Kimi K3.1 Pro（**已建档**）；`www.kimi.com/en/blog/` 10 篇（kimi-k3-1-pro / kimi-k3 / perception-bench / kimi-k2-6 …）**全部已建档**；`kimi-code/whats-new.html` 窗口内两条（2026-12-03、2026-11-25）为 CLI / 应用功能更新（worktree、工作区切换、AGENTS.md 编辑），非模型发布 | 无新发布 |
+| **阶跃星辰** | `platform.stepfun.com/docs/llms.txt` + 官网 SPA 自有 bundle（`www.stepfun.com/assets/index-*.js` 内容对象）解出**全部 21 篇**官方文章名册与日期，最新为 **Step 5（2026-12-01，已建档** `stepfun/step-5`，发布日取 2026-11-30）**；其余 20 篇为 Preview / StepAudio 3 / 合作 / 端侧系列，均已建档或非模型发布 | 无新发布 |
+| **小米 MiMo** | `mimo.xiaomi.com/blog` 窗口内 **0** 条新模型发布（MiMo-V2-Flash / V2.6 系列**已建档**）；HF `XiaomiMiMo` 组织窗口内无新模型仓 | 无新发布 |
+| **Meta** | `research.meta.ai/blog/` 逐篇取 JSON-LD `datePublished`：最新 `muse-ember-1-1`（2026-12-08，**已建档**）；Muse Wonder / Muse Spark 1.3 / Muse Voice Transcribe / Muse Glimmer 等全部**已建档** | 无新发布 |
+| **Thinking Machines** | `thinkingmachines.ai/news/` **17** 篇逐篇取 JSON-LD `datePublished`：窗口内仅 Tinker Serving 公测（2026-12-09，平台服务化，非新模型）与 Forecasting Agent 客座文（2026-11-24，评测对象 Inkling 2 Small **已建档**）；官方 sitemap 的 5 个 model-card 条目**全部已建档** | 无新发布 |
+| **Particle AI** | `particle.ai/blog/introducing-particle-1` 仍是官方博客唯一一篇 | 无新发布 |
+
+### 查漏：官方 HF / GitHub 组织（11 个 HF 组织 + 3 个 GitHub 组织）
+
+窗口内新建仓逐个判别，**全部**命中「已建档模型 / 量化或子仓变体 / 工具链与基准仓 / 研究仓」四类，无未建档模型发布：
+
+- `tencent` 15 个：`WePocketModel1.0-*`（已建档 `wepocketmodel-1-0`）、`Tencent-Yuanbao-Reranker-v1.5-*`（已建档 `yuanbao-reranker-v1-5`）、`Hy-Embodied-Apexio-1.0` 及其 10 个子变体仓（已建档 `hy-embodied-apexio-1-0`）、`OmniEVIE-4B`（已建档 `omnievie-4b`）
+- `Qwen` 2 个：`Qwen4-35B-A3B`（已建档 `qwen4-35b-a3b`，发布日 2026-12-04）及其 FP8 量化版
+- `microsoft` 10 个：`Sico-GUI-{0.8B,2B,4B,9B}`（已建档 `sico-gui`）、`vermeer-L-*`（已建档 `vermeer`）、`CogACT2-*`（已建档 `cogact2`）
+- `Tencent-Hunyuan` GitHub 4 个新仓：`HyBioBench`（基准，已建档 `hybiobench`）、`InfraDev`（基准仓）、`RiRoPE`（OLMo-3 稀疏注意力**训练研究配方仓**，README 的待办项仍写「upload checkpoint to HF」，无权重发布）、`Hy-Embodied-Apexio-1.0`（已建档）
+- `zai-org` / `moonshotai` / `mistralai` / `thinkingmachines` / `XiaomiMiMo` / `MiniMaxAI` / `meta-llama` / `stepfun-ai` / `QwenLM` 窗口内 **0** 个新建仓
+
+### 本批重点：6 条 pending → verified（存量补录，零新增 release）
+
+2026-11-30 的 provenance audit 把一批旧档评测行整体降级为 `pending` 并清空了数值，理由是「来源 locator 为空」。本批复查发现**这些行的官方页面仍然活着且正文印着绝对分值**，只是原档没留下定位信息。本批逐条重新实取原页、逐字核回、补齐 locator 后转 `verified`。
+
+| release | 基准 | 值 | 一级来源与正文原句 | 同句竞品读数（记入 notes） |
+|---|---|---:|---|---|
+| `openai/gpt-4o-mini` | MMLU | 82.0% | `openai.com/index/gpt-4o-mini-advancing-cost-efficient-intelligence/` — 「scoring 82.0% on MMLU, a textual intelligence and reasoning benchmark」 | Gemini Flash 77.9%、Claude Haiku 73.8% |
+| `openai/gpt-4o-mini` | MGSM | 87.0% | 同页 — 「On MGSM, measuring math reasoning, GPT-4o mini scored 87.0%」 | Gemini Flash 75.5%、Claude Haiku 71.7% |
+| `openai/gpt-4o-mini` | HumanEval | 87.2% | 同页 — 「GPT-4o mini scored 87.2% on HumanEval, which measures coding performance」 | Gemini Flash 71.5%、Claude Haiku 75.9% |
+| `anthropic/claude-2` | HumanEval | 71.2% | `anthropic.com/news/claude-2` — 「Claude 2 scored a 71.2% up from 56.0% on the Codex HumanEval」 | 上一代 Claude 56.0% |
+| `anthropic/claude-2` | GSM8K | 88.0% | 同页 — 「On GSM8k … Claude 2 scored 88.0% up from 85.2%」 | 上一代 Claude 85.2% |
+| `mistral/mistral-large-2` | MMLU | 84.0% | `mistral.ai/news/mistral-large-2407/` — 「on MMLU, **the pretrained version** achieves an accuracy of 84.0%」 | 官方称在 performance/cost Pareto 上另立新点，未印竞品分 |
+
+口径说明（逐条按事实记，不抹平）：
+
+1. **六行的 `evidence_type` 由 `table` 改为 `text`** —— 取数来源是官方发布页的**正文散文明文**，不是 DOM 表；`locator` 相应填 `heading` + `quote_snippet`（原句照录，含竞品对比数字）。
+2. **Mistral MMLU 84.0% 官方明示是「the pretrained version」（预训练版本）**，不是微调后的 API 版本，该限定已写进该行 notes 与 release 描述；官方正文只印了 GSM8K 为 8-shot、MATH 为 0-shot（no CoT），**未印 MMLU 的 shot 数**，故该行不记 shot 数（原档 notes 里的「5-shot」缺乏正文依据，未予沿用）。
+3. **官方原句把基准写作「the Codex HumanEval」**，归档照录原名，账本按站内既有 benchmark id 记为 `humaneval`。
+4. **竞品同句读数只进 notes**，不另建行（竞品不在本 release 的 `models[]` 内）。
+
+### 维持 pending 的部分（本批不转写，理由逐条可核）
+
+- **gpt-4o-mini 的 MATH / GPQA**：官方对比图才印绝对分值，该图由 Next.js RSC 以 **CSS 背景图**承载（静态 HTML 内 `<img>` 计数 0、`vegaLiteSpec` 计数 0），静态不可机读 → 按「图表图片行永不自动翻 verified」维持 pending，不做视觉转写。
+- **mistral-large-2 的 HumanEval / GSM8K / MATH**：绝对分值只存在于官方配图内（位图级 WebP）→ 维持 pending；**原图已按魔数校验后原样归档**（`models/2024-07-24-mistral-large-2/images/`），并在 manifest 中标出图注对应关系（`figure-03.webp` = code generation、`figure-04.webp` = MultiPL-E、`figure-05.webp` = GSM8K(8-shot) 与 MATH(0-shot, no CoT)），供后续人工读图批次直接使用。
+- **grok-1 / grok-2 的 8 条行**：`x.ai/blog/grok-1` 与 `x.ai/blog/grok-2` 现均返回 **404**（xAI 已把旧博客路径迁到 `/news/<slug>`，旧公告页未在新站重建；`x.ai/news/announcing-grok`、`open-release-of-grok-1`、`grok-2-beta-release` 等推测 slug 亦全部 404）→ **找不到官方一级来源，本批不核回、不建新行、不猜路径**。两档的 `primary_sources` 链接失效已如实记录，待人工确认新地址后走勘误流程。
+- **llama-3-2 的 3 条行**：`ai.meta.com/blog/llama-3-2-connect-2024-vision-mobile-devices/` 现返回 **404**（Meta AI 博客改版）→ 同上维持 pending。
+
+### 新增归档目录（3 个）
+
+| 归档目录 | 来源 | 内容 |
+|---|---|---|
+| `models/2024-07-18-gpt-4o-mini/` | `openai.com/index/gpt-4o-mini-advancing-cost-efficient-intelligence/` | `page.html`（366 KB）+ `index.md` + `manifest.json`（含逐文件 sha256） |
+| `models/2023-07-11-claude-2/` | `anthropic.com/news/claude-2` | `page.html`（152 KB）+ `index.md` + `manifest.json` |
+| `models/2024-07-24-mistral-large-2/` | `mistral.ai/news/mistral-large-2407/` | `page.html`（174 KB）+ `images/`（12 张 WebP，按魔数校验后归档）+ `index.md` + `manifest.json` |
+
+> 归档纪律：图片下载**逐个校验魔数**（RIFF/WEBP、PNG），非图片一律不落盘（Mistral 页 1 张装饰性 GIF 魔数校验不通过，未归档）；`manifest.json` 的 `files[]` 逐项记 `sha256` 与 `bytes`。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-24 ~ 2026-12-10（锚点 2026-12-08 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过；未决候选 **0**（809 条候选：373 条挂到 release、436 条有排除原因） |
+| `node scripts/validate-model-coverage.mjs` | ✓ 通过（既无 release 也无 `exclusion_reason` 者 **0**） |
+| `node scripts/compare-audit.mjs` | ✓ `undecided 0 / stranded 0 / orphans 0`；各域可计分条数基线（纯净 `origin/main` = `e0a3bc5`）→ 本批：coding 537→539、knowledge-reasoning 662→665，其余七域（office-business 67、computer-use 89、research-search 79、vision-documents 277、chinese-longform-writing 16、quant-finance 21）**逐字不变**——与本批 6 条补录的归属一致（2 条 HumanEval 落 coding，4 条 MMLU/MGSM/GSM8K 落 knowledge-reasoning） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 308（official 294）/ evidence edges 5718 |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（缺 source_url 0 / 缺 locator 0 / 非 A·B 来源 0 / pending 带数值 0 / 重复 id 0） |
+| `node --test tests/*.test.mjs` | ✓ 全部通过（含「全库：每个领域里都有可计分官方数值的两个模型不会因指标对不上而 0 比 0」与两条真实数据回归用例——本批给三个模型回填同一批公共基准后，原断言仍成立，无夹具失效） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本轮只更新了 `.claude/skills/` 下的 canonical 定义，已单向同步） |
+| `npm run build`（EPUB + Web + validate-site） | ✓ 通过 |
+
+### 汇总
+
+- **新增 release**：**0** 个（增量窗口 2026-11-24 ~ 2026-12-10 内 18 家官方通道无未建档模型发布）
+- **新增 evidence**：**0** 条新增行；**6 条**既有 pending 行就地核验为 verified（gpt-4o-mini 3 条 + claude-2 2 条 + mistral-large-2 1 条）
+- **新增 benchmark 实体**：**0** 个（mmlu / mgsm / humaneval / gsm8k 四个 id 早就有实体，无孤儿）
+- **新增归档目录**：**3** 个（gpt-4o-mini / claude-2 / mistral-large-2，均为存量补录的取数依据）
+- **新增厂商**：无（仍为 **18** 家）
+- **勘误**：3 个 release 的 `revisions[]` 各追加条目（字段级修订 + 翻转行清单 + 维持 pending 的理由）
+- **本批实际改动文件**：`data/model-releases/official/openai/gpt-4o-mini.json`、`data/model-releases/official/anthropic/claude-2.json`、`data/model-releases/official/mistral/mistral-large-2.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2024-07-18-gpt-4o-mini/`、`models/2023-07-11-claude-2/`、`models/2024-07-24-mistral-large-2/`、`.claude/skills/ingest-releases/references/discovery-channels.md`（xAI 通道经验回写）及其单向镜像 —— **不涉及**章节正文、构建脚本与样式
+- **检查点**：`last_scan_at` **2026-12-10**、`last_max_release_date` **2026-12-08（保持旧值，锚点未前进）** —— 本批无窗口内新发布，锚点按「只前进不回退」不动；覆盖页窗口同步落账为 2026-11-24 ~ 2026-12-10
+- **交付形态**：分支 `model-release-daily-20261210T010129Z`（自 `origin/main` = `e0a3bc5` 开出）→ PR 开向 `main` → squash 合并 → **远端分支一律保留**，未做任何分支删除
