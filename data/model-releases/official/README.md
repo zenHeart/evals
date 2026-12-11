@@ -7418,3 +7418,60 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **新增厂商**：无（仍为 **18** 家）
 - **本批实际改动文件**：`data/model-releases/official/google/gemini-transcribe-1-and-live-1.json`、`data/model-releases/official/google/alphafold-kinome.json`、`data/model-releases/official/openai/cryoanalysisbench.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-10-gemini-transcribe-1/`、`models/2026-12-10-alphafold-kinome/`、`models/2026-12-10-cryoanalysisbench/` —— **不涉及**章节正文、构建脚本与样式
 - **交付形态**：分支 `model-release-daily-20261210T232310Z`（自 `origin/main` = `572141f` 开出）→ PR 开向 `main` → **按 Issue #357 验收条款「no automatic merge or publish」不自动合并，交人工评审**；远端分支一律保留
+
+## 第一百零四批：官方模型发布增量（2026-12-12 CST 执行；窗口 2026-11-27 ~ 2026-12-11，锚点 2026-12-10 回退 14 天）
+
+> 执行方式：MiniMax Code App 在 cwr 上执行，分支 `model-release-daily-20261211T231934Z`（自上一批待人工合入的 `origin/model-release-daily-20261210T232310Z` = `a57ddc7` 开出，见「批次编号说明」）。
+> 增量窗口锚点沿用检查点 `last_max_release_date=2026-12-10`，回退 14 天重叠 → 窗口 `2026-11-27 ~ 2026-12-12`；本批入库后锚点推进到 `2026-12-11`。
+
+### 批次编号说明
+
+本批与上一批（第一百零三批，PR #139）**不是重复执行**：上一批的 3 个 release（Gemini Transcribe 1 / Live 1、AlphaFold Kinome、CryoAnalysisBench）尚未经人工合入，仍停留在 PR #139（远端分支保留）。为避免同一批证据被重复建档、也避免两个 PR 同时改同一批「末尾追加型」生成物，本批分支自 `a57ddc7`（PR #139 的 head）开出，本批 PR 包含上一批提交；两批编号依次为第一百零三批、第一百零四批，内容互不矛盾。
+
+### 新增 release（1 个）
+
+| release | 厂商 | 模型 | 发布日 | evidence |
+|---|---|---|---|---|
+| `gpt-6-3-astra` | openai | GPT‑6.3 Astra | 2026-12-11 | 1 条（Terminal-Bench 4.1，正文点名无数值 → verified + `not_extracted`） |
+
+**逐条说明**
+
+1. **GPT‑6.3 Astra**（`data/model-releases/official/openai/gpt-6-3-astra.json`，归档 `models/2026-12-11-gpt-6-3-astra/`）
+   - 官方定位：新旗舰模型，原文「We're introducing GPT-6.3 Astra, our new flagship model for your hardest work.」；在 **Terminal-Bench 4.1** 上高于 Gemini 4 Neon 与 Claude Fable 5.2，单任务成本约为 Fable 的十分之一。
+   - 规格：API 模型名 `gpt-6.3-astra`；每百万 token 价格与 GPT-6.2 Astra 持平（输入 **$8**、缓存输入 **$0.40**、输出 **$40**）；官方未印参数量与上下文窗口 → 一律 `null`；原生支持文本/图像/音频/视频（Astra 首次直接感知运动与声音）。
+   - 新能力：**persistent mode**（Codex 与 Responses API，单题最多 24 小时独立工作时间），与 max effort 属**两种不同协议**，不可混表比较。
+   - **唯一建行的评测**：Terminal-Bench 4.1 —— 官方正文点名但未印绝对分，按 `not_extracted` 记行，竞品相对结论只进 notes。
+   - **未建行的明文数值（待人工核验）**：KernelGen 1P **76.5%**（persistent mode）/ **60.8%**（max effort）；开放式数学研究题 **78.5%**（persistent mode）/ **67.3%**（max effort）；DOM 表格的 OpenAI 内部评测类目读数（Professional work **71.7%**、General capabilities **64.8**、Agentic coding **67.3% / 48.8% / 89.6%**、Scientific research **78.9%**、Multi-step legal tasks **17.5%**、Deal analysis **64.7%**、Business data analysis **51.0%**）。这些数值官方均未公开定义、题量与判分方式，仓内无对应 benchmark 实体，按「不臆造 id、不臆造数值」的纪律**不建 evidence 行**，逐条转录在归档 `index.md` 的转录表内。
+   - 相对口径（「约为 Fable 成本的十分之一」「855 个网站提示中约 4/5 场更受偏好」「almost half the tokens」「215 段中 204 段与人类判断一致」）按纪律不建行。
+
+### 候选处置（3 条新发现）
+
+| 候选 | 处置 |
+|---|---|
+| `openai/index/introducing-gpt-6-3-astra` | 已建档 → `gpt-6-3-astra`（归档 + 账本） |
+| `anthropic/news/risk-report-updates` | 排除：官方研究文章更新（August 2026 Risk Report 两项更新），非模型发布 |
+| `huggingface.co/thinkingmachines/Inkling-2-Mini-Base` | 排除：已建档（Inkling 2 Mini，2026-11-20），本条为同一模型的 HF 权重仓库，无独立官方发布文 |
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-27 ~ 2026-12-12（锚点 2026-12-10 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，新增候选 3 条，入口状态写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 未决候选 0 |
+| `node scripts/validate-data.mjs` | ✓ PASS |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过 |
+| `node --test tests/*.test.mjs` | ⚠ 191 条用例 **190 通过 / 1 失败**：唯一失败项为 `tests/learning-agent-run-eval.test.mjs`「importing the evaluator produces no CLI output or process exit」，报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`（Windows 绝对路径未转 `file://` URL）。该用例在**未改动的 `origin/main` 检出上以同样原因失败**，属存量平台兼容问题（CI 在 Linux 上运行），与本批改动无关 |
+| `npm run validate` | ✓ 通过（32 章书校验；章内数字引用提示为存量 warning） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本批未改 `.claude/skills/`） |
+
+### 汇总
+
+- **新增 release**：**1** 个（gpt-6-3-astra）
+- **新增 evidence**：**1** 条（Terminal-Bench 4.1，verified + `not_extracted`）
+- **新增 benchmark 实体**：**0** 个（Terminal-Bench 4.1 归入既有 `terminalbench` 实体；内部评测类目待人工核验后再铸 id）
+- **新增归档目录**：**1** 个（`models/2026-12-11-gpt-6-3-astra/`）
+- **新增厂商**：无（仍为 **18** 家）
+- **待人工核验**：KernelGen 1P 与开放式数学研究题的四条明文数值、DOM 表格七个内部评测类目的读数（见归档 `index.md`）
+- **检查点**：`last_scan_at` **2026-12-11**、`last_max_release_date` **2026-12-11**（本批有窗口内新发布，锚点前进一天）
+- **交付形态**：分支 `model-release-daily-20261211T231934Z`（自 `a57ddc7` 开出）→ PR 开向 `main` → **不自动合并、不自动发布**，远端分支一律保留
