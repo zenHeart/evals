@@ -7309,3 +7309,112 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **本批实际改动文件**：`data/model-releases/official/openai/gpt-4o-mini.json`、`data/model-releases/official/anthropic/claude-2.json`、`data/model-releases/official/mistral/mistral-large-2.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2024-07-18-gpt-4o-mini/`、`models/2023-07-11-claude-2/`、`models/2024-07-24-mistral-large-2/`、`.claude/skills/ingest-releases/references/discovery-channels.md`（xAI 通道经验回写）及其单向镜像 —— **不涉及**章节正文、构建脚本与样式
 - **检查点**：`last_scan_at` **2026-12-10**、`last_max_release_date` **2026-12-08（保持旧值，锚点未前进）** —— 本批无窗口内新发布，锚点按「只前进不回退」不动；覆盖页窗口同步落账为 2026-11-24 ~ 2026-12-10
 - **交付形态**：分支 `model-release-daily-20261210T010129Z`（自 `origin/main` = `e0a3bc5` 开出）→ PR 开向 `main` → squash 合并 → **远端分支一律保留**，未做任何分支删除
+
+## 第一百零三批：官方模型发布增量（2026-12-11 CST 执行；窗口 2026-11-26 ~ 2026-12-10，锚点 2026-12-10 回退 14 天）
+
+> 执行方式：MiniMax Code App 在 cwr 上执行，分支 `model-release-daily-20261210T232310Z`（自 `origin/main` = `572141f` 开出）。
+> 开工前收口：`git fetch origin --prune` + `gh pr list --state open` → 无遗留 OPEN PR（上一轮第一百零二批已于 2026-12-10T02:04:31Z squash 合并为 `572141f`），故直接开本轮分支，**未重跑任何批次**。
+> 增量窗口锚点沿用检查点 `last_max_release_date=2026-12-08`，回退 14 天重叠 → 窗口 `2026-11-24 ~ 2026-12-10`；本批入库后锚点推进到 `2026-12-10`，覆盖页窗口同步落账为 `2026-11-26 ~ 2026-12-10`。
+
+### 新增 release（3 个）
+
+本批窗口内出现 **3 篇** 官方发布文，均为 **2026-12-10** 发布、且此前未建档，全部收录。
+
+| release | 厂商 | 模型 | 发布日 | evidence |
+|---|---|---|---|---|
+| `gemini-transcribe-1-and-live-1` | google | Gemini Transcribe Live 1 / Gemini Transcribe 1 | 2026-12-10 | 5 条（3 verified + 2 verified）全部取自正文明文 |
+| `alphafold-kinome` | google | AlphaFold Kinome | 2026-12-10 | 见下（正文明文） |
+| `cryoanalysisbench` | openai | GPT‑6.2 Astra（基准发布文） | 2026-12-10 | 7 条 verified，全部取自正文明文 |
+
+**逐条说明**
+
+1. **Gemini Transcribe Live 1 与 Gemini Transcribe 1**（`data/model-releases/official/google/gemini-transcribe-1-and-live-1.json`）
+   - 官方定位：Google **首批采用新命名体系的 Gemini Audio 模型**（原文「these are our first Gemini Audio models to use a new naming system」），分实时流式（Live 1，88 语种，8kHz 电话音频）与长音频批量（Transcribe 1，8 小时上限、词级时间戳、15 分钟内最多 8 说话人、93 语种）两条线，均支持最多 1,000 个自定义术语偏置。
+   - 明文读数 5 条：Artificial Analysis 流式 WER **2.6%**（原文同时给「#3 overall」）、Artificial Analysis 非流式 WER **2.2%**（原文括注前代 Gemini 3.5 Transcribe 为 2.6%，仅进 notes）、Voice Arena 流式 WER 与实体准确率 **#1**（原文另称预录档 #3 但无绝对 WER，仅进 notes）、FLEURS 25 种主要语言中 **19 种** WER/CER 低于 5%（两个模型各一行）。
+   - 未建行（按纪律挂起）：SVQ 流式基准只有定性描述「leads across competitors」无绝对值；「~30% faster」是相对速度陈述；七种口音表现无逐项数值；页内位图未做视觉转写。
+   - 官方**未印**参数量 / 上下文窗口 / 定价 → 规格字段一律 `null`；官方**未披露** Artificial Analysis 与 Voice Arena 的语料集构成、音频时长分布、聚合方式与参赛模型集合 → 协议字段一律 `null`。
+
+2. **AlphaFold Kinome**（`data/model-releases/official/google/alphafold-kinome.json`）
+   - 官方定位：基于 **AlphaFold 3** 的分子生物学模型，预测激酶如何翻转蛋白的分子开关（原文「Built on AlphaFold 3, AlphaFold Kinome predicts how a cell's signaling enzymes … flip the molecular switches」）。
+   - 评测口径：在**未见人源位点**上对全部 **372** 个活性人源丝氨酸/苏氨酸激酶排序，真值激酶通常落在 **top 12**（对照湿实验肽段筛选的 top 33）。
+   - 置信度分层：最高四个信任层覆盖约 **80%**（原文「roughly 80%」，近似值）；Very High 层真值激酶位次中位数 **5**。
+   - 另记「零样本酵母激酶位次中位数 4（109 个活性酵母激酶）」一条。
+   - **重要口径提醒**：官方原文的「>95% 的已知磷酸位点此前未知由哪个激酶翻转开关」是**模型发布前既有的知识缺口陈述**，不是模型取得的成绩 → 账本该行 notes 已显式标注，勿当模型性能读。
+   - 未建行（按纪律挂起）：站点信任分（site trust score）与配对相互作用概率（pairwise interaction probability）是随排名给出的**置信度分**而非绝对基准分；150 million 条激酶信号预测 / 六物种 / EMBL-EBI / AlphaFold Database 属**数据发布**而非基准成绩；官方只印出最高一层「Very High」，其余四层名称未印 → 不推断。
+   - 官方**未印**参数量 / 上下文窗口 / 定价 → 规格字段一律 `null`。
+
+3. **CryoAnalysisBench**（`data/model-releases/official/openai/cryoanalysisbench.json`）
+   - 官方定位：OpenAI 与 **Ligo Biosciences** 共同构建的冷冻电镜基准，**100 个任务**，覆盖密度图重建、原子模型构建与局部分辨率提升三类；同时公布 **GPT‑6.2 Astra** 的实测成绩。
+   - 明文读数 7 条：apoferritin **1.50 Å**、β-galactosidase **1.76 Å**、20S proteasome **2.03 Å**、150 kDa influenza hemagglutinin trimer **3.17 Å**、110 kDa nitrite reductase **3.09 Å**；校正后 half-map 分辨率与沉积分辨率之差 **≤0.1 Å**（三个标准靶标）；主链 Cα lDDT ≥ 0.85 的复合物占比 **>80%**。
+   - **协议隔离（红线级）**：官方明确这些运行**未依赖 RELION / Coot**，Agent 自行编写动校正、颗粒拾取分类与密度精修代码并以中间结果驱动决策 → `protocol.harness` 记 `Codex`、`comparison_scope` 记 `only_same_protocol`，与依赖 RELION 的标准单轮基线不可直接比较。
+   - 未建行（按纪律挂起）：MAVS CARD filament 的 **4.16 Å** 是在 **FSC 0.5** 下对沉积图测得，与其余「重建分辨率」行量纲不同 → 列入待人工核验；GPT‑6.2 Sol 的 half-map 对照只在图表位图里，本批不做视觉转写 → 不为 Sol 建行；「Reward on every map task」与「Time」图表虽含内嵌逐任务载荷，本批未做机器读数转写 → 不建行。
+
+### 新增 benchmark id（4 个，均为 new-benchmark 兜底页）
+
+`aa-speech-to-text-wer`、`voice-arena`、`cryoanalysisbench`、`alphafold-kinome-kinase-rank` / `alphafold-kinome-site-trust-tier` / `alphafold-kinome-yeast-zero-shot-rank`（后三者随 AlphaFold Kinome 档新建）。仓内此前无对应实体，本批按「新铸 id + notes 标 `new-benchmark`」入库，由账本自动生成兜底详情页，不阻塞入库。**FLEURS 已有实体，直接复用未新铸。**
+
+### 逐家巡检结论（窗口 2026-11-26 ~ 2026-12-10，18 家在册厂商全部实取）
+
+| 厂商 | 实取通道 | 结论 |
+|---|---|---|
+| **OpenAI** | 官方 RSS `openai.com/news/rss.xml` 全量 | **新增** CryoAnalysisBench 发布文（2026-12-10 08:00 GMT） |
+| **Google / DeepMind** | `blog.google/rss/`、`blog.google/innovation-and-ai/technology/ai/rss/`、`deepmind.google/blog/rss.xml` 全量 | **新增** Gemini Transcribe Live 1 / Transcribe 1（2026-12-10 17:00 UTC）、AlphaFold Kinome（2026-12-10 14:00 UTC）；其余 Dec 10 条目为产品/工具公告或复用已建档 gemini-4-live |
+| **Anthropic** | `platform.claude.com/docs/en/models/overview.md` + `anthropic.com/news` | 无新发布（在架阵容 Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Mythos 5.2 全已建档） |
+| **Microsoft** | `model-sitemap.xml`（8 页）+ `new-sitemap.xml`（48 条）全扫 | 无新发布（最新模型页 lastmod 2026-12-07 mai-code-2，已建档） |
+| **Mistral** | 官方 RSS `mistral.ai/rss.xml` 全量 | 无新发布（窗口内仅 Crash Dynamics，已建档） |
+| **Meta** | `research.meta.ai/blog/` + sitemap + HF | 无新发布（最新 Muse Ember 1.1 = 2026-12-08，已建档）；`ai.meta.com/blog/` 为 JS 渲染，按 needs_render 记录 |
+| **xAI** | `docs.x.ai/docs/models` + `docs.grok.com/developers/release-notes` | 无新发布（最新条目 2026-11-19）；`x.ai/news` 被 Cloudflare 403，按 inaccessible 记录 |
+| **腾讯** | 官方博客 API `api.hunyuan.tencent.com/api/blog/publicList`（totalNum=14 全量）+ `hyra-results` README | 无新发布（最新 2026-12-02 研究文） |
+| **字节 / Seed** | 官方 `sitemap.xml` + `/en/blog/` | 无新发布（seed-audio-1-5 的 lastmod 晚于窗口但正文日期 2026-11-30，属页面改动；模型已建档） |
+| **智谱 GLM** | `docs.z.ai/release-notes/new-released.md` + `llms.txt` + HF `zai-org` | 无新发布（最新 2026-08-26）；`z.ai/blog/glm-5.4` 为 JS 渲染壳页，按 needs_render 记录 |
+| **Qwen** | 官方 RSS `qwen.ai/research/rss` + HF `Qwen` | 无新发布（最新 Qwen-SVG 2026-12-09 16:00 UTC，早于窗口下界且属研究/方法发布） |
+| **Kimi** | `kimi.com/code/docs/en/kimi-code/whats-new.html` + HF `moonshotai` | 无新发布（Dec 10 两条为 Desktop v1.7.0 / CLI v2.10.0 工具更新，无模型） |
+| **DeepSeek** | `api-docs.deepseek.com/updates` 全量 | 无新发布（最新 2026-11-13，早于窗口下界） |
+| **MiniMax** | `platform.minimax.io/docs/release-notes/models` + `minimax.io/news`（sitemap + JSON-LD 复原条目序列） | 无新发布（最新模型 2026-12-03 M4，已建档） |
+| **小米 MiMo** | `mimo.xiaomi.com/` + `/blog` + HF `XiaomiMiMo` | 无新发布（最新 MiMo-V2.6 = 2026-06-29） |
+| **StepFun** | `platform.stepfun.com/docs/zh/guides/models/` + `llms.txt` | 无新发布（Step 5 / Step 3.7 Flash 等全已建档） |
+| **Particle** | `docs.particle.ai/models` + `particle.ai/blog/` | 无新发布（目录仅 particle-1 与第三方转售模型）；`particle.ai/blog/` 返回 Webflow 404 页，按 inaccessible 记录 |
+| **Thinking Machines** | `thinkingmachines.ai/news/` + HF `thinkingmachines` | 无新发布（最新 Dec 9 为 Tinker Serving 服务公告） |
+
+### 跳过清单（重点）
+
+- **Simple Voice Queries（SVQ）** — 官方只有定性描述「leads across competitors」，无绝对数值 → 不建行。
+- **MAVS CARD filament 4.16 Å** — FSC 0.5 口径与本批其余分辨率行量纲不同 → 待人工核验。
+- **GPT‑6.2 Sol 的 CryoAnalysisBench 对照** — 数值只在图表位图 → 不做视觉转写，不建行。
+- **Qwen-SVG** — 研究/方法发布，非模型发布。
+- **Kimi Code Desktop v1.7.0 / CLI v2.10.0** — 工具版本更新，非模型发布。
+- **Seed Audio 1.5** — sitemap lastmod 晚于窗口，但正文日期 2026-11-30，属页面改动而非新发布，且模型已建档。
+- **站内信任分 / 配对相互作用概率** — 置信度分而非绝对基准分。
+
+### 归档（3 个目录，`models/`）
+
+| 目录 | 内容 |
+|---|---|
+| `models/2026-12-10-gemini-transcribe-1/` | `page.html`（481,463 B）+ `index.md`（正文全量转录表）+ `manifest.json`（sha256） |
+| `models/2026-12-10-alphafold-kinome/` | `page.html`（165,509 B）+ `index.md` + `manifest.json` |
+| `models/2026-12-10-cryoanalysisbench/` | `page.html`（499,361 B）+ `index.md` + `manifest.json` |
+
+三处归档均**只转录正文散文明文数字**，页内位图一律未做视觉转写（manifest 的 `limitations` 已逐条登记未收录原因）。
+
+### 门禁回读
+
+| 门禁 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs status` | ✓ 窗口 2026-11-26 ~ 2026-12-10（锚点 2026-12-10 回退 14 天） |
+| `node .claude/skills/ingest-releases/scripts/scan.mjs --write` | ✓ 18 家在册厂商入口实跑，入口状态与内容哈希写回 `data/model-coverage.json` |
+| `node scripts/reconcile-coverage.mjs` | ✓ 通过 |
+| `node scripts/validate-data.mjs` | ✓ PASS |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过 |
+| `node --test tests/*.test.mjs` | ✓ 全部通过 |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本批未改动技能） |
+| `npm run build`（EPUB + Web + validate-site） | 见本批交付说明 |
+
+### 汇总
+
+- **新增 release**：**3** 个（gemini-transcribe-1-and-live-1 / alphafold-kinome / cryoanalysisbench）
+- **新增 evidence**：**17** 条，全部 verified，全部取自官方发布文正文明文数字
+- **新增 benchmark id**：6 个（全部 new-benchmark 兜底页），复用既有实体 1 个（FLEURS）
+- **新增归档目录**：**3** 个
+- **新增厂商**：无（仍为 **18** 家）
+- **本批实际改动文件**：`data/model-releases/official/google/gemini-transcribe-1-and-live-1.json`、`data/model-releases/official/google/alphafold-kinome.json`、`data/model-releases/official/openai/cryoanalysisbench.json`、`data/model-releases/official/README.md`（本批批次节）、`data/model-coverage.json`、`data/generated/ingest-checkpoint.json`、`models/2026-12-10-gemini-transcribe-1/`、`models/2026-12-10-alphafold-kinome/`、`models/2026-12-10-cryoanalysisbench/` —— **不涉及**章节正文、构建脚本与样式
+- **交付形态**：分支 `model-release-daily-20261210T232310Z`（自 `origin/main` = `572141f` 开出）→ PR 开向 `main` → **按 Issue #357 验收条款「no automatic merge or publish」不自动合并，交人工评审**；远端分支一律保留
