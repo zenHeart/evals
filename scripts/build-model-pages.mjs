@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,copyFileSync,readdirSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {SHELL_CSS,shellHead,shellTopbar,shellFooter,SHELL_JS} from './site-shell.mjs';
 import {esc,MODEL_CSS,evidenceHTML,specsHTML} from './model-ui.mjs';
@@ -6,7 +6,7 @@ import {citationCounts,headToHead,domainCatalog,setCompareRules,connectedRanking
 import {COMPARE_CSS,rankHTML} from './compare-ui.mjs';
 import {domainObservations,fitAbility,compactEstimates,buildSameTables,tableWeightFor,tableFitWeightFor,estimateReference} from './fair-compare.mjs';
 export function selectionData(db){
-  const models=db.releases.flatMap(r=>r.model_specs.filter(m=>m.id).map(m=>({...m,key:r.id+'--'+m.id,release_id:r.id,release_date:r.release_date,vendor_id:r.vendor_id,vendor_label:r.vendor_label,region:r.region,evidence:r.evidence.filter(e=>e.model_id===m.id)})));
+  const models=db.releases.flatMap(r=>r.model_specs.filter(m=>m.id).map(m=>({...m,key:r.id+'--'+m.id,release_id:r.id,release_date:r.release_date,vendor_id:r.vendor_id,vendor_label:r.vendor_label,region:r.region,readiness:r.readiness,evidence:r.evidence.filter(e=>e.model_id===m.id)})));
   return {
     asOf:[db.coverage.window_until,...db.releases.flatMap(r=>r.evidence.map(e=>e.last_verified_at))].filter(Boolean).sort().pop()||new Date().toISOString().slice(0,10),
     useCase:db.useCase,
@@ -25,14 +25,15 @@ export function domainCatalogs(db){
   const official=db.releases.filter(r=>r.source_kind);
   const allIds=[...new Set([...Object.keys(entities),...Object.values(db.useCases).flatMap(u=>[...Object.keys(u.benchmarks||{}),...(u.catalog||[])])])];
   const cites=citationCounts(official,allIds,{quality:'verified'});
-  return Object.fromEntries(Object.entries(db.useCases).map(([id,u])=>[id,domainCatalog(u,entities,cites)]));
+  return Object.fromEntries(Object.entries(db.useCases).map(([id,u])=>[id,domainCatalog(u,entities,cites).map(b=>({...b,linkable:(db.readiness.benchmarks[b.id]??db.readiness.auto[b.id])?.linkable!==false}))]));
 }
 export function compareData(db){
   const sd=selectionData(db);
   const catalogs=domainCatalogs(db);
   const inDomain=new Set(Object.values(catalogs).flatMap(c=>c.map(b=>b.id)));
   const titles=Object.fromEntries(db.releases.map(r=>[r.id,r.release_title||'']));
-  const models=mergeSameModel(sd.models.map(m=>({key:m.key,id:m.id,name:m.name,vendor_id:m.vendor_id,vendor_label:m.vendor_label,release_id:m.release_id,release_date:m.release_date||null,release_title:titles[m.release_id]||'',
+  const models=mergeSameModel(sd.models.filter(m=>m.readiness?.linkable!==false).map(m=>({key:m.key,id:m.id,name:m.name,vendor_id:m.vendor_id,vendor_label:m.vendor_label,release_id:m.release_id,release_date:m.release_date||null,release_title:titles[m.release_id]||'',
+    readiness:m.readiness,
     evidence:m.evidence.filter(e=>inDomain.has(e.benchmark_id)).map(e=>Object.fromEntries(KEEP.filter(k=>e[k]!==undefined&&e[k]!==null&&e[k]!=='').map(k=>[k,e[k]])))})));
   // 领域顺序与读者标签：编程数据最充分，作为默认领域；新增领域时在这里补标签即可
   const order=Object.keys(db.useCases).sort((a,b)=>(DOMAIN_ORDER.indexOf(a)+1||99)-(DOMAIN_ORDER.indexOf(b)+1||99));
@@ -105,22 +106,30 @@ export function buildModelPages(db,dist){
  const cmp=compareData(db);
  writeFileSync(join(dist,'assets','compare-data.json'),JSON.stringify(cmp));
  const candidateFor=r=>db.coverage.candidates.find(c=>c.release_id===r.id);
- for(const r of db.releases){
+ const linkable=db.releases.filter(r=>r.readiness?.linkable!==false);
+ const modelDir=join(dist,'models');
+ mkdirSync(modelDir,{recursive:true});
+ const modelIds=new Set(linkable.map(r=>r.id));
+ for(const name of readdirSync(modelDir)){
+  if(!modelIds.has(name))rmSync(join(modelDir,name),{recursive:true,force:true});
+ }
+ for(const r of linkable){
   const c=candidateFor(r);
+  const specs=r.model_specs.filter(m=>m.id&&m.name);
   const body=`<a href="../">← 模型目录</a><h1>${esc(r.models.join(' / ')||r.release_title)}</h1><p>${esc(r.vendor_label)} · ${esc(r.release_date||'官方发布日期未说明')}${r.date_precision==='month'?'（仅精确到月）':''} · ${esc(classificationLabels[c?.classification||'unknown'])}</p>
    <p>${r.source_url?`<a href="${esc(r.source_url)}">官方发布来源</a>`:''} · <a href="../../choose/">按需求选型</a> · <a href="../../coverage/">查看覆盖缺口</a>${c?.archive_path?` · <a href="https://github.com/zenHeart/evals/tree/main/${esc(c.archive_path)}">归档与转录记录</a>`:''}</p>
    ${!r.evidence.length?'<div class="notice">所收录官方页面未披露量化评测。此模型仍可查询，但不能据此进入分数排序。</div>':''}
-   ${r.model_specs.map(m=>`<section class="model-card" id="${esc(m.id)}"><h2>${esc(m.name)}</h2><p>${esc(m.capability_summary||'本发布尚无能力概述。')}</p>${specsHTML(m)}<h3>本变体的评测证据</h3>${evidenceHTML(r.evidence.filter(e=>e.model_id===m.id),'../../',data.asOf)}</section>`).join('')}
-   ${r.evidence.some(e=>!r.model_specs.some(m=>m.id===e.model_id))?`<section class="model-card"><h2>未关联到本页变体的记录</h2><p>这些记录不会分配给任意模型参与选型。</p>${evidenceHTML(r.evidence.filter(e=>!r.model_specs.some(m=>m.id===e.model_id)),'../../',data.asOf)}</section>`:''}`;
+   ${specs.map(m=>`<section class="model-card" id="${esc(m.id)}"><h2>${esc(m.name)}</h2><p>${esc(m.capability_summary||'本发布尚无能力概述。')}</p>${specsHTML(m)}<h3>本变体的评测证据</h3>${evidenceHTML(r.evidence.filter(e=>e.model_id===m.id),'../../',data.asOf)}</section>`).join('')}
+   ${r.evidence.some(e=>!specs.some(m=>m.id===e.model_id))?`<section class="model-card"><h2>未关联到本页变体的记录</h2><p>这些记录不会分配给任意模型参与选型。</p>${evidenceHTML(r.evidence.filter(e=>!specs.some(m=>m.id===e.model_id)),'../../',data.asOf)}</section>`:''}`;
   save(dist,'models/'+r.id,page(r.models.join(' / ')||r.release_title,'models/'+r.id+'/','../../','releases',body));
  }
- const cards=db.releases.map(r=>{const c=candidateFor(r);return `<article class="model-card" data-model data-search="${esc((r.models.join(' ')+' '+r.vendor_label).toLowerCase())}" data-class="${c?.classification||'unknown'}" data-modalities="${esc([...new Set(r.model_specs.flatMap(m=>m.modalities||[]))].join(','))}"><h2><a href="${r.id}/">${esc(r.models.join(' / ')||r.release_title)}</a></h2><p>${esc(r.vendor_label)} · ${esc(r.release_date||'日期未说明')}</p><p>${esc(classificationLabels[c?.classification||'unknown'])} · ${esc([...new Set(r.model_specs.flatMap(m=>m.modalities||[]))].join(' / ')||'输入模态未说明')}</p><p>${r.evidence.length?r.evidence.length+' 条评测记录；是否可比需逐条检查。':'所收录来源未披露量化评测。'}</p></article>`;}).join('');
+ const cards=db.releases.map(r=>{const c=candidateFor(r);const disabled=r.readiness?.linkable===false;const title=esc(r.models.join(' / ')||r.release_title);return `<article class="model-card${disabled?' is-disabled':''}" data-model data-search="${esc((r.models.join(' ')+' '+r.vendor_label).toLowerCase())}" data-class="${esc(c?.classification||'unknown')}" data-modalities="${esc([...new Set(r.model_specs.flatMap(m=>m.modalities||[]))].join(','))}"${disabled?' aria-disabled="true"':''}><h2>${disabled?title:`<a href="${r.id}/">${title}</a>`}</h2><p>${esc(r.vendor_label)} · ${esc(r.release_date||'日期未说明')}</p><p>${esc(classificationLabels[c?.classification||'unknown'])} · ${esc([...new Set(r.model_specs.flatMap(m=>m.modalities||[]))].join(' / ')||'输入模态未说明')}</p><p>${disabled?esc(r.readiness?.reason||'暂无可公开内容'):r.evidence.length?r.evidence.length+' 条评测记录；是否可比需逐条检查。':'所收录来源未披露量化评测。'}</p></article>`;}).join('');
  save(dist,'models',page('模型目录','models/','../','releases',`<h1>模型目录</h1><p>通用与专项模型都可查询；是否能比较取决于评测证据。<a href="../coverage/">覆盖与缺口</a> · <a href="../releases/">发布时间轴</a></p><form class="model-controls form-row" id="model-filters"><label>搜索模型<input name="q" type="search"></label><label>输入模态<select name="modality"><option value="">全部</option>${['文本','图像','音频','视频'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>模型类别<select name="classification"><option value="">全部</option>${Object.entries(classificationLabels).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><button type="reset">清除筛选</button></form><p id="model-count" role="status"></p><p id="model-empty" hidden>没有匹配模型，清除筛选可恢复全部目录。</p><div class="model-grid">${cards}</div>`,`<script type="module" src="../assets/models-client.mjs"></script>`));
  const stateLabels={not_scanned:'尚未检查',partial:'已检查入口，历史与分页未穷尽',needs_render:'动态内容尚需读取',inaccessible:'本次读取失败'};
  // 候选排除理由里有人写了 Markdown 强调（**文字**）。覆盖页是直出文本的，不解析 Markdown，
  // 读者会看到一串星号；这里就地转成 <b>，不改数据本身。
  const inlineBold=s=>esc(String(s??'')).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
- const coverage=db.vendors.filter(v=>v.active).map(v=>{const cov=db.coverage.vendors.find(x=>x.vendor_id===v.id);const cs=db.coverage.candidates.filter(c=>c.vendor_id===v.id);return `<section class="model-card"><h2>${esc(v.display_name)}</h2><p>已收录 ${db.releases.filter(r=>r.vendor_id===v.id).length} 场发布；发现 ${cs.length} 条线索。线索尚需逐项确认，不能代表全部模型。</p><ul>${(cov?.entries||[]).map(e=>`<li><a href="${esc(e.url)}">${esc(e.url)}</a>：${esc(stateLabels[e.status])} · ${esc(e.last_scanned_at||'无检查记录')}${e.failure_reason?' · '+esc(e.failure_reason):''}</li>`).join('')}</ul><details><summary>模型家族与回填清单</summary><ul>${cs.map(c=>`<li><a href="${esc(c.official_urls[0])}">${esc(c.family)}</a> · ${c.release_id?`<a href="../models/${esc(c.release_id)}/">模型档案</a>`:'尚未建档'} · ${inlineBold(c.exclusion_reason|| (c.evidence_status==='not_reported'?'所收录页面没有量化评测':c.archive_status==='archived'?'来源已归档，数值以模型页为准':'需要读取详情并确认是否为模型发布'))}</li>`).join('')||'<li>尚无可确认的模型家族线索，不能据此认定厂商没有发布。</li>'}</ul></details></section>`;}).join('');
+ const coverage=db.vendors.filter(v=>v.active).map(v=>{const cov=db.coverage.vendors.find(x=>x.vendor_id===v.id);const cs=db.coverage.candidates.filter(c=>c.vendor_id===v.id);return `<section class="model-card"><h2>${esc(v.display_name)}</h2><p>已收录 ${db.releases.filter(r=>r.vendor_id===v.id).length} 场发布；发现 ${cs.length} 条线索。线索尚需逐项确认，不能代表全部模型。</p><ul>${(cov?.entries||[]).map(e=>`<li><a href="${esc(e.url)}">${esc(e.url)}</a>：${esc(stateLabels[e.status])} · ${esc(e.last_scanned_at||'无检查记录')}${e.failure_reason?' · '+esc(e.failure_reason):''}</li>`).join('')}</ul><details><summary>模型家族与回填清单</summary><ul>${cs.map(c=>`<li><a href="${esc(c.official_urls[0])}">${esc(c.family)}</a> · ${c.release_id?(db.releases.find(r=>r.id===c.release_id)?.readiness?.linkable===false?`<span class="is-disabled" aria-disabled="true">暂无可公开档案</span>`:`<a href="../models/${esc(c.release_id)}/">模型档案</a>`):'尚未建档'} · ${inlineBold(c.exclusion_reason|| (c.evidence_status==='not_reported'?'所收录页面没有量化评测':c.archive_status==='archived'?'来源已归档，数值以模型页为准':'需要读取详情并确认是否为模型发布'))}</li>`).join('')||'<li>尚无可确认的模型家族线索，不能据此认定厂商没有发布。</li>'}</ul></details></section>`;}).join('');
  save(dist,'coverage',page('模型覆盖与缺口','coverage/','../','releases',`<h1>模型覆盖与缺口</h1><p>最近检查：${esc(db.coverage.last_scan_at||'尚未开始')}。增量窗口 ${esc(db.coverage.window_since)} 至 ${esc(db.coverage.window_until)}。历史回填独立于此窗口。</p><p class="notice">公开模型目录仍在补全。入口读取成功、模型存在、已建档、已有可比较分数是不同状态；下面逐项显示检查范围和缺口。</p>${coverage}`));
  
  const domains=Object.values(cmp.useCases);
@@ -139,6 +148,6 @@ export function buildModelPages(db,dist){
 <div id="compare" class="cmp">${rankHTML(rankModels(domains,cmp.models),{title:'综合能力'})}</div>
 <noscript><p>启用 JavaScript 可切换领域并筛选候选。</p></noscript>`;
  save(dist,'choose',page('按任务选择模型','choose/','../','choose',chooseBody,`<script type="module" src="../assets/choose-client.mjs"></script>`,{css:COMPARE_CSS,mainClass:'model-main choose-main'}));
- return ['/choose/','/models/','/coverage/',...db.releases.map(r=>'/models/'+r.id+'/')];
+ return ['/choose/','/models/','/coverage/',...linkable.map(r=>'/models/'+r.id+'/')];
 }
 

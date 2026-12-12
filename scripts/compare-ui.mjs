@@ -31,7 +31,11 @@ function scoreList(m,rows,rel,cls=' raw'){
   return `<span class="cvs">${rows.map(e=>`<span>${one(e)}${e.variant?` <small>${esc(e.variant)}</small>`:''}</span>`).join('')}</span>`;
 }
 function benchCell(r,rel,extra=''){
-  return `<div class="cl"><a class="cn" href="${rel}benchmarks/${esc(r.id)}/">${esc(r.name)}</a>${extra}</div>`;
+  const name=esc(r.name);
+  return `<div class="cl">${r.linkable===false?`<span class="is-disabled" aria-disabled="true">${name}</span>`:`<a class="cn" href="${rel}benchmarks/${esc(r.id)}/">${name}</a>`}${extra}</div>`;
+}
+function benchText(r,rel){
+  return r.linkable===false?`<span class="is-disabled" aria-disabled="true">${esc(r.name)}</span>`:`<a href="${rel}benchmarks/${esc(r.id)}/">${esc(r.name)}</a>`;
 }
 /** 胜负状态：win / lose / near（接近）/ tie（相同） */
 function side(diff,who){if(Math.abs(diff)<1e-9)return 'tie';if(Math.abs(diff)<NEAR)return 'near';return (diff>0)===(who==='a')?'win':'lose';}
@@ -120,7 +124,7 @@ export function compareHTML(res,A,B,uc,rel='../',opt={}){
     // 已经靠同表数据补上对照的评估不再写成「只有自己报告」
     const ones=[only(v.onlyA.filter(r=>!r.table),A),only(v.onlyB.filter(r=>!r.table),B)].filter(Boolean);
     const cov=`<p class="vd-cov"><b>覆盖面</b>：${nm(A)} 有分 ${v.hasA} 项，${nm(B)} 有分 ${v.hasB} 项，双方都有 ${v.k} 项${v.kt?`，另有 ${v.kt} 项靠发布页同表数据补上对照`:''}。${ones.length?ones.join('，')+'只有自己报告，不参与胜负——没报告不等于 0 分；厂商通常优先公布自己占优的评估，单方面的分数只说明它做过这项。':''}${c.excluded?`另有 ${c.excluded} 项这组对照里不计入：${excludedText(c.excludedBy)}。`:''}</p>`;
-    const names=c.of<=3?res.rows.map(r=>`<a href="${rel}benchmarks/${esc(r.id)}/">${esc(r.name)}</a>`).join('、'):'';
+    const names=c.of<=3?res.rows.map(r=>benchText(r,rel)).join('、'):'';
     const thin=c.of<=3?`<p class="vd-thin">${title}目前只有 ${names}${c.of>1?` 这 ${c.of} 项`:''} 能换算成 0–100 分，结论只反映${c.of>1?'这几项':'这一项'}，不代表全面能力。</p>`:'';
     verdict=`${shared}<p class="vd-lead">${lead}</p><p class="vd-how">${how}${v.k||v.kt?` 可信度：<b>${confText}</b>（${confWhy}）。`:''}</p>${estRow}${cov}${thin}`;
   }else{
@@ -152,7 +156,7 @@ export function compareHTML(res,A,B,uc,rel='../',opt={}){
   const empty=res.rows.filter(r=>r.a.state==='missing'&&r.b.state==='missing');
   const rowHTML=r=>`<li class="crow${r.status==='excluded'?' quiet':''}">${benchCell(r,rel,meta(r))}${cell(A,r.a,r,'a',rel)}${cell(B,r.b,r,'b',rel)}</li>`;
   const main=shown.map(rowHTML).join('');
-  const emptyList=empty.length?`<details class="cempty"><summary>两者都没有记录的 ${empty.length} 项</summary><ul class="cnames" role="list">${empty.map(r=>`<li><a href="${rel}benchmarks/${esc(r.id)}/">${esc(r.name)}</a> <small>引用 ${r.cite} 次</small></li>`).join('')}</ul></details>`:'';
+  const emptyList=empty.length?`<details class="cempty"><summary>两者都没有记录的 ${empty.length} 项</summary><ul class="cnames" role="list">${empty.map(r=>`<li>${benchText(r,rel)} <small>引用 ${r.cite} 次</small></li>`).join('')}</ul></details>`:'';
   // ---- 仅作参考
   const raws=r=>`<li class="crow quiet">${benchCell(r,rel,`<small class="cm">官方引用 ${r.cite} 次</small>`)}
       <div class="cc a">${scoreList(A,r.a,rel)}</div>

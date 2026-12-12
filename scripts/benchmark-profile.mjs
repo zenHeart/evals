@@ -226,7 +226,8 @@ function validateProfileV2(p, b, file) {
   list(b.measures, "measures", ["area", "focus", "share", "format"]);
   list(b.does_not_measure, "does_not_measure", ["text"]);
   const d = b.dataset || {};
-  if (typeof d.sample_count !== "number") e("dataset.sample_count 必须为数字");
+  if (d.sample_count !== null && typeof d.sample_count !== "number") e("dataset.sample_count 必须为数字或 null");
+  if (d.sample_count === null && !["not_disclosed", "not_public"].includes(d.sample_count_status)) e("dataset.sample_count=null 时必须声明 sample_count_status=not_disclosed/not_public");
   str(d.totals, "dataset.totals"); refs(d.cite, "dataset");
   // 3 如何测量
   list(d.construction, "dataset.construction", ["k", "text"]);

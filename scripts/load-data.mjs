@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildReadinessManifest, isSafeSlug } from "./content-readiness.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -85,6 +86,9 @@ export function loadBenchData() {
   try {
     ALIAS = readJson(join(DATA, "generated", "benchmark-aliases.json")).aliases || {};
   } catch { /* 别名文件可选 */ }
+  for (const [from, to] of Object.entries(ALIAS)) {
+    if (!isSafeSlug(from) || !isSafeSlug(to)) throw new Error(`非法 benchmark alias：${from} → ${to}`);
+  }
   const canon = id => ALIAS[id] || id;
   const vendors = existsSync(join(DATA, "vendors.json")) ? readJson(join(DATA, "vendors.json")) : [];
   const vendorNames = Object.fromEntries((vendors.vendors || vendors || []).map(v => [v.id, v.display_name || v.name]));
@@ -140,7 +144,10 @@ export function loadBenchData() {
       const label = modelLabel && !vendorLabel.includes(modelLabel)
         ? `${vendorLabel} · ${modelLabel}`
         : vendorLabel;
-      // 全历史收录：所有官方核验证据均记入 _verified
+      // 公开计数只统计窗口内、tier A、厂商自报且已有数值的 verified evidence；其余 verified 归入历史。
+      const fresh = Boolean(r.release_date) && r.release_date >= cutoff;
+      const publicCount = verified && fresh && e.source_tier === "A" && e.attribution_type === "vendor_reported"
+        && score.score_status === "reported" && Number.isFinite(score.value);
       b.adoption.push({
         release: label,
         release_id: r.id ?? null,
@@ -151,9 +158,10 @@ export function loadBenchData() {
         tier: e.source_tier ?? null,
         variant: e.benchmark_variant ?? null,
         date: r.release_date ?? null,
-        fresh: true,
+        fresh,
       });
-      if (verified) b._verified++;
+      if (publicCount) b._verified++;
+      else if (verified) b._archived++;
       else b._pending++;
     }
   }
@@ -259,5 +267,14 @@ export function loadBenchData() {
     benchmarkAliases: ALIAS,
     _unmatchedEvidenceIds: [...unmatched],
   };
+  const readiness = buildReadinessManifest(cache);
+  cache.readiness = readiness;
+  for (const release of cache.releases) {
+    release.readiness = readiness.releases[release.id];
+    for (const edge of release.evidence) {
+      edge.benchmark_readiness = readiness.benchmarks[edge.benchmark_id] ?? readiness.auto[edge.benchmark_id] ?? null;
+    }
+  }
+  for (const benchmark of cache.benchmarks) benchmark.readiness = readiness.benchmarks[benchmark.id];
   return cache;
 }

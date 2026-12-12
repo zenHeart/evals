@@ -1,6 +1,6 @@
 ---
 name: ingest-releases
-description: evals 仓的模型发布增量入库流程：自动发现自上个时间结点（上次扫描检查点/账本最新发布日）以来新发布的主流模型，抓取官方发布文归档到 models/，按既有账本模板写入 data/model-releases/official/，自动更新模型发布时间轴与评估大全引用排行，过三道校验门禁后提交推送。只要用户提到"增量捞取/扫描/入库新模型、更新模型发布、时间轴更新、评估排行更新、补最新模型、跑一次入库"，都应使用本技能——即使用户没有说出"入库"两个字。
+description: evals 仓的模型发布增量入库流程：自动发现自上个时间结点（上次扫描检查点/账本最新发布日）以来新发布的主流模型，抓取官方发布文归档到 models/，按既有账本模板写入 data/model-releases/official/，通过 ready/fallback/missing 内容就绪策略、严格质量门禁与独立对抗验收后更新模型发布时间轴和评估大全。只要用户提到"增量捞取/扫描/入库新模型、更新模型发布、时间轴更新、评估排行更新、补最新模型、跑一次入库"，都应使用本技能——即使用户没有说出"入库"两个字。
 ---
 
 # 模型发布增量入库（ingest-releases）
@@ -13,6 +13,18 @@ description: evals 仓的模型发布增量入库流程：自动发现自上个�
 `data/model-releases/official/README.md` 的「账本契约」「抽取口径」两节——**动手前先读这两节**，本技能不复制其内容。
 
 **dry-run 模式**：用户说"先看看有什么新的/别写文件/dry-run"时，只执行第 0、1 步并输出候选清单，不写任何文件。
+
+## 内容就绪合同（写账本前判定）
+
+`scripts/content-readiness.mjs` 是页面是否可发布的唯一判定来源：
+
+| 状态 | 条件 | 页面行为 |
+|---|---|---|
+| `ready` | 官方来源 + 实质模型身份/评估定义；允许零量化评测 | 正常详情页与可点击入口 |
+| `fallback` | 真实来源 + 可定位证据，但档案或分数尚未完整 | 明确标注的摘要详情页，可点击 |
+| `missing` | 无官方来源、占位记录、无实质内容 | 不生成详情页；所有入口灰色不可点击 |
+
+合法零评测模型（如 AlphaProof、Inkling 2 Mini Base）必须保留；无来源 placeholder（如 Grok 4.20）不得生成公开页面。上下文数字、发布前知识缺口、成本或名次不得伪装成模型性能分数。
 
 ## Step 0 · 前置与增量窗口
 
@@ -44,6 +56,7 @@ gh pr list --state open --limit 20
    - **禁止使用本地 main**：它与 origin/main 长期分叉且已落后数十个提交，一律不用。
    - 禁止 `git branch -D`、禁止 `git push --delete`、禁止删除任何远端分支或历史：**远端分支一律保留**。
    - 本机 git 身份已按仓库配好（local `zenheart <zenheart_register@163.com>`），直接 commit 即可；若仍报 Author identity unknown，用 `git config --local` 按 `git log -1 --format='%an <%ae>'` 设成仓库既有身份，**不要写全局配置**。
+   - **分支与工作树收口**：默认只清理 `git branch --merged origin/main` 确认 ancestry-merged 且不在 worktree 中的本地分支；squash 合并分支、脏 worktree、`local/batch12-stale-base` 与 `origin/snapshot/v2-upgrade-handoff-20261116` 默认必须保留。只有用户明确要求“只留 main”时，才先把脏工作树改动提交为临时保存 commit、导出 git bundle 与二进制 patch 到任务工件目录，再移除干净 worktree；远端分支一律保留。
 
 3. 记录基线 commit。独立入库要求干净；与用户授权的 issue 修复同批执行时，记录任务开始时的状态并仅提交本任务变更，不回滚或混入无关工作。
 4. 计算扫描窗口：
@@ -103,7 +116,7 @@ dry-run 到此为止：输出候选清单后结束。
    - 协议字段只记页面明示值，未写即 null；部署建议不是评测协议。
    - 同一 benchmark 不同条件/版本 → 拆 variant 行；跨页冲突不调和，各自记行 + notes 标注。
 4. **benchmark id 三步判定**（既有实体 → 别名表归并 → 新铸 id 标 `new-benchmark`）见 `references/release-schema.md`；
-   能整理出完整定义时同步建 benchmark 实体，`interpretation` 必须写成读者能懂的分数解读（构建门禁拦截占位文案）。
+   能整理出完整定义时，必须按 `benchmark-profile-v2` 技能新建 `data/benchmarks/<id>.json`，并建立逐字证据语料；只有真实来源与定位、尚不足以成实体时才保留 `fallback` 摘要页。不得为缺失内容创建空页面。
 5. **发现未注册厂商** → 按 `references/discovery-channels.md` 末节接入（注册 + 真实彩色 logo + LOGO_EXT 登记）。
 
 ## Step 3 · 门禁（顺序执行，全绿才继续）
@@ -112,8 +125,11 @@ dry-run 到此为止：输出候选清单后结束。
 node scripts/reconcile-coverage.mjs
 node --test tests/*.test.mjs
 node scripts/validate-data.mjs    # 数据层：外键、枚举、edge id、对账不变量
-npm run build                     # 书校验 + EPUB + 全站构建 + validate-site（含占位文案与死链）
+node scripts/validate-content-quality.mjs  # 新/变更文件严格模板、来源、归档、路径安全
+npm run build                     # 书校验 + EPUB + 全站构建 + validate-site（ readiness / 占位文案 / 死链）
 ```
+
+构建后必须确认 `dist/benchmarks-page-manifest.json` 与磁盘详情页一致；`missing` 项不得出现在 sitemap、搜索或任何可点击入口。
 
 > **环境提示**：在 Windows PowerShell 下调试执行脚本时，避免在命令行直接拼接含反引号或复杂 JSON 的命令，建议写入临时 `.mjs` 或通过参数文件运行；系统维护时严禁使用广谱杀进程命令。
 
@@ -122,40 +138,44 @@ npm run build                     # 书校验 + EPUB + 全站构建 + validate-s
 然后本地起服务（如 `npx serve dist` 或既有预览方式）抽查：
 
 - `/releases/` 时间轴出现新结点，徽章为**真实厂商彩色 logo**且居中于脊线；
-- 新结点的评测 chip 可点击且落在正确详情页；详情页"厂商采用记录"出现新行；
+- 新结点的评测 chip 可点击且落在正确详情页；`missing` 项必须是灰色不可点击元素，且没有对应详情页；
+- 合法零评测模型与 pending 分数 fallback 仍可访问；
 - 全程无"已核验/待核验/待补"类内部术语暴露（用户红线，validate-site 已拦截大半，仍需人眼确认图例与 meta 行）。
 
 ## Step 4 · 收口
 
-1. 记录扫描检查点（锚点只前进不回退；历史回填不得拉回增量窗口，也不能拿今天冒充发布日期）：
-
-```bash
-node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date <本批最大发布日>
-```
-
-   该命令会**一并把覆盖页的展示窗口落账**（`data/model-coverage.json` 的 `window_since` / `window_until` / `last_scan_at`，
-   口径与 `checkpoint.mjs status` 完全一致）。这两个字段曾经是纯手写型元数据——每批漏写就让覆盖页长期显示上一批的窗口，
-   现已自动化。**收口后仍要在 live 覆盖页 grep 一次窗口字符串复核**（数据改了但页面没跟上＝没做完）。
-
-2. 若更新或优化了 `.claude/skills/` 下的技能定义或脚本，执行：
+1. 若更新或优化了 `.claude/skills/` 下的技能定义或脚本，执行：
 
 ```bash
 npm run sync:skills               # 自动单向同步镜像至 .agent/skills/
 ```
 
-3. 在 `data/model-releases/official/README.md` **末尾追加**本批报告节（只追加，不改既有批次内容；格式沿用既有批次）。
-4. **提交与合并**（不直接 push 到 main）：
+2. 在 `data/model-releases/official/README.md` **末尾追加**本批报告节（只追加，不改既有批次内容；格式沿用既有批次）。
+3. 独立 adversarial verifier 按原始用户目标出具 JSON 回执，`verdict` 必须为 `pass`，并包含核心标准证据与变更文件 SHA-256。回执示例：`docs/handoff/ingest-acceptance/<batch>.json`。回执必须覆盖 README 与技能镜像等最终变更。
+4. 记录扫描检查点（锚点只前进不回退；历史回填不得拉回增量窗口，也不能拿今天冒充发布日期）：
+
+```bash
+node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date <本批最大发布日> --adversarial-receipt <回执路径>
+```
+
+   回执缺失、非 `pass`、base SHA 不匹配或文件哈希变化时，checkpoint 必须拒绝推进。
+
+   该命令会**一并把覆盖页的展示窗口落账**（`data/model-coverage.json` 的 `window_since` / `window_until` / `last_scan_at`，
+   口径与 `checkpoint.mjs status` 完全一致）。这两个字段曾经是纯手写型元数据——每批漏写就让覆盖页长期显示上一批的窗口，
+   现已自动化。**收口后仍要在 live 覆盖页 grep 一次窗口字符串复核**（数据改了但页面没跟上＝没做完）。
+
+5. **提交与合并**（不直接 push 到 main）：
    - commit message 沿用仓内风格（中文、`feat:`/`fix:` 前缀、一行说清本批增量）；
    - `git push -u origin <分支名>` → `gh pr create --base main --title "<中文标题>" --body "<本批报告摘要>"` → `gh pr merge <PR号> --squash --subject "<中文标题>" --delete-branch=false`；
    - `--delete-branch=false` 若解析异常就**直接省略该 flag**（默认不删分支），**任何情况下都不得使用 `--delete-branch`**；远端分支一律保留。
    - 推完分支后 GitHub 的 mergeable 会短暂返回 UNKNOWN，等约 10 秒再查，别误判成冲突。
    - **两批同时改同一批「末尾追加型」生成物时的冲突解法**（README 批次节、`model-coverage.json`、`ingest-checkpoint.json`、`evals.epub`、`auto-benchmark-ids.json`）：**不要用 git 的整块拼接**（会把两批的行粘到同一行）。README 按 `## 第N批（` 标题把两个分支原文各切一段、先旧后新拼接；coverage / checkpoint 取较新批次的一侧，再跑 `node scripts/reconcile-coverage.mjs` 重建；epub / web 产物**不手解**，用 `npm run build:epub:official`、`npm run build:web` 重建。冲突块很多时**循环到 `<<<<<<<` 全部消失**，不要只解第一处。
 
-5. **等 CI 绿**：工作流 "Build & Publish"（`gh run list --branch main`、`gh run watch <run-id>`）。
+6. **等 CI 绿**：工作流 "Build & Publish"（`gh run list --branch main`、`gh run watch <run-id>`）。
    - CI 失败就读日志定位、修好重推，直到绿；runner 池排队十几分钟是常态，不要因为慢就重复推分支。
    - **REST API 限流（403）读不出结论时**，不要硬等重置，改用不占限流额度的等价证据：① `https://github.com/zenHeart/evals/actions/workflows/build-epub.yml/badge.svg` 的 `<title>`；② `https://github.com/zenHeart/evals/commits/main.atom` 里的发布提交（Publish 是最后一步，它成功才会产生 deploy 提交）。
 
-6. **部署后线上校验**（必须逐条做，不能只看 CI 绿）：
+7. **部署后线上校验**（必须逐条做，不能只看 CI 绿）：
 
 ```bash
 curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/releases/
@@ -168,7 +188,7 @@ curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/models/<�
    - 本仓部署走 GitHub Pages 官方 action（`actions/deploy-pages`），**远端没有 `gh-pages` 分支**，不要去 fetch 它。
    - **部署步骤的 artifact 可见性**：deploy-pages 读的是 artifact service 的索引，与 REST 列表各自传播（REST 可见 ≠ 索引已跟上），且它只查一次不重试。工作流现已把等待步骤改为「同通道轮询，取不到就 REST 可见 + 90s 沉降」、部署失败自动重试一次，并以「必须产出 page_url」的断言收口。**若 deploy job 仍失败**：先看等待步骤日志走了哪条通道（`ACTIONS_RESULTS_URL` 只注入 action、不注入 `run:` 步骤），再用 `gh workflow run build-epub.yml --ref main` 重投一次部署（workflow_dispatch 也走部署分支），不要改构建脚本。
 
-7. 向用户交付报告。
+8. 向用户交付报告。
 
 ## 交付报告模板
 
@@ -176,11 +196,13 @@ curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/models/<�
 ## 增量入库报告（window_since ~ today）
 - 新增 release：N 个（逐条：vendor / 模型 / 发布日与证据 / evidence 条数 v✓ p⏳）
 - 新增 evidence：X 条 = Y verified + Z pending
-- 新 benchmark id：a、b、c（new-benchmark，兜底页已生成）/ 新建实体：…
 - 新厂商：无 / <id>（已注册 + logo）
 - 跳过清单：模型 — 原因（无一级来源 / 产品更新 / 纯定价调整）
 - 待人工核验：图表行清单（视觉转写值已在 notes，读图确认后翻 verified）
-- 门禁：validate-data ✓ / build+validate-site ✓ / CI <链接或状态>
+- 新 benchmark id：a、b、c（new-benchmark，fallback 摘要页）/ 新建 v2 实体：…
+- 内容就绪：ready N / fallback N / missing N（missing 无详情页且不可点击）
+- 对抗验收：pass / 回执路径
+- 门禁：validate-data ✓ / validate-content-quality ✓ / build+validate-site ✓ / CI <链接或状态>
 ```
 
 ## 红线（违反任何一条 = 本批无效）
@@ -191,3 +213,6 @@ curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/models/<�
 4. 图表图片行永不自动翻 verified。
 5. 厂商图标必须真实彩色 logo，禁止字母占位。
 6. 公开文案不出现内部流程词（已核验/待核验/证据账本/窗口起点等），一律读者语言。
+7. `missing` 不得生成详情页，也不得出现在搜索、sitemap 或任何可点击入口。
+8. 上下文数字、发布前知识缺口、成本、名次或相对结论不得伪装成模型性能分数。
+9. 无独立对抗验收 `pass` 回执，不得推进 checkpoint。

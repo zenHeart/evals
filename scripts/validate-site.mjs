@@ -18,6 +18,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileAnchors } from "./benchmark-profile.mjs";
+import { loadBenchData } from "./load-data.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -259,9 +260,10 @@ function checkBenchmarkProfiles() {
   const dist = join(ROOT, "dist", "benchmarks");
   if (!existsSync(dist)) return;
   let n = 0;
+  const db = loadBenchData();
   for (const f of readdirSync(dir).filter(x => x.endsWith(".json"))) {
     const b = JSON.parse(readFileSync(join(dir, f), "utf-8"));
-    if (!b.profile) continue;
+    if (!b.profile || db.readiness.benchmarks[b.id]?.linkable===false) continue;
     const page = join(dist, b.id, "index.html");
     if (!existsSync(page)) { err(`[profile] ${b.id} 缺少详情页`); continue; }
     const html = readFileSync(page, "utf-8");
@@ -275,6 +277,61 @@ function checkBenchmarkProfiles() {
   console.log(`  [profile] 统一档案模板渲染检查 ${n} 个评测页`);
 }
 
+// ---------------------------------------------------------------- 内容就绪产物门禁
+function checkReadinessArtifacts() {
+  const dist = join(ROOT, "dist");
+  if (!existsSync(join(dist, "index.html"))) return;
+  const db = loadBenchData();
+  const manifestPath = join(dist, "benchmarks-page-manifest.json");
+  if (!existsSync(manifestPath)) { err("[readiness] 缺少 benchmarks-page-manifest.json"); return; }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const expectedBenchmarks = new Set(manifest.pages || []);
+  const actualBenchmarks = new Set();
+  for (const name of readdirSync(join(dist, "benchmarks"))) {
+    if(name==="releases")continue;
+    const page = join(dist, "benchmarks", name, "index.html");
+    if (existsSync(page)) actualBenchmarks.add(`/benchmarks/${name}/`);
+  }
+  for (const path of expectedBenchmarks) if (!actualBenchmarks.has(path)) err(`[readiness] manifest 中的评估页不存在：${path}`);
+  for (const path of actualBenchmarks) if (!expectedBenchmarks.has(path)) err(`[readiness] 孤儿评估页不在 manifest：${path}`);
+
+  const expectedModels = new Set(db.releases.filter(r => r.readiness?.linkable !== false).map(r => `/models/${r.id}/`));
+  const actualModels = new Set();
+  for (const name of readdirSync(join(dist, "models"))) {
+    const page = join(dist, "models", name, "index.html");
+    if (existsSync(page)) actualModels.add(`/models/${name}/`);
+  }
+  for (const path of expectedModels) if (!actualModels.has(path)) err(`[readiness] 应发布的模型页不存在：${path}`);
+  for (const path of actualModels) if (!expectedModels.has(path)) err(`[readiness] 孤儿模型页不在 readiness manifest：${path}`);
+
+  const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+  for (const path of [...expectedBenchmarks, ...expectedModels]) {
+    if (!sitemap.includes(`<loc>https://evals.zenheart.site${path}</loc>`)) err(`[readiness] sitemap 缺少已发布页面：${path}`);
+  }
+
+  const searchFile = readFileSync(join(dist, "search-data.js"), "utf8");
+  const searchMatch = searchFile.match(/window\.EVALS_SEARCH=(.*);\s*$/s);
+  if (!searchMatch) err("[readiness] search-data.js 无法解析");
+  else {
+    const search = JSON.parse(searchMatch[1]);
+    const searchPaths = new Set(search.map(row => `/${String(row.u).replace(/^\//, "")}`));
+    for (const path of [...expectedBenchmarks, ...expectedModels]) if (!searchPaths.has(path)) err(`[readiness] 搜索索引缺少已发布页面：${path}`);
+    for (const path of searchPaths) {
+      if ((path.startsWith("/models/") || path.startsWith("/benchmarks/")) && path !== "/models/" && path !== "/benchmarks/" && !expectedModels.has(path) && !expectedBenchmarks.has(path)) {
+        err(`[readiness] 搜索索引包含未发布页面：${path}`);
+      }
+    }
+  }
+
+  for (const file of walk(dist).filter(f => f.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8");
+    for (const match of html.matchAll(/<a\b[^>]*(?:is-disabled|aria-disabled="true")[^>]*>/g)) {
+      err(`[readiness] 禁用项仍是可点击 anchor：${relative(dist, file)} ${match[0].slice(0, 120)}`);
+    }
+  }
+  console.log(`  [readiness] 页面 manifest / 禁用语义 / sitemap 一致性通过（${expectedBenchmarks.size} 评估页，${expectedModels.size} 模型页）`);
+}
+
 // ---------------------------------------------------------------- main
 
 const parts = readPartStructure();
@@ -283,6 +340,7 @@ checkCoverConsistency(parts);
 checkCrossReferences(parts);
 checkBenchmarkSchema();
 checkDist();
+checkReadinessArtifacts();
 checkTimelineMonotonicity();
 checkBenchmarkProfiles();
 

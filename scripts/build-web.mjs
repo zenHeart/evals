@@ -1244,7 +1244,7 @@ async function main() {
   const benchDataPath = join(REPO_ROOT, "data", "benchmarks");
   if (existsSync(benchDataPath)) {
     const db = loadBenchData();
-    const valid = db.benchmarks.filter(b => b.tests && b.tests !== "-" && b.tests.indexOf("见 ") !== 0);
+    const valid = db.benchmarks.filter(b => b.readiness?.linkable!==false && b.tests && b.tests !== "-" && b.tests.indexOf("见 ") !== 0);
     const verifiedTotal = db.benchmarks.reduce((acc, b) => acc + (b._verified || 0), 0);
     bench = {
       count: valid.length,
@@ -1257,14 +1257,29 @@ async function main() {
   }
 
   // index / book / build / 404 / search / sitemap / robots
+  // 先构建评估 hub，取得实际可发布页面 manifest；搜索与 sitemap 只收录 ready/fallback。
+  try {
+    await import("./build-benchmarks-hub.mjs");
+  } catch (e) {
+    throw new Error("benchmarks hub build failed", { cause: e });
+  }
   // 搜索索引扩展：评估大全实体 + 证据自动建档页 + 模型发布（读者搜 SWE-bench 应直达详情页而非仅书章节）
   try {
     const db = loadBenchData();
     for (const b of db.benchmarks) {
+      if(b.readiness?.linkable===false)continue;
       searchData.push({ n: "评测", t: b.name, p: "评估大全", u: `benchmarks/${b.id}/`,
         c: stripMd(`${b.name} ${b.tests || ""} ${b.meaning || ""} ${b.protocol || ""}`) });
     }
+    const benchmarkPages=JSON.parse(readFileSync(join(DIST,"benchmarks-page-manifest.json"),"utf8")).pages||[];
+    const entityIds=new Set(db.benchmarks.map(b=>b.id));
+    for(const path of benchmarkPages){
+      const id=path.split("/")[2];
+      if(entityIds.has(id))continue;
+      searchData.push({n:"评测",t:id,p:"评估大全",u:path.replace(/^\//,""),c:"官方模型发布中引用的评测摘要"});
+    }
     for (const r of db.releases) {
+      if(r.readiness?.linkable===false)continue;
       searchData.push({ n: "发布", t: r.models.length ? r.models.join(" / ") : r.release_title, p: "模型发布 · " + r.vendor_label,
         u: `models/${r.id}/`, c: `${r.release_title} ${r.models.join(" ")} ${r.vendor_label}` });
     }
@@ -1279,9 +1294,10 @@ async function main() {
 
   const today = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/book/", ...flat.map(f => `/book/chapter-${chaptersMeta[f].num}/`), "/benchmarks/", "/releases/"];
-  // benchmark 详情 URL 集由 hub 构建写入 dist/benchmarks/；sitemap 直接扫描同源数据保证一致
-  if (existsSync(benchDataPath)) {
-    for (const b of loadBenchData().benchmarks) urls.push(`/benchmarks/${b.id}/`);
+  // benchmark 详情 URL 只从 hub 的实际发布 manifest 取，禁止把 missing 写进 sitemap。
+  if (existsSync(join(DIST,"benchmarks-page-manifest.json"))) {
+    const manifest=JSON.parse(readFileSync(join(DIST,"benchmarks-page-manifest.json"),"utf8"));
+    urls.push(...(manifest.pages||[]));
   }
   // /releases/<year>/ 静态归档（hub 构建产出）
   const relYears = existsSync(join(DIST, "releases")) ? readdirSync(join(DIST, "releases")).filter(n => /^\d{4}$/.test(n)).sort().reverse() : [];
@@ -1300,13 +1316,6 @@ ${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`
   rmSync(join(DIST, "research"), { recursive: true, force: true });
 
   console.log(`[evals-web] Web build complete → ${DIST}`);
-
-  // 评估体系汇集站（explorer + 详情页）
-  try {
-    await import("./build-benchmarks-hub.mjs");
-  } catch (e) {
-    throw new Error("benchmarks hub build failed", { cause: e });
-  }
 }
 
 main();

@@ -1,0 +1,107 @@
+{
+  "id": "alphafold-kinome-kinase-rank",
+  "name": "AlphaFold Kinome Kinase Rank",
+  "aliases": ["AlphaFold Kinome 激酶排序", "Kinase Rank"],
+  "categories": ["knowledge"],
+  "status": "active",
+  "related_benchmarks": ["alphafold-kinome-site-trust-tier", "alphafold-kinome-yeast-zero-shot-rank"],
+  "official_sources": [
+    {"kind": "site", "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/"}
+  ],
+  "full_name": "AlphaFold Kinome 激酶排序评测（Kinase Rank）",
+  "summary": "AlphaFold Kinome 会把一个蛋白位点可能的激酶按可能性从高到低排序。这里看真值激酶通常出现在第几名：在人源未见位点上，官方报告真值激酶通常进入前 12 名；在人源 Very High 信任层，中位名次为 5。",
+  "interpretation": "名次越小越好。top 12 表示真值激酶通常出现在预测榜前 12 名，不是 top-12 准确率；median rank 5 只描述人源 Very High 信任层子集，不能与酵母零样本结果直接横比。",
+  "measures": [
+    {
+      "area": "人源未见位点",
+      "focus": "在实验数据最丰富的人源蛋白位点上，比较全部 372 个活性人源丝氨酸/苏氨酸激酶，观察真值激酶通常出现的名次。",
+      "share": "候选激酶 372 个；受测位点总数未披露",
+      "format": "每个位点输出激酶排序，读取真值激酶名次",
+      "cite": ["deepmind-blog"]
+    },
+    {
+      "area": "人源 Very High 信任层",
+      "focus": "只看模型自身置信度最高的人源位点子集，报告中位激酶名次。",
+      "share": "子集位点数量未披露",
+      "format": "真值激酶名次的中位数",
+      "cite": ["deepmind-blog"]
+    }
+  ],
+  "does_not_measure": [
+    {"text": "不测模型是否直接给出实验验证结论；排名只是候选激酶的优先级。", "cite": ["deepmind-blog"]},
+    {"text": "不测通用语言、代码或知识问答能力。", "cite": ["deepmind-blog"]},
+    {"text": "不把 372 个候选激酶当作受测位点数。", "cite": ["deepmind-blog"]}
+  ],
+  "dataset": {
+    "sample_count": null,
+    "sample_count_status": "not_disclosed",
+    "splits": ["未见人源位点", "人源 Very High 信任层"],
+    "languages": ["不适用"],
+    "source_type": "官方模型发布文中的蛋白位点评测；完整题库与标注流程未在发布文披露",
+    "public_sample": false,
+    "totals": "官方披露 372 个活性人源丝氨酸/苏氨酸激酶候选，但未披露受测位点总数、Very High 层位点数或重复次数。",
+    "cite": ["deepmind-blog"],
+    "construction": [
+      {"k": "候选集", "text": "对每个受测人源位点，排序全部 372 个活性人源丝氨酸/苏氨酸激酶。", "cite": ["deepmind-blog"]},
+      {"k": "真值", "text": "使用已知的真值激酶，观察最高排名的已知激酶在预测列表中的位置。", "cite": ["deepmind-blog"]},
+      {"k": "报告方式", "text": "发布文报告典型 top-K 名次与特定信任层的中位名次，未披露逐任务原始结果。", "cite": ["deepmind-blog"]}
+    ]
+  },
+  "default_protocol": {
+    "raw": "AlphaFold Kinome 基于 AlphaFold 3，对激酶、全长靶蛋白与关键化学辅因子共同建模，为每个位点输出候选激酶排序及置信度。官方发布文未披露温度、采样、重复次数、裁判或完整评测脚本。",
+    "cite": ["deepmind-blog"],
+    "variants": [
+      {"text": "全体受试人源位点的 top-K 名次与 Very High 信任层的中位名次不是同一子集，不能混为一个指标。", "cite": ["deepmind-blog"]},
+      {"text": "湿实验肽段筛选的 top 33 是外部基线，不是 AlphaFold Kinome 的成绩。", "cite": ["deepmind-blog"]}
+    ]
+  },
+  "metrics": [
+    {"id": "top_k_rank", "name": "真值激酶典型 top-K 名次", "direction": "越低越好", "description": "真值激酶通常出现在预测榜前几名；官方发布文报告 top 12。", "range": [1, 372], "unit": "rank", "cite": ["deepmind-blog"]},
+    {"id": "median_rank", "name": "真值激酶中位名次", "direction": "越低越好", "description": "在人源 Very High 信任层中，真值激酶名次的中位数为 5。", "range": [1, 372], "unit": "rank", "cite": ["deepmind-blog"]}
+  ],
+  "versions": [
+    {"id": "2026-12-10", "date": "2026-12-10", "label": "AlphaFold Kinome 发布文首次报告", "cite": ["deepmind-blog"]}
+  ],
+  "limitations": [
+    {"issue": "受测位点总数与分层位点数未披露", "impact": "无法计算置信区间或复核样本代表性。", "severity": "高", "response": "未见官方回应", "reader": "把读数当作官方摘要，不自行推算题量。", "cite": ["deepmind-blog"]},
+    {"issue": "Only aggregate rank summaries are public", "impact": "无法独立重跑或检查异常位点。", "severity": "中", "response": "未见官方回应", "reader": "跨模型比较只限同版本、同候选集、同子集。", "cite": ["deepmind-blog"]},
+    {"issue": "Very High 层由模型自身置信度选出", "impact": "该层中位名次不能代表全体困难位点。", "severity": "中", "response": "官方同时提供低信任层弃权机制", "reader": "阅读排名时同时阅读信任层与弃权说明。", "cite": ["deepmind-blog"]}
+  ],
+  "content_status": "reviewed",
+  "last_verified_at": "2026-12-12",
+  "profile": {
+    "template": "benchmark-profile/v2",
+    "verified_at": "2026-12-12",
+    "sources": [
+      {"id": "deepmind-blog", "kind": "site", "title": "AlphaFold Kinome: Mapping the internal wiring of the cell", "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/", "accessed": "2026-12-12"}
+    ],
+    "header": {
+      "publisher": {"v": "Google DeepMind", "cite": ["deepmind-blog"]},
+      "first_release": {"v": "2026-12-10", "cite": ["deepmind-blog"]}
+    },
+    "cites": {
+      "summary": ["deepmind-blog"],
+      "interpretation": ["deepmind-blog"]
+    },
+    "problem": {
+      "text": "传统湿实验肽段筛选耗时且成本高，难以覆盖全长蛋白在 3D 空间中的相互作用；需要一个能对候选激酶排序并附带置信度的模型。",
+      "cite": ["deepmind-blog"]
+    },
+    "ladder": [
+      {"label": "随机排序基线", "value": "论文未给出", "note": "官方未报告随机基线。", "cite": ["deepmind-blog"]},
+      {"label": "湿实验肽段筛选", "value": "top 33", "note": "官方发布文给出的对照读数，不是本模型成绩。", "cite": ["deepmind-blog"]},
+      {"label": "AlphaFold Kinome", "value": "top 12", "note": "真值激酶通常出现的预测名次。", "cite": ["deepmind-blog"]},
+      {"label": "本站账本当前最高", "auto": "ledger-top"}
+    ],
+    "misreadings": [
+      {"text": "把 top 12 读成 top-12 准确率。", "cite": ["deepmind-blog"]},
+      {"text": "把 372 个候选激酶当成受测位点数。", "cite": ["deepmind-blog"]},
+      {"text": "把 Very High 层 median rank 5 与酵母 median rank 4 直接比较。", "cite": ["deepmind-blog"]}
+    ],
+    "background": [
+      {"k": "模型基础", "v": "基于 AlphaFold 3，对激酶、全长靶蛋白与关键化学辅因子共同建模。", "cite": ["deepmind-blog"]},
+      {"k": "候选范围", "v": "人源评测覆盖 372 个活性丝氨酸/苏氨酸激酶。", "cite": ["deepmind-blog"]},
+      {"k": "置信度", "v": "站点信任分基于 top 10 中真值激酶伙伴数量，分为五层。", "cite": ["deepmind-blog"]}
+    ]
+  }
+}

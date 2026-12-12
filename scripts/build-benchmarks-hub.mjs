@@ -100,6 +100,8 @@ select { padding:9px 12px; border-radius:6px; border:1.5px solid var(--rule); ba
   overflow-wrap:anywhere;
 }
 .card:hover { border-color:var(--pin); transform:translateY(-1px); }
+.card.is-disabled,.is-disabled { color:var(--graphite); opacity:.62; cursor:not-allowed; }
+.card.is-disabled:hover { border-color:var(--rule); transform:none; }
 .card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
 .card-title { font-size:17px; font-weight:800; line-height:1.35; }
 .cat-tag { flex:none; font-size:11px; font-weight:800; padding:2px 10px; border-radius:4px; margin-top:2px; }
@@ -158,8 +160,10 @@ function explorerPage(db, cards, autoIds = []) {
     })
     .join("");
 
-  const cardHtml = cards.map(({ b, show, cat, cite, badge, vendors }) => `
-    <a class="card" href="${esc(b.id)}/" data-cat="${esc(b.category)}" data-cite="${cite}" data-name="${esc(b.name)}" data-hay="${esc((b.name + " " + (b.tests || "") + " " + (b.meaning || "") + " " + (b.protocol || "") + " " + vendors).toLowerCase())}"${show ? "" : " hidden"}>
+  const cardHtml = cards.map(({ b, show, cat, cite, badge, vendors, disabled }) => {
+    const tag = disabled ? "div" : "a";
+    const href = disabled ? "" : ` href="${esc(b.id)}/"`;
+    return `<${tag} class="card${disabled ? " is-disabled" : ""}"${href} data-cat="${esc(b.category)}" data-cite="${cite}" data-name="${esc(b.name)}" data-hay="${esc((b.name + " " + (b.tests || "") + " " + (b.meaning || "") + " " + (b.protocol || "") + " " + vendors).toLowerCase())}"${show ? "" : " hidden"}${disabled ? ' aria-disabled="true"' : ""}>
       <div class="card-head">
         <span class="card-title">${esc(b.name)}</span>
         <span class="cat-tag" style="background:color-mix(in srgb, ${esc(cat.color)} 15%, transparent); color:${esc(cat.color)}">${esc(cat.name)}</span>
@@ -168,8 +172,9 @@ function explorerPage(db, cards, autoIds = []) {
       ${b.protocol ? `<div class="card-protocol">${esc(truncate(b.protocol, 60))}</div>` : ""}
       <div class="card-cite${(b._verified || 0) + (b._pending || 0) ? "" : " zero"}">${esc(badge)}</div>
       ${vendors ? `<div class="card-vendors">${esc(vendors)}</div>` : ""}
-      <div class="card-go">查看详情 →</div>
-    </a>`).join("");
+      <div class="card-go">${disabled ? esc(b.readiness?.reason || "暂无可公开内容") : "查看详情 →"}</div>
+    </${tag}>`;
+  }).join("");
 
   const shownCount = cards.filter(c => c.show).length;
   const title = `评估体系大全 · ${shownCount} 个大模型评测参考`;
@@ -197,7 +202,7 @@ ${shellTopbar("../", "benchmarks")}
   ${autoIds.length ? `<div class="part-group" style="margin-top:34px;">厂商发布报告引用的其他基准（${autoIds.length}）</div>
   <p class="part-goal">在官方模型发布技术报告中出现、已提取引用关联但尚未建立独立百科条目的基准列表：</p>
   <details style="margin:8px 0 4px;"><summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#64748b;">展开 ${autoIds.length} 个评测基准（按被引用次数倒序）</summary>
-  <div class="auto-cloud">${autoIds.map(a => `<a href="${esc(a.id)}/" title="被 ${a.n} 次发布引用">${esc(a.id)} <b>${a.n}</b></a>`).join("")}</div>
+  <div class="auto-cloud">${autoIds.map(a => a.linkable===false?`<span class="is-disabled" aria-disabled="true" title="${esc(a.reason||'暂无可公开内容')}">${esc(a.id)} <b>${a.n}</b></span>`:`<a href="${esc(a.id)}/" title="被 ${a.n} 次发布引用">${esc(a.id)} <b>${a.n}</b></a>`).join("")}</div>
   </details>` : ""}
 </div>
 <footer class="site-foot"><a href="${SITE}">evals.zenheart.site</a> · 引用数据来自厂商发布材料真实抓取 · MIT License</footer>
@@ -299,13 +304,15 @@ function profiledDetailPage(db, b, cat, related, adoptBlock, rels, cite) {
       ledgerRows.push({
         date: r.release_date, vendor: r.vendor_label, model: (m?.name || r.models[0] || r.release_title) + (e.variant ? ` · ${e.variant}` : ""),
         modelName: m?.name || r.models[0] || r.release_title, variant: e.variant || null,
-        modelHref: `../../models/${r.id}/`, score: evidenceScoreLabel(e), value: e.value, status: e.status, url: e.url,
+        modelHref: r.readiness?.linkable===false?null:`../../models/${r.id}/`, score: evidenceScoreLabel(e), value: e.value, metric: e.metric, unit: e.unit, status: e.status, url: e.url,
         protocol: [e.harness, e.effort].filter(Boolean).join(" · "),
         attr: ({ vendor_reported: "厂商自报", third_party_reported: "第三方测得", benchmark_owner_reported: "评测方公布", site_reproduced: "本站复现", comparison_cited: "对比引用" })[e.attribution] || "发布原文",
       });
     }
   }
-  ledgerRows.sort((x, y) => (y.value ?? -Infinity) - (x.value ?? -Infinity) || (y.date || "").localeCompare(x.date || ""));
+  const lowerIsBetter=b.metrics?.[0]?.direction==='越低越好';
+  ledgerRows.sort((x, y) => lowerIsBetter?(x.value ?? Infinity)-(y.value ?? Infinity):(y.value ?? -Infinity) - (x.value ?? -Infinity) || (y.date || "").localeCompare(x.date || ""));
+  const scoreCount=ledgerRows.filter(row=>typeof row.value==="number").length;
   if (b.profile.template === PROFILE_TEMPLATE_V2) return profiledDetailPageV2(db, b, cat, related, adoptBlock, cite, ledgerRows);
   const p = renderProfile(b, b.profile, { ledgerRows });
   const ov = b.profile.sections.overview;
@@ -330,7 +337,7 @@ ${shellTopbar("../../", "benchmarks")}
   <div class="callout warn"><b>可比性提示：</b>同一评测的分数是「实验配置」的产物：评测版本、执行框架（harness / 脚手架）、推理档位、工具、采样参数、运行次数或聚合方式任何一项不同，数字就不能直接横向比较。</div>
   ${benchmarkScopeHTML(b.id, db.useCase)}
   <section class="pf-sec" id="p-adoption"><h2 class="detail-sec">发布引用时间轴</h2>
-  <p class="refs">共 ${uniq} 场模型发布引用（${cite.length} 项分值） · 按发布时间倒序${db.updated ? ` · 数据更新于 ${esc(db.updated)}` : ""}</p>
+  <p class="refs">共 ${uniq} 场模型发布引用（${scoreCount} 项分值） · 按发布时间倒序${db.updated ? ` · 数据更新于 ${esc(db.updated)}` : ""}</p>
   ${adoptBlock}</section>
   ${p.links}
   ${related.length ? `<h2 class="detail-sec" id="related">相关评测（同类别）</h2>
@@ -347,13 +354,15 @@ ${SHELL_JS}
 /** benchmark-profile/v2：新手友好版式（头部卡 → 一眼看懂 → 评估内容 → 如何测量 → 怎么读 → 可信度 → 背景 → 附录） */
 function profiledDetailPageV2(db, b, cat, related, adoptBlock, cite, ledgerRows) {
   const ent = b.entity;
+  const scoreCount = ledgerRows.filter(row => typeof row.value === "number").length;
   const title = `${b.name} · 评测档案：是什么、测什么、怎么读分数 · 评估大全`;
   const desc = truncate(`${b.name}：${ent.summary}`, 150);
   const uniq = new Set(cite.map(a => a.release_id).filter(Boolean)).size;
   const body = renderProfileV2(b, ent, {
     ledgerRows,
+    lowerIsBetter: ent.metrics?.[0]?.direction === "越低越好",
     comparabilityHTML: `<div class="callout warn"><b>可比性提示：</b>同一评测的分数是「实验配置」的产物：评测版本、执行框架（harness / 脚手架）、推理档位、工具、采样参数、运行次数或聚合方式任何一项不同，数字就不能直接横向比较。</div>${benchmarkScopeHTML(b.id, db.useCase)}`,
-    adoptionHTML: `<p class="refs">共 ${uniq} 场模型发布引用（${cite.length} 项分值） · 按发布时间倒序${db.updated ? ` · 数据更新于 ${esc(db.updated)}` : ""}</p>${adoptBlock}`,
+    adoptionHTML: `<p class="refs">共 ${uniq} 场模型发布引用（${scoreCount} 项分值） · 按发布时间倒序${db.updated ? ` · 数据更新于 ${esc(db.updated)}` : ""}</p>${adoptBlock}`,
     relatedHTML: related.length ? `<div class="related">${related.map(r => `<a href="../${esc(r.id)}/"><span class="r-name">${esc(r.name)}</span><br><span style="color:var(--graphite)">${esc(truncate(r.tests, 40))}</span></a>`).join("")}</div>` : "",
   });
   return `${shellHead({ rel: "../../", title, desc, path: `benchmarks/${b.id}/`, extra: `<style>${SHELL_CSS}${PAGE_CSS}${EVT_CSS}${TIMELINE_CSS}${PROFILE_CSS}${PROFILE_V2_CSS}</style>` })}
@@ -702,6 +711,7 @@ function tlChipsHtml(db, r, chipBase, focusSet) {
     const focus = focusSet && focusSet[e.benchmark_id] ? " focus" : "";
     const tip = chipTip(e);
     const score = multi ? chipScoreLabel(e, owner(e)) : chipScoreText(e);
+    if(e.benchmark_readiness?.linkable===false)return `<span class="bchip plain is-disabled" aria-disabled="true"${tip ? ` title="${esc(tip)}"` : ""}>${esc(chipBenchLabel(db, e))}${chipSep(score)}<b>${esc(score)}</b></span>`;
     return `<a class="bchip ${cls}${focus}" href="${chipBase}${esc(e.benchmark_id)}/"${tip ? ` title="${esc(tip)}"` : ""}>${esc(chipBenchLabel(db, e))}${chipSep(score)}<b>${esc(score)}</b></a>`;
   };
   if (!multi) return r.evidence.map(chip).join("");
@@ -749,7 +759,7 @@ function tlEvtHtml(db, r, opts = {}) {
     <h3 class="evt-title">${titleInner}</h3>
     ${r.model_specs.length === 1 ? evtSpecsHtml(r) : `<p class="evt-overview">本发布含 ${r.model_specs.length} 个变体，各变体规格见模型详情。</p>`}
     ${evtOverviewHtml(r, benchMode)}
-    <p><a href="${(benchMode ? '../../models/' : chipBase.replace(/benchmarks\/$/, 'models/'))}${esc(r.id)}/">查看模型变体与证据</a>${!r.evidence.length?' · 所收录来源未披露量化评测':''}</p>
+    <p>${r.readiness?.linkable===false?`<span class="is-disabled" aria-disabled="true">暂无可公开模型档案</span>`:`<a href="${(benchMode ? '../../models/' : chipBase.replace(/benchmarks\/$/, 'models/'))}${esc(r.id)}/">查看模型变体与证据</a>`}${!r.evidence.length?' · 所收录来源未披露量化评测':''}</p>
     ${chips ? `<div class="evt-chips">${chips}</div>` : ""}
     ${r.source_url && !r.models.length ? `<div class="evt-src"><a href="${esc(r.source_url)}" target="_blank" rel="noopener">官方发布原文 ↗</a><span class="kind">${esc(r.source_kind || "")}</span></div>` : ""}
   </article>`;
@@ -780,12 +790,12 @@ function releasesSlimData(db) {
         tv: r.verified === 0 ? "none" : r.pending === 0 ? "full" : "part",
         sp: r.model_specs.length === 1 ? evtSpecsHtml(r) : `<p class="evt-overview">本发布含 ${r.model_specs.length} 个变体，各变体规格见模型详情。</p>`,
         ov: evtOverviewHtml(r, false),
-        u: r.source_url || null, k: r.source_kind || null,
+        u: r.source_url || null, k: r.source_kind || null, rl: r.readiness?.linkable !== false,
         // 多变体：与服务端 tlChipsHtml 同序（按变体首次出现的顺序分组），客户端才能每组只出一个小标题
         e: groupedEvidence(r).map(e => {
           const owner = multi ? (r.model_specs.find(m => m.id === e.model_id)?.name || e.model_id || "模型未说明") : "";
           const fv = e.status === "verified" && e.score_status === "reported" && e.value !== null ? e.value : null;
-          return [e.benchmark_id, multi ? chipScoreLabel(e, owner) : chipScoreText(e), e.status === "verified" ? 1 : 0, owner, e.variant || "", e.harness || "", e.effort || "", fv, chipBenchLabel(db, e), chipScoreTip(e)];
+          return [e.benchmark_id, multi ? chipScoreLabel(e, owner) : chipScoreText(e), e.status === "verified" ? 1 : 0, owner, e.variant || "", e.harness || "", e.effort || "", fv, chipBenchLabel(db, e), chipScoreTip(e), e.benchmark_readiness?.linkable !== false];
         }),
       };
     }),
@@ -900,7 +910,8 @@ ${SHELL_JS}
       var tip=[];if(e[9])tip.push(esc(e[9]));if(e[5])tip.push('执行框架（harness）：'+esc(e[5]));if(e[6])tip.push('推理档位（effort）：'+esc(e[6]));
       // 多变体发布：变体名只作一次分组小标题，芯片不再重复模型名前缀
       var head='';if(e[3]&&e[3]!==prevOwner){head='<span class="chip-grp">'+esc(e[3])+'</span>';prevOwner=e[3];}
-      return head+'<a class="bchip '+(e[2]?'ok':'pd')+(fs[e[0]]?' focus':'')+'" href="'+REL+'benchmarks/'+esc(e[0])+'/"'+(tip.length?' title="'+tip.join(' · ')+'"':'')+'>'+esc(e[8]||e[0])+(e[1]==='-'?' · ':' ')+'<b>'+esc(e[1])+'</b></a>';
+      var chip=e[10]===false?'<span class="bchip plain is-disabled" aria-disabled="true"'+(tip.length?' title="'+tip.join(' · ')+'"':'')+'>'+esc(e[8]||e[0])+(e[1]==='-'?' · ':' ')+'<b>'+esc(e[1])+'</b></span>':'<a class="bchip '+(e[2]?'ok':'pd')+(fs[e[0]]?' focus':'')+'" href="'+REL+'benchmarks/'+esc(e[0])+'/"'+(tip.length?' title="'+tip.join(' · ')+'"':'')+'>'+esc(e[8]||e[0])+(e[1]==='-'?' · ':' ')+'<b>'+esc(e[1])+'</b></a>';
+      return head+chip;
     }).join('')+(r.e.length>keep.length?'<button type="button" class="ghost-btn chip-more" data-r="'+esc(r.i)+'">展开其余 '+(r.e.length-keep.length)+' 项评测</button>':'');
     var mt=r.m.length?r.m.join(' / '):r.t;
     var title=r.u?'<a href="'+esc(r.u)+'" target="_blank" rel="noopener" title="阅读官方发布文：'+esc(r.t)+'">'+esc(mt)+'</a>':esc(mt);
@@ -908,7 +919,7 @@ ${SHELL_JS}
     return '<article class="evt" data-trust="'+r.tv+'"><span class="pin-logo pin-'+r.tv+'" aria-hidden="true">'+pin+'</span>'+
       '<div class="evt-head"><span class="evt-date">'+(r.d?esc(r.d):'日期不明')+'</span><span class="evt-vendor">'+logo(r.v,14)+' '+esc(r.l)+'<i>·</i>'+(r.g?'国内':'国际')+'</span></div>'+
       '<h3 class="evt-title">'+title+'</h3>'+r.sp+r.ov+
-      '<p><a href="'+REL+'models/'+esc(r.i)+'/">查看模型变体与证据</a>'+(r.e.length?'':' · 所收录来源未披露量化评测')+'</p>'+
+      '<p>'+(r.rl===false?'<span class="is-disabled" aria-disabled="true">暂无可公开模型档案</span>':'<a href="'+REL+'models/'+esc(r.i)+'/">查看模型变体与证据</a>')+(r.e.length?'':' · 所收录来源未披露量化评测')+'</p>'+
       (chips?'<div class="evt-chips">'+chips+'</div>':'')+
       (r.u&&!r.m.length?'<div class="evt-src"><a href="'+esc(r.u)+'" target="_blank" rel="noopener">官方发布原文 ↗</a><span class="kind">'+esc(r.k||'')+'</span></div>':'')+
       '</article>';
@@ -1079,7 +1090,7 @@ function main() {
       evidenceCountPre.set(e.benchmark_id, (evidenceCountPre.get(e.benchmark_id) || 0) + 1);
     }
   }
-  const autoIds = [...evidenceCountPre.entries()].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n);
+  const autoIds = [...evidenceCountPre.entries()].map(([id, n]) => ({ id, n, linkable: db.readiness.auto[id]?.linkable !== false, reason: db.readiness.auto[id]?.reason })).sort((a, b) => b.n - a.n);
 
   // Explorer 卡片数据（含占位过滤：tests 为空或「见 …」引用占位的不上卡片）
   const cards = db.benchmarks.map(b => {
@@ -1091,6 +1102,7 @@ function main() {
       cite,
       badge: citeBadge(b),
       vendors: vendorHint(b),
+      disabled: b.readiness?.linkable === false,
     };
   });
 
@@ -1135,11 +1147,14 @@ function main() {
 </html>`, "utf-8");
 
   // 每个 benchmark 的独立详情页
+  const benchmarkPages=[];
   for (const b of db.benchmarks) {
-    const sameCat = db.benchmarks.filter(x => x.category === b.category && x.id !== b.id && x.tests && x.tests !== "-");
+    if(b.readiness?.linkable===false)continue;
+    const sameCat = db.benchmarks.filter(x => x.category === b.category && x.id !== b.id && x.tests && x.tests !== "-" && x.readiness?.linkable !== false);
     const outDir = join(dir, b.id);
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "index.html"), detailPage(db, b, cats[b.category] || { name: b.category, color: "#94a3b8" }, sameCat.slice(0, 6)), "utf-8");
+    benchmarkPages.push(`/benchmarks/${b.id}/`);
   }
 
   // 证据自动建档页：账本中出现但无实体档的评测 100% 有可分享详情页
@@ -1155,9 +1170,11 @@ function main() {
   }
   let autoCount = 0;
   for (const [id, rows] of evidenceById) {
+    if(db.readiness.auto[id]?.linkable===false)continue;
     const outDir = join(dir, id);
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "index.html"), autoBenchmarkPage(db, id, rows), "utf-8");
+    benchmarkPages.push(`/benchmarks/${id}/`);
     autoCount++;
   }
 
@@ -1168,7 +1185,8 @@ function main() {
   writeFileSync(join(genDir, "auto-benchmark-ids.json"),
     JSON.stringify({ updated: new Date().toISOString().slice(0, 10), total: autoRows.length, ids: autoRows }, null, 1), "utf-8");
 
-  console.log(`[evals-hub] Built explorer + ${db.benchmarks.length} entity pages + ${autoCount} auto-evidence pages → dist/benchmarks/`);
+  writeFileSync(join(DIST, "benchmarks-page-manifest.json"), JSON.stringify({ pages: benchmarkPages }, null, 2), "utf-8");
+  console.log(`[evals-hub] Built explorer + ${benchmarkPages.length-autoCount} entity pages + ${autoCount} auto-evidence pages → dist/benchmarks/`);
 }
 
 main();

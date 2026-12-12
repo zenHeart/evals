@@ -69,8 +69,10 @@ evals/
 │   ├── build-benchmarks-hub.mjs       # 评估大全构建（explorer + 独立详情页）
 │   ├── site-shell.mjs                 # 共享站点壳（主导航/topbar/footer/主题，唯一来源）
 │   ├── load-data.mjs                  # 构建期数据加载层（builders 唯一取数入口）
-│   ├── validate-site.mjs              # 站点门禁（封面/交叉引用/schema/链接/隐私）
+│   ├── content-readiness.mjs          # ready/fallback/missing 内容就绪策略
+│   ├── validate-site.mjs              # 站点门禁（封面/交叉引用/schema/链接/隐私/readiness）
 │   ├── validate-data.mjs              # 数据门禁（schema/外键/枚举/唯一性）
+│   ├── validate-content-quality.mjs   # 新/变更内容严格模板、来源、归档与路径安全
 │   ├── audit-evidence-sources.mjs     # 证据来源完整性、状态一致性与域名审计
 │   ├── sync-skills.mjs                # canonical 技能到两个发现目录的同步与漂移检查
 │   └── migrate-data.mjs               # v1 单文件 → 实体层的一次性迁移脚本（已完成）
@@ -124,7 +126,7 @@ CI（`.github/workflows/build-epub.yml`）在 `main` 分支推送时自动：
 
 1. 新建 `data/benchmarks/<id>.json`（每评测一个文件）。必填字段：`id`（URL 安全的 kebab-case slug，即详情页路径）、`name`、`categories`（取值须在 `data/taxonomy.json` 的 `categories` 中）、`summary`（测什么）、`official_sources`（数组，含 `{ kind: "site" | "paper", url }`）；常用可选字段：`full_name`、`aliases`、`default_protocol.raw`（怎么测）、`interpretation`（分数含义）、`status`（`active` / `rolling` / `near-saturation` / `historical` / `superseded` / `deprecated`）、`measures` / `does_not_measure`、`last_verified_at`、`content_status`。
 2. 未核验的信息留 `null`，不编造。
-3. 跑 `npm run build`。`validate:data` 校验 schema/外键/枚举，`validate:site` 校验详情页与内部链接，不通过则构建失败。
+3. 跑 `npm run build`。`validate:data` 校验 schema/外键/枚举，`validate:content:quality` 校验新/变更内容的模板、来源、归档与路径安全，`validate:site` 校验 readiness manifest、详情页、禁用语义与内部链接，不通过则构建失败。
 
 ## 数据源逻辑（账本模型：记录冻结 + 窗口视图）
 

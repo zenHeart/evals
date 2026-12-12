@@ -20,10 +20,12 @@ for (const v of Object.values(b.profile?.cites || {})) (v||[]).forEach(c => cite
 const norm = s => String(s).normalize("NFKC").toLowerCase().replace(/[\u2018\u2019\u201c\u201d"'`]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/-\s*\n\s*/g, "").replace(/\s+/g, " ").trim();
 const evf = path.join(EV, `${b.id}.evidence.json`);
 let ev = null; try { ev = JSON.parse(fs.readFileSync(evf, "utf8")); } catch { errs.push(`缺少或无法解析证据文件 ${evf}`); }
-const srcText = {}; const getSrc = id => { if (!(id in srcText)) { try { srcText[id] = norm(fs.readFileSync(path.join(EV, b.id, `${id}.txt`), "utf8")); } catch { srcText[id] = null; } } return srcText[id]; };
+const srcText = {};
+const committedSource = ev?.source_text ? (() => { try { return norm(fs.readFileSync(path.join(repo, ev.source_text), "utf8")); } catch { return null; } })() : null;
+const getSrc = id => { if (!(id in srcText)) { if (committedSource) srcText[id] = committedSource; else { try { srcText[id] = norm(fs.readFileSync(path.join(EV, b.id, `${id}.txt`), "utf8")); } catch { srcText[id] = null; } } } return srcText[id]; };
 // 外置语料整目录缺失时，逐字比对无从做起；此时报「缺语料」而不是 60 行「证据原文缺失」，
 // 避免被误读成内容类失败。语料到位但个别来源文件缺失仍按原样逐条报错。
-if (!fs.existsSync(path.join(EV, b.id))) {
+if (!fs.existsSync(path.join(EV, b.id)) && !committedSource) {
   console.log(JSON.stringify({ id: b.id, cites: cites.size, quotes_ok: 0, quotes_bad: 0, errors: 0, corpus: "absent" }));
   console.log(`外置语料未就位: ${path.join(EV, b.id)}/ 不存在，无法做逐字比对（不是内容缺陷）。`);
   console.log("  - 有语料时: EVIDENCE_DIR=<含 <id>/<sid>.txt 的证据根> node scripts/check-one.mjs <page.json>");

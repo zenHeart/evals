@@ -244,11 +244,11 @@ export function headToHead(domain,A,B){
   for(const c of cat){
     const sa=sideRows(A,c.id,c.rule),sb=sideRows(B,c.id,c.rule);
     if(!c.eligible){
-      if(sa.rows.length||sb.rows.length)reference.push({id:c.id,name:c.name,cite:c.cite,a:sa.rows,b:sb.rows,reason:c.reason});
+      if(sa.rows.length||sb.rows.length)reference.push({id:c.id,name:c.name,cite:c.cite,a:sa.rows,b:sb.rows,reason:c.reason,linkable:c.linkable});
       else referenceEmpty++;
       continue;
     }
-    const base={id:c.id,name:c.name,cite:c.cite,rule:c.rule};
+    const base={id:c.id,name:c.name,cite:c.cite,rule:c.rule,linkable:c.linkable};
     const stateOf=s=>s.usable.length?null:s.rows.length===0?{state:'missing'}:s.pending.length&&!s.other.length?{state:'pending',rows:s.rows}:{state:'other',rows:s.rows};
     let a=stateOf(sa),b=stateOf(sb),reason=null,variant=null;
     if(!a&&!b){
