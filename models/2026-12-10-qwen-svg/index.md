@@ -9,7 +9,7 @@ fetched_at: 2026-12-12
 
 # Qwen-SVG（阿里 Qwen 官方发布文证据归档）
 
-发布日期证据链：官方发布文（渲染后）正文文章头部印「**2026/12/10** · 8 分钟 · 1630 词 · QwenTeam」；官方研究索引 API `https://qwen.ai/api/v2/article/retrieval?type=qwen_ai` 中该条的 `extra.date` = `2026-12-10T…+08:00`（与页面印刷日一致）；官方技术报告 arXiv:2602.15631 的 `Submitted on 9 Dec 2026` 作旁证。三源互证，`date_precision=day`。
+发布日期证据链：官方发布文（渲染后）正文文章头部印「**2026/12/10** · 8 分钟 · 1630 词 · QwenTeam」；官方研究索引 API `https://qwen.ai/api/v2/article/retrieval?type=qwen_ai` 中该条的 `extra.date` = `2026-12-10T…+08:00`（与页面印刷日一致）；官方技术报告 arXiv:2612.15631 的 `Submitted on 9 Dec 2026` 作旁证。三源互证，`date_precision=day`。
 
 - 发布文：https://qwen.ai/blog?id=qwen-svg （`page.html`；qwen.ai 全站为纯客户端渲染，静态 GET 只回空壳，故用内置浏览器渲染后取 `document.documentElement.outerHTML` 落盘）
 - 官方 GitHub 仓：https://github.com/QwenLM/Qwen-SVG （`README.md` 英文原版、`README.zh-CN.md` 中文原版，仓内仅 3 个文件：两份 README + 技术报告 PDF）
