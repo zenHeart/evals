@@ -7475,3 +7475,70 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **待人工核验**：KernelGen 1P 与开放式数学研究题的四条明文数值、DOM 表格七个内部评测类目的读数（见归档 `index.md`）
 - **检查点**：`last_scan_at` **2026-12-11**、`last_max_release_date` **2026-12-11**（本批有窗口内新发布，锚点前进一天）
 - **交付形态**：分支 `model-release-daily-20261211T231934Z`（自 `a57ddc7` 开出）→ PR 开向 `main` → **不自动合并、不自动发布**，远端分支一律保留
+
+## 第一百零五批：官方模型发布增量（2026-12-12 CST 执行；窗口 2026-11-27 ~ 2026-12-12，锚点 2026-12-11 回退 14 天）
+
+> 执行方式：MiniMax Code App 在本地 macOS 执行，分支 `model-release-daily-20261212T010800Z`（自 `origin/main` = `ffbf260` 开出，见「批次编号说明」）。
+> 增量窗口锚点沿用检查点 `last_max_release_date=2026-12-11`，回退 14 天重叠 → 窗口 `2026-11-27 ~ 2026-12-12`；本批入库后锚点推进到 `2026-12-11`（本批新发布的最大日期即 2026-12-11）。
+
+### 批次编号说明
+
+本批**不是重复执行**：上一轮（第一百零三批 PR #139、第一百零四批 PR #140）在本批开工前仍以 OPEN PR 停留在远端，且 `origin/main` 落后于本地已推送的工作树。按「开工前收口」纪律，先分别处理两笔旧 PR —— 第一百零三批 CI 绿后 squash 合并为 `6a91f6c`；第一百零四批因 `main` 前进产生冲突（`GraphQL: Pull Request has merge conflicts`），本地 `git merge origin/main` 解 3 个追加型冲突（README 按批次节切段拼接、`data/generated/ingest-checkpoint.json` 与 `data/model-coverage.json` 取较新侧后重跑 reconcile、`evals.epub` 与 `data/generated/auto-benchmark-ids.json` 不手解而是重建产物），重建后提交 `3c9afa3`，CI 绿，squash 合并为 `ffbf260`。两笔合并后 `origin/main` = `ffbf260`，本批分支自此开出，两批编号依次为第一百零三、第一百零四、第一百零五批，内容互不矛盾。
+
+### 新增 release（2 个）
+
+| release | 厂商 | 模型 | 发布日 | evidence |
+|---|---|---|---|---|
+| `inkling-2-mini-base` | thinking-machines | Inkling 2 Mini Base | 2026-12-11 | 0 条（官方明示不发布独立基准套件） |
+| `qwen-svg` | qwen | Qwen‑SVG | 2026-12-10 | 0 条（发布文与技术报告均无离散跑分表） |
+
+**逐条说明**
+
+1. **Inkling 2 Mini Base**（`data/model-releases/official/thinking-machines/inkling-2-mini-base.json`，归档 `models/2026-12-11-inkling-2-mini-base/`）
+   - 官方定位：开放的**基座模型检查点**，是后训练版 Inkling 2 Mini 的上游 checkpoint，目标是让研究者低成本做角色训练与后训练方法实验，而非开箱即用的聊天助手。
+   - **判定为独立 release（不是既有 `inkling-2-mini` 的权重别名）**：官方在 2026-12-11 单独发布了发布文与模型卡，官方 news 索引与官方 sitemap（model-card 条目）均单列 `inkling-2-mini-base`；官方模型卡 §2 与发布文 About 节自述其 checkpoint 位置（预训练后剪掉三分之二专家，再经 healing 阶段从更大的内部基座模型蒸馏补回，本档是 healing 结束时的 checkpoint）。上一批（第一百零四批）把 HF 权重仓按「同一模型的权重仓库、无独立官方发布文」排除，那是在官方发布文与模型卡上线之前的判断，本批复核时两者均已可取，故改按独立发布建档，覆盖账本候选同步改判。
+   - 规格：总参 **26.4B**、每 token 激活 **3.4B**（三层循环下三轮合计 **5.4B**）；24 层 decoder-only + 稀疏 MoE（中间 12 层每 token 跑 3 遍共享权重 → 每 token 48 次层应用；每层每 token 从 128 个专家路由 8 个）；local/global 混合注意力；数值格式 NVFP4 与 MXFP8，单检查点约 **20GB**；权重许可 **Apache 2.0**；**上下文窗口 512K**（模型卡原文「trained with a context window of up to 512K tokens」——与后训练版 Inkling 2 Mini 的 1M 不同，按官方原样记录、不做调和）；官方未印 API 每百万 tokens 定价 → `pricing` 记 `null`。
+   - **零评测行的理由**：官方模型卡 §5 Evaluations 明示「We do not publish a standalone benchmark suite for Inkling 2 Mini Base…」，并把该架构与血统的后训练评测指向 Inkling 2 Mini 模型卡（已建档 `thinking-machines/inkling-2-mini`，2026-11-20，本档不重复收录其数值）。页面与模型卡的 `<table>` 与 `<img>` 计数均为 0（插图为内联 SVG），既无可机读数值也无图表行 → `benchmark_evidence` 为空数组、`status` 记 `pending`，**不建 `not_extracted` 占位行**。
+   - 安全（模型卡 §6）：明示本 checkpoint 未经过安全后训练，是纯下一 token 预测器，会按预训练数据模式续写敏感、有害或成人/角色扮演类 prompt 而不拒答；危险能力（CBRN / 网络 / 失控）以已发布的 Inkling 2 Mini 在后训练诱使与拒答抑制变体上的评估为上界；无内置对话护栏，需刻意提示或微调后才能用于聊天场景。
+
+2. **Qwen‑SVG**（`data/model-releases/official/qwen/qwen-svg.json`，归档 `models/2026-12-10-qwen-svg/`）
+   - 官方定位：阿里 Qwen 图像团队提出的**纯代码统一生成模型**——把视觉、语言、音频三种模态全部写成可执行代码：图像与视频用 SVG 路径与渐变绘制、文字用文本标签或书法轮廓排版、声音用基于 MDCT 的 C‑DCT 余弦系数编码，再由 JavaScript 解码器重建波形。官方称已在九类生成任务上验证这一统一表述。
+   - 归类为**研究发布**：有官方发布文 + 官方技术报告（arXiv:2612.15631）+ 官方 GitHub 仓三级一级来源，但**未发现官方公开权重仓**——HF `Qwen` 组织窗口内无 Qwen‑SVG 模型仓（按关键词命中的 `qwen-svg-sft-*` 等均为社区自行微调的第三方仓，非官方发布）；官方 GitHub 仓仅含两份 README 与技术报告 PDF，不含权重与推理代码。
+   - 规格：官方未印参数量、上下文长度、推理延迟与 API 定价 → `params` / `context_window` / `pricing` 一律记 `null`；`modalities` 按官方明确的四种代码表征（文本/图像/视频/音频生成）记录。作者署名：发布文与研究索引为 QwenTeam，技术报告署名为 Qwen‑Image Team。
+   - **零评测行的理由**：官方发布文正文与技术报告 23 页**均无任何离散评测基准跑分表**——报告 §4 的九类生成任务全部以定性案例图（Figure 8–16）呈现，`<table>` 计数为 **0**，图中无数值标签 → `benchmark_evidence` 为空数组、`status` 记 `pending`，**不建 `not_extracted` 占位行**。
+   - 官方技术要点（供后续补录时对照）：CodeLanguage 用 `<text>` 排版多语种文字、`<path>` 勾勒艺术字形；CodeImage 用 `<path>` + `<linearGradient>` 绘制对象并按 `<g>` 分组，使图像可按结构定位修改；CodeVideo 用 `<animateTransform>` 或 CSS `@keyframes` 控制运动；CodeAudio 用基于 MDCT 的 C‑DCT 以 `<cosine>` 存量化余弦系数、`<band>` 存背景能量包络，由 JavaScript 解码器逆变换并重叠相加重建波形（官方示例：16 kHz、窗长 64 毫秒、步长 32 毫秒，107 行代码重建 73,168 个采样点）。官方摘要称「Across nine tasks, we demonstrate how a common code-generation formulation supports unified multimodal generation」，并在结论中自述这是一次初步探索、受 SVG 表达边界所限。
+   - **归档取舍**：页内 9 张内容图（官方 OSS 域）全部为能力演示动图、合计约 **228 MB**（最大单文件约 46 MB），不含任何评测数值，下载归档对「转写与人工复核」无增量价值，故未下载归档，其 URL 与 alt 文本完整保留在 `page.html` 中可回溯；页内 7 张 logo 与作者头像属站点装饰，同样未下载。技术报告 PDF（23 页，37 MB）已原样归档。此取舍已在本档 `manifest.json` 的 limitations 中逐条声明。
+
+### 候选处置（2 条）
+
+| 候选 | 处置 |
+|---|---|
+| `qwen-697bdb4187ed` | 新增 → 已建档 → `qwen-svg`（归档 + 账本） |
+| `thinking-machines-371714f35f98` | **改判**：上一批按「同一模型的 HF 权重仓库、无独立官方发布文」排除；本批官方已单独发布发布文 + 模型卡（news 索引与 sitemap 均单列），故清 `exclusion_reason` → 已建档 → `inkling-2-mini-base`（archive=archived，evidence=not_reported） |
+
+### 18 家厂商巡检口径
+
+窗口 `2026-11-27 ~ 2026-12-12` 内逐家实取入口，确认**仅 2 个新发布**（即上表两个）。其余 16 家窗口内条目经实取后确认无新发布或已建档：OpenAI RSS 1459 条（最新为已建档的 GPT‑6.3 Astra）、Anthropic models overview（最新 Fable 5.2，已建档）、Google 三条 RSS（窗口内条目均已建档）、xAI（内置浏览器渲染 `spacexsi.com/news` 取完整时间轴，最新仍为已建档的 Grok 4.7）、Meta `research.meta.ai/blog`（最新 muse-ember-1-1，已建档）、Mistral RSS 99 条、Kimi blog 10 篇、DeepSeek `/updates`（最新 2026-10-17）、GLM `docs.z.ai/llms.txt`、MiniMax release-notes（最新 Dec 3）、Doubao sitemap 38 条、Xiaomi homepage、Tencent `publicList` 接口（最新两条 100153 / 100152 均已建档）、StepFun `docs/llms.txt`（最新 Step 5）、Microsoft 两个 sitemap（8 + 48 条全覆盖）、Particle 唯一一篇、Thinking Machines news 17 篇 + sitemap 6 个 model-card。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date 2026-12-11` | ✓ `last_scan_at=2026-12-12`、`last_max_release_date=2026-12-11`，覆盖页窗口同步为 2026-11-27 ~ 2026-12-12 |
+| `node scripts/reconcile-coverage.mjs` | ✓ 未决候选 **0**（二次运行幂等） |
+| `node --test tests/*.test.mjs` | ✓ **191 条用例 191 通过 / 0 失败**（较上一批记录的 190/1 更佳；上一批那条 Windows 绝对路径 `ERR_UNSUPPORTED_ESM_URL_SCHEME` 存量失败在本机不复现） |
+| `node scripts/validate-data.mjs` | ✓ PASS（taxonomy 9 类 / vendors 18 / benchmarks 517 / releases 314（official 300）/ evidence edges 5736） |
+| `npm run build` | ✓ 全通过（EPUB 486 KB / 32 章；sitemap 875 URLs；517 entity pages + 495 auto-evidence pages；validate-site 全通过：1406 HTML / 55427 内部引用 / 341 时间轴 / 2752 事件卡片 / 516 评测页） |
+| `node scripts/audit-evidence-sources.mjs --strict` | ✓ 通过（来源 A:5711 / C:23 / missing:2） |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本批未改 `.claude/skills/`） |
+
+### 汇总
+
+- **新增 release**：**2** 个（inkling-2-mini-base、qwen-svg）
+- **新增 evidence**：**0** 条（两个新发布均无官方离散跑分，按纪律不建占位行）
+- **新增 benchmark 实体**：**0** 个
+- **新增归档目录**：**2** 个（`models/2026-12-11-inkling-2-mini-base/`、`models/2026-12-10-qwen-svg/`）
+- **新增厂商**：无（仍为 **18** 家）
+- **待人工核验**：无新增（两档的「零评测」均由官方明示或源文档结构确认，非抽取遗漏）
+- **检查点**：`last_scan_at` **2026-12-12**、`last_max_release_date` **2026-12-11**
+- **交付形态**：分支 `model-release-daily-20261212T010800Z`（自 `origin/main` = `ffbf260` 开出）→ PR 开向 `main` → squash 合并后由 CI "Build & Publish" 部署至 https://evals.zenheart.site ，**远端分支一律保留**
