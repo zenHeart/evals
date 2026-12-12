@@ -88,7 +88,7 @@
 
 ### 根级强校验门禁字段（缺一不可）
 
-`validate-data.mjs` 强制要求 Release 顶层必须包含以下 5 个字段：
+`validate-data.mjs` 校验基础类型，`validate-content-quality.mjs` 对新/变更 Release 强制要求顶层必须包含以下 5 个字段：
 1. `retrieved_at`: 首次抓取/建档日期（YYYY-MM-DD）
 2. `last_verified_at`: 最近一次对账核验日期（YYYY-MM-DD）
 3. `status`: `"verified"`（有 verified 行）或 `"pending"`（纯图表/未披露分数）
@@ -116,14 +116,14 @@
 
 1. `data/benchmarks/<id>.json` 已有同名实体 → 直接用；
 2. `data/generated/benchmark-aliases.json` 的 `aliases` 命中 → 用归并后的正式 id（别名表是唯一归并入口，load-data 消费时会自动归并，但新写入仍应直接写正式 id）；
-3. 都没有 → 新铸 kebab-case id，`notes` 写 `new-benchmark: …`。账本会自动为其生成"由发布引用自动生成"的兜底详情页，**不阻塞入库**；只有当页面/论文足以整理出完整定义（summary + interpretation 至少非空且为读者语言）时才同步创建实体。
+3. 都没有 → 新铸 kebab-case id，`notes` 写 `new-benchmark: …`。有真实来源与可定位证据时由 `content-readiness.mjs` 判为 `fallback` 并生成摘要页；无来源、无实质内容时判为 `missing`，不生成页面且入口不可点击。只有当页面/论文足以整理出完整定义时，按 `benchmark-profile/v2` 技能同步创建正式实体与逐字证据语料。
 
 ### 新建 benchmark 实体 — `data/benchmarks/<id>.json`
 
-必填字段形状（validate-data.mjs 强制）：`id`（=文件名）、`name`、`full_name`（可 null）、`aliases`（数组，可空）、`categories`（非空，取值见 data/taxonomy.json）、`summary`（非空，一句话讲它测什么）、`measures` / `does_not_measure` / `metrics` / `versions` / `limitations` / `related_benchmarks`（数组，可空）、`dataset`（对象，可全 null）、`official_sources`（HTTPS URL 数组）、`content_status`（新档 `"beta"`）、`last_verified_at`（当天）。
+必填字段形状（validate-data.mjs 基础校验 + validate-content-quality.mjs 新/变更严格校验）：`id`（=文件名）、`name`、`full_name`（可 null）、`aliases`（数组，可空）、`categories`（非空，取值见 data/taxonomy.json）、`summary`（非空，一句话讲它测什么）、`measures` / `does_not_measure` / `metrics` / `versions` / `limitations` / `related_benchmarks`（数组，可空）、`dataset`（对象；未披露题量用 `sample_count:null + sample_count_status:"not_disclosed"`，不得用 0 冒充未知）、`official_sources`（HTTPS URL 数组）、`content_status`（新档 `"reviewed"`）、`last_verified_at`（当天）。
 **`interpretation` 必须写真实解读**（分数怎么读、量纲、当前水位）——站点详情页的「30 秒看懂」直接渲染它，构建门禁会拦截"待补"类占位文案；写不出解读就不要建实体，让兜底页先顶着。
 
-**新建实体必须同时写 `profile`（统一档案模板 `benchmark-profile/v1`，定义见 `scripts/benchmark-profile.mjs`）**：章节为一句话定位 / 出处（机构、作者、日期）/ 测什么不测什么 / 任务构成与规模 / 数据来源与构建 / 评分方法 / 怎么读分数 / 局限与污染 / 版本历史（可选：官方结果快照）。每条事实必须用 `cite` 指向 `profile.sources` 里**本次实际打开过**的论文、官网、仓库、数据集或官方榜单（`"paper@§3.2"` 形式写定位）；查不到权威信息的章节写 `{"missing":"原因"}`，不允许编造。`validate-data` 会拒绝不带合规 profile 的新实体；`data/benchmark-profile-backlog.json` 是模板上线时冻结的存量清单，只减不增——升级一个存量实体就把它从 backlog 删掉。范例：`data/benchmarks/remote-labor-index.json`。
+**新建实体必须同时写 `profile`（统一档案模板 `benchmark-profile/v2`，定义见 `scripts/benchmark-profile.mjs` 与 `.claude/skills/benchmark-profile-v2/SKILL.md`）**。每条事实必须用 `cite` 指向 `profile.sources` 里**本次实际打开过**的论文、官网、仓库、数据集或官方榜单；每个 cite 至少有一条逐字摘录写入 `data/evidence/<id>.evidence.json`，来源原文存入 `data/evidence/<id>/<source-id>.txt`。查不到权威信息写「未披露」，不允许编造。`validate-content-quality` 会拒绝新实体使用 v1；`data/benchmark-profile-backlog.json` 是模板上线时冻结的存量清单，只减不增。范例：`data/benchmarks/hlehle.json`。
 
 ## 2. 发布文归档 — `models/YYYY-MM-DD-<model-slug>/`
 
@@ -143,4 +143,4 @@ models/2026-08-13-gemini-3-7-flash/
 
 ## 3. 无官方发布文怎么办
 
-只有媒体转述或聚合站跑分、找不到厂商官方一级来源（官方 blog / newsroom / 官方 GitHub model 仓 / 官方 model card）→ **不建档**，在批次报告「跳过清单」里记录厂商、模型名、检索过的渠道与结论。先例：GLM-4 因无可溯源发布文整条删除；xAI 静默代际（grok-4-3 / grok-4-20）以零行占位 + `status:"pending"` 收口，二级来源数字一律不记。
+只有媒体转述或聚合站跑分、找不到厂商官方一级来源（官方 blog / newsroom / 官方 GitHub model 仓 / 官方 model card）→ **不建档、不生成公开页面**，在批次报告「跳过清单」里记录厂商、模型名、检索过的渠道与结论。已有占位 release 若仍无官方来源，由 readiness 判为 `missing`，目录与时间轴显示灰色不可点击，构建时删除其陈旧详情页。

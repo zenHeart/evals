@@ -103,3 +103,22 @@ test("official_results 表格里来源未披露的值渲染成「—」，不露
   assert.ok(tbl.includes("—"), "缺失值应渲染成「—」");
   assert.ok(!tbl.includes(">null<"), "表格单元格不应出现 null 字面量");
 });
+
+test("rank ledger tops use lower-is-better and the declared primary metric", () => {
+  const rows = [
+    { value: 12, unit: "rank", metric: "top_k_rank", variant: "human" },
+    { value: 5, unit: "rank", metric: "median_rank", variant: "human" },
+  ];
+  assert.equal(ledgerTops(rows, "top_k_rank").other.value, 12);
+  assert.equal(ledgerTops(rows, "median_rank").other.value, 5);
+});
+
+test("v2 unknown sample count renders as undisclosed, never zero", () => {
+  const ent = entities.find(b => b.id === "alphafold-kinome-site-trust-tier");
+  assert.deepEqual(validateProfile(ent.profile, ent.id, ent), []);
+  const html = renderProfileV2(ent, ent, {
+    ledgerRows: [], comparabilityHTML: "", adoptionHTML: "", relatedHTML: "",
+  });
+  assert.match(html, /未披露/);
+  assert.doesNotMatch(html, /<b>0<\/b>\s*题/);
+});

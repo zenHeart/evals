@@ -8,7 +8,7 @@
 
 > **执行合同**：站点交接与验收记录见 [`docs/handoff/`](docs/handoff/) 及 [`docs/site-review-checklist.md`](docs/site-review-checklist.md)。若交接记录与当前数据、校验器或任务目标不一致，以当前可复现事实为准，写作风格与章节结构规范以本文件为准。
 > **站点验收**：任何页面/功能交付前，按 [`docs/site-review-checklist.md`](docs/site-review-checklist.md) 的四视角读者任务矩阵实测（学习者/查询者/UI 新人/工程师），覆盖对账以证据账本 id 为准。
-> **Agent 技能**：项目技能 canonical 在 `.claude/skills/`（Claude Code 发现目录，唯一事实源）；`.agent/skills/` 与 `.agents/skills/` 是不同 agent 运行时的**单向镜像**（`npm run sync:skills` 生成，勿手改）。严禁在镜像目录中手改代码；CI 通过 `npm run sync:skills:check`（`node scripts/sync-skills.mjs --check`）实施零漂移校验。当前技能：`ingest-releases`——模型发布增量入库（发现窗口内新发布 → 归档 models/ → 写证据账本 → 门禁 → 推送）。
+> **Agent 技能**：项目技能 canonical 在 `.claude/skills/`（Claude Code 发现目录，唯一事实源）；`.agent/skills/` 与 `.agents/skills/` 是不同 agent 运行时的**单向镜像**（`npm run sync:skills` 生成，勿手改）。严禁在镜像目录中手改代码；CI 通过 `npm run sync:skills:check`（`node scripts/sync-skills.mjs --check`）实施零漂移校验。当前技能：`ingest-releases`——模型发布增量入库（发现窗口内新发布 → 归档 models/ → 写证据账本 → readiness/质量门禁 → 独立对抗验收 → 推送）；`benchmark-profile-v2`——评估实体深度档案与逐字证据核验。
 
 ---
 
@@ -124,6 +124,7 @@
 7. **数据引用** — 含数字但未标 `（来源：...）` 的句子门禁失败（白名单：年份/版本号）
 8. **技能镜像零漂移** — `npm run sync:skills:check` 验证 `.agent/skills/`、`.agents/skills/` 与 `.claude/skills/` 严格一致
 9. **数据层契约** — `npm run validate:data` 验证模型与发布覆盖矩阵
+10. **内容质量契约** — `npm run validate:content:quality` 对新/变更 release、benchmark 与归档执行严格模板、来源、协议、v2、哈希和路径安全门禁；`validate:site` 同时校验 readiness manifest、禁用语义、孤儿页与 sitemap 一致性
 
 **不通过则无法 merge。**
 

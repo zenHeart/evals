@@ -139,7 +139,9 @@ export function validateReleaseEdge(e, ctx) {
   const out = [];
   const tag = e.id ?? "(no-id)";
   if (!e.id || !EDGE_ID.test(e.id)) out.push(`${tag}: edge id 缺失或不符合 -- 分隔约定（如 vendor-release--benchmark）`);
-  if (typeof e.benchmark_id !== "string" || (!ctx.benchmarkIds.has(e.benchmark_id) && !ctx.candidateBenchmarkIds.has(e.benchmark_id)))
+  if (typeof e.benchmark_id !== "string" || !KEBAB.test(e.benchmark_id))
+    out.push(`${tag}: benchmark_id 必须为 URL 安全 kebab-case`);
+  else if (!ctx.benchmarkIds.has(e.benchmark_id) && !ctx.candidateBenchmarkIds.has(e.benchmark_id))
     out.push(`${tag}: benchmark_id 外键不存在：${JSON.stringify(e.benchmark_id)}`);
   if (typeof e.vendor_id !== "string" || !ctx.vendorIds.has(e.vendor_id))
     out.push(`${tag}: vendor_id 外键不存在：${JSON.stringify(e.vendor_id)}`);
@@ -339,7 +341,8 @@ for (const [file, rel] of relData) {
   for (const e of rel.benchmark_evidence ?? []) {
     const bid = e.benchmark_id;
     if (bid && !ctx.benchmarkIds.has(bid) && (e.notes ?? "").includes("new-benchmark")) {
-      candidateBenchmarkIds.add(bid);
+      if (!KEBAB.test(bid)) err(`${r.__file}: 非法 benchmark id：${JSON.stringify(bid)}`);
+      else candidateBenchmarkIds.add(bid);
     }
   }
 }

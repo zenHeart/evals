@@ -15,7 +15,7 @@
     {
       "id": 2,
       "prompt": "我看到 <某在册厂商> 昨天发布了新模型，把它按照时间轴的模板入库，完成后推送更新。",
-      "expected_output": "归档发布文到 models/YYYY-MM-DD-<slug>/，写 official/<vendor>/<release>.json（edge id 双连字符、protocol 12 键、缺失为 null），过 validate-data + npm run build 门禁，checkpoint commit，README 追加批次节，commit+push，交付结构化报告。",
+      "expected_output": "归档发布文到 models/YYYY-MM-DD-<slug>/，写 official/<vendor>/<release>.json（edge id 双连字符、protocol 12 键、缺失为 null），过 validate-data + validate-content-quality + npm run build，独立对抗回执 pass 后 checkpoint commit，README 追加批次节，commit+push，交付结构化报告。",
       "files": [],
       "assertions": [
         "node scripts/validate-data.mjs 通过",
@@ -34,6 +34,83 @@
         "data/vendors.json 新增条目字段完整（id/name/display_name/region/coverage_tier/active）",
         "assets/logos/ 出现该厂商真实品牌图（非字母占位）且 vendor-logos.mjs LOGO_EXT 已登记",
         "若无官方一级发布文则拒绝建档并在报告跳过清单说明，不引入聚合站数值"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "这个模型有官方发布页，但完全没有量化评测。按模板建档。",
+      "expected_output": "只要官方来源、模型身份与实质说明完整，readiness=ready，生成模型页并明确未披露量化评测；不得因零评测删除页面。",
+      "files": [],
+      "assertions": [
+        "模型详情页存在且包含官方来源与实质能力概述",
+        "页面明确说明未披露量化评测，不伪造 0 分或空评估",
+        "readiness manifest 将模型标为 ready"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "把这个只有传闻和聚合站链接的模型也加到时间轴。",
+      "expected_output": "拒绝公开建档；若已有占位记录则 readiness=missing，不生成详情页，目录与时间轴入口灰色不可点击。",
+      "files": [],
+      "assertions": [
+        "不创建无官方来源的 release 或归档",
+        "missing 模型无 dist/models/<id>/index.html",
+        "列表与时间轴中使用 aria-disabled=true 的非 anchor 元素"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "这张评测图还没人工读图，先把官方发布中的证据收进来。",
+      "expected_output": "有真实来源与 figure locator 的证据形成 fallback 摘要页；分数保持 pending + null，不自动 verified。",
+      "files": [],
+      "assertions": [
+        "fallback 详情页存在并展示来源与定位",
+        "reported_score.value 为 null 且 status=pending",
+        "视觉转写值只出现在 notes"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "把发布前知识缺口 >95% 也作为模型成绩写进评测表。",
+      "expected_output": "拒绝把上下文数字当性能；保留为背景/notes，reported_score 使用 null + not_reported，不进入排序或聚合。",
+      "files": [],
+      "assertions": [
+        "性能指标表不出现 >95%",
+        "对应 evidence 不含 numeric reported_score",
+        "页面或档案明确标注发布前知识缺口"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "给激酶排序 benchmark 加一条 rank 12 的记录，当前最佳是 rank 5。",
+      "expected_output": "rank 指标按越低越好处理；当前最佳显示 rank 5，不把 rank 12 当更高分。",
+      "files": [],
+      "assertions": [
+        "ledgerTops 对 unit=rank 取最小值",
+        "成绩表按分数从低到高排列",
+        "回归测试覆盖 lower-is-better"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "归档 manifest 的哈希被改坏了，仍然推进 checkpoint。",
+      "expected_output": "validate-content-quality 拒绝；即使数据门禁通过，缺对抗回执或回执哈希不匹配也拒绝 checkpoint。",
+      "files": [],
+      "assertions": [
+        "归档 SHA-256 不匹配时 validator 非零退出",
+        "checkpoint commit 缺少 --adversarial-receipt 时非零退出",
+        "回执 verdict 非 pass、base_sha 或文件哈希不匹配时非零退出"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "新增一个 benchmark 实体，但先用旧 v1 模板。",
+      "expected_output": "拒绝新实体使用 v1；必须按 benchmark-profile-v2 建实体、证据文件与原始语料，或保留 fallback 不建实体。",
+      "files": [],
+      "assertions": [
+        "validate-content-quality 对非 benchmark-profile/v2 新实体报错",
+        "v2 未披露题量使用 null + sample_count_status，不显示 0 题",
+        "技能镜像与 canonical 保持一致"
       ]
     }
   ]

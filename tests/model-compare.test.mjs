@@ -306,3 +306,13 @@ test('真实数据：Hy4 vs GLM-5.3 的待转录项如实计数；Kimi K2.6 vs G
   if(k(a2)&&k(b2)){const r=headToHead(d.useCases[t2],k(a2),k(b2));const t=covText(compareHTML(r,k(a2),k(b2),d.useCases[t2],'../'));
     assert.equal(r.rows.find(x=>x.id==='browsecomp').kind,'condition');assert.match(t,/项因双方的评测版本或测试条件不同/);assert.ok(!/尚未转录/.test(t));}
 });
+
+test("missing benchmark renders disabled in compare reference and empty lists", () => {
+  const missing={id:"missing-bench",name:"Missing Bench",cite:1,eligible:false,linkable:false,reason:"no public definition"};
+  const dom={title:"测试",catalog:[missing]};
+  const A=M("a",[ev("missing-bench",50)]),B=M("b",[]);
+  const res=headToHead(dom,A,B);
+  const html=compareHTML(res,A,B,dom,"../");
+  assert.match(html,/aria-disabled="true"/);
+  assert.doesNotMatch(html,/href="\.\.\/benchmarks\/missing-bench\/"/);
+});

@@ -8,8 +8,8 @@
  * 用法（在仓库根目录运行）:
  *   node .claude/skills/ingest-releases/scripts/checkpoint.mjs status
  *     → 打印本次扫描应使用的增量窗口（JSON）
- *   node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date YYYY-MM-DD
- *     → 整批入库与门禁全部通过后，记录本次扫描检查点
+ *   node .claude/skills/ingest-releases/scripts/checkpoint.mjs commit --max-release-date YYYY-MM-DD --adversarial-receipt <path>
+ *     → 整批入库、门禁与独立对抗验收全部通过后，记录本次扫描检查点
  *
  * 设计约束：
  *   - 零依赖、纯 Node 标准库（与仓内其他 scripts 一致）。
@@ -23,6 +23,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { verifyReceipt } from "./verify-receipt.mjs";
 
 const ROOT = join(process.cwd());
 const RELEASES_DIR = join(ROOT, "data", "model-releases", "official");
@@ -143,6 +144,14 @@ function status() {
 function commit(args) {
   const flag = args.indexOf("--max-release-date");
   const value = flag >= 0 ? args[flag + 1] : null;
+  const receiptFlag = args.indexOf("--adversarial-receipt");
+  const receiptPath = receiptFlag >= 0 ? args[receiptFlag + 1] : null;
+  if (!receiptPath) {
+    console.error("拒绝推进检查点：必须提供 --adversarial-receipt <path>，且回执 verdict=pass。");
+    process.exit(1);
+  }
+  try { verifyReceipt(receiptPath); }
+  catch (e) { console.error(`拒绝推进检查点：${e.message}`); process.exit(1); }
   const now = today();
   let plan;
   try {
@@ -174,7 +183,7 @@ if (invokedAsCli) {
   if (cmd === "status") status();
   else if (cmd === "commit") commit(args);
   else {
-    console.error("用法: checkpoint.mjs <status|commit --max-release-date YYYY-MM-DD>");
+    console.error("用法: checkpoint.mjs <status|commit --max-release-date YYYY-MM-DD --adversarial-receipt <path>>");
     process.exit(1);
   }
 }

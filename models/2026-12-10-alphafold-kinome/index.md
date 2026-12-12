@@ -23,11 +23,14 @@ fetched_at: 2026-12-11
 
 | 评测 | 分数 | 备注 |
 |---|---|---|
-| CryoAnalysisBench 之外的激酶排序：真值激酶在预测榜中的名次（人源未见位点，对全部 372 个活性人源丝氨酸/苏氨酸激酶） | top 12 predictions | 官方正文明文：「a known kinase typically appears in the top 12 predictions for tested sites, compared to the top 33 for wet-lab peptide screens.」对照口径为湿实验肽段筛选的 top 33（仅记 notes，不另建行）。 |
+| 激酶排序：真值激酶在预测榜中的名次（人源未见位点，对全部 372 个活性人源丝氨酸/苏氨酸激酶） | top 12 predictions | 官方正文明文：「a known kinase typically appears in the top 12 predictions for tested sites, compared to the top 33 for wet-lab peptide screens.」对照口径为湿实验肽段筛选的 top 33（仅记 notes，不另建行）。 |
 | 站点信任分层：落入最高四个可信层的人源蛋白位点占比 | 约 80%（roughly 80%） | 官方正文明文：「The model's top four trusted tiers contain roughly 80% of catalogued human protein sites.」**近似值，非精确值**。 |
 | 站点信任分层（Very High 层）：真值激酶的位次中位数 | median rank 5 | 官方正文明文：「In the human Very High trust tier, the true kinase reaches a median rank of 5, approaching ground-truth accuracy.」 |
-| 已知磷酸位点中「此前未知由哪个激酶翻转开关」的比例 | >95% | 官方原文：「for more than 95% of known protein phosphate sites across species, scientists still do not know which kinase flips the switch.」⚠️ **该数字是模型发布前既有的知识缺口陈述，不是模型取得的成绩**，账本该行 notes 已明确标注，勿当模型性能读。 |
 | 零样本泛化：酵母激酶排序的真值激酶位次中位数 | median rank 4（109 个活性酵母激酶） | 官方正文明文。 |
+
+## 发布前知识缺口（不是模型成绩）
+
+- 已知磷酸位点中「此前未知由哪个激酶翻转开关」的比例为 **>95%**。官方原文：「for more than 95% of known protein phosphate sites across species, scientists still do not know which kinase flips the switch.」该数字描述模型发布前既有的知识缺口，账本对应 evidence 已改为 `null + not_reported`，不参与性能排序或聚合。
 
 ## 未转录 / 未收录项（按纪律挂起）
 
