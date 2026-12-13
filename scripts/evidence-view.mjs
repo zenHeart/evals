@@ -234,7 +234,7 @@ export const passesScoreFilter = evidenceMatchesFilter;
 export function benchmarkChipName(benchmark) {
   const explicit = text(benchmark?.chip_name || benchmark?.chipName);
   if (explicit) return explicit;
-  return friendlyVariant(text(benchmark?.name).split(":")[0].trim()) || "评测未说明";
+  return friendlyVariant(text(benchmark?.name).split(":")[0].trim() || benchmark?.id) || "评测未说明";
 }
 
 export function metricChipName(metric, evidence) {
@@ -306,7 +306,8 @@ export function evidenceChipModel(evidence, context = {}) {
   const metricLabel = metricChipName(metric || field(evidence, "metric"), { ...evidence, benchmark });
   const labelParts = [];
   if (context.showBenchmark !== false) labelParts.push(shortLabel);
-  if (context.showMetric) labelParts.push(metricLabel);
+  const score = scoreOf(evidence);
+  if (context.showMetric && !present(score.chip_display)) labelParts.push(metricLabel);
   const label = labelParts.filter(Boolean).join(" · ");
   const attribution = field(evidence, "attribution", "attribution_type");
   const tooltip = [

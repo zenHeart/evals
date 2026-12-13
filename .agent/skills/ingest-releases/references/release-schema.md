@@ -51,6 +51,10 @@
       "source_kind": "official_release_blog",
       "source_tier": "A",                      // 厂商官方页 = A；无 source_url 时必须为 null
       "attribution_type": "vendor_reported",   // 自报；榜单转述 third_party_reported；散文明文引竞品 comparison_cited
+      "benchmark_owner": "Artificial Analysis", // benchmark 发布/维护方；未知 null
+      "reported_by": "openai",                 // 本次数值发布方
+      "measured_by": null,                     // 实际测量方；未披露 null
+      "extraction": { "method": "dom_table", "checked": ["dom_table", "dom_chart_data", "page_text"] },
       "evidence_type": "text",                 // text（DOM 表/散文）| figure（图表图片）
       "locator": {
         "heading": "Better intelligence for complex workflows",
@@ -61,10 +65,15 @@
         "value": 43.6,                         // number 或 null；禁止 "-"（校验器强制）
         "display": "43.6%",                    // 页面原样字符串
         "unit": "percent",                     // percent | elo | index | usd_fund | …
-        "metric": null, "score_status": "reported"
+        "metric": null, "score_status": "reported",
+        "chip_display": "43.6%"              // 可选：芯片短显示；完整解释仍用 display
         // score_status: reported(有值) | not_extracted(点名行无数值) | not_reported(仅提及)
         // 数值在图里、未经人工确认 → value:null + score_status:"not_extracted" + status:"pending"
       },
+      "reported_cost": {                    // 可选：每任务成本，与 models[].pricing 的 token 定价分离
+        "value": 4.40, "currency": "USD", "unit": "usd_per_task", "display": "$4.40"
+      },
+      "variant_label": "Medium effort",     // 可选：面向读者的变体名；benchmark_variant 保留稳定 slug
       "protocol": {                            // 只记页面明示值，未写即 null（全 12 键）
         "harness": null, "tools": null, "shots": null, "reasoning_effort": null,
         "temperature": null, "top_p": null, "token_budget": null, "turn_limit": null,
@@ -109,6 +118,7 @@
 1. 第一句：发布文自身的定位（它怎么说这个模型，如"编码与智能体工作马"），不得改成自己的猜测；
 2. 第二句：结合本 release 已收录评测给出证据画像——领域分布（如"收录的 22 项评测以编码与智能体为主"）+ 最多 2 个亮点分数（用已录入 evidence 的 display 原值，如"TB 2.1 85.8%"）；
 3. 禁止：跨厂商比较断言（"最强/超过某家"）、页外信息、编造定位；无评测数值的发布写定位句 + "本次发布未报告评测数值"。
+4. 公开文案不得出现内部流程词（账本、本批、按纪律、evidence 行、视觉转写、待人工核验、vega-lite data.values 等）；过程记录只写 `notes`，不写 `capability_summary`。
 
 规格字段（params / context_window / pricing / modalities）与 key_traits 同理：**只写发布文明示内容**，未明示一律 null/空——部署建议、推测值不上卡。
 

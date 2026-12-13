@@ -204,7 +204,8 @@ function checkDist() {
     const html = readFileSync(f, "utf-8");
     for (const match of html.matchAll(/<a[^>]*class="[^"]*bchip[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
       const inner = match[1].replace(/<[^>]+>/g, " ").trim();
-      if (/(?:^|\s)-(?:\s|$)/.test(inner) || inner.endsWith("· -")) {
+      if (/<b>\s*-\s*<\/b>/.test(match[1])) {
+        const inner = match[1].replace(/<[^>]+>/g, " ").trim();
         err(`[chip-state] ${relative(dist, f)} 缺失分值仍为可点击芯片：${inner.slice(0, 120)}`);
       }
     }
@@ -306,9 +307,11 @@ function checkBenchmarkProfiles() {
     for (const m of html.matchAll(/href="#src-([^"]+)"/g)) if (!html.includes(`id="src-${m[1]}"`)) err(`[profile] ${b.id} 角标指向不存在的来源 ${m[1]}`);
     const numericRows = db.releases.flatMap(r => (r.evidence || []).filter(e => e.benchmark_id === b.id && e.status === "verified" && e.score_status === "reported" && Number.isFinite(e.value)));
     if (numericRows.length) {
-      if (!html.includes('data-benchmark-top-state="ready"')) err(`[profile] ${b.id} 有 ${numericRows.length} 条数值账本但站内最高为空`);
       if (!html.includes('data-latest-state="ready"')) err(`[profile] ${b.id} 有数值账本但最新收录为空`);
       if (!html.includes('data-model-link="true"')) err(`[profile] ${b.id} 榜首/最新模型未渲染直链`);
+      if (!html.includes('data-benchmark-top-state="ready"') && !html.includes("本站暂无符合条件的收录分数")) {
+        err(`[profile] ${b.id} 无同口径主指标时未说明榜首空态原因`);
+      }
     }
     n++;
   }

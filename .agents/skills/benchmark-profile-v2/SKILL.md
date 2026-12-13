@@ -30,13 +30,13 @@ description: 把 data/benchmarks/<id>.json 升级为 benchmark-profile/v2 深度
 
 保持不动：`id`、`name`、`aliases`、`categories`、`status`、`related_benchmarks`（可补充已存在的 id）、`official_sources`（可补充）。
 顶层（正文）：
-- `full_name`：全称（含中文意译）
+- `full_name`：全称（含中文意译）；`chip_name`：时间轴芯片用的短名（可选，但多词/品牌前缀重复时必写）
 - `summary`（1–2 句，读者是 1–3 年前端工程师，术语首次出现要解释）、`interpretation`（高分说明什么、不说明什么）
 - `measures[]`：`{area, focus, share, format, cite}`——share 只写原文给出的比例或数量，没有就写「未披露」；focus 尽量给一道真实示例题的概括
 - `does_not_measure[]`：`{text, cite}`
 - `dataset`：`sample_count`（数字；未披露用 `null` 并加 `sample_count_status:"not_disclosed"`，不得用 0 冒充未知）、`splits[]`、`languages[]`、`source_type`、`public_sample`、`totals`（一句话总结规模与题型）、`cite`、`construction[]`（`{k, text, cite}`，3–6 步）
 - `default_protocol`：`{raw, cite, variants:[{text, cite}]}`——variants 写会让分数不可比的口径差异（工具/子集/pass@k/推理档位/版本）
-- `metrics[]`：`{id, name, direction:"越高越好"|"越低越好", description, range, unit, cite}`；metrics[0] 是主指标
+- `metrics[]`：`{id, name, chip_name?, aliases?, direction:"越高越好"|"越低越好", description, range, unit, cite}`；metrics[0] 是主指标。`aliases` 只写证据中真实出现且语义等价的指标 id，不得把近似指标强行合并。
 - `versions[]`：`{id, date:YYYY-MM-DD, label, cite}`（日期查不到精确日就不要列这一条）
 - `limitations[]`：`{issue, impact, severity:"高"|"中"|"低", response, reader, cite}`，按影响排序；response 没有官方回应就写「未见官方回应」
 - `content_status:"reviewed"`、`last_verified_at:<今天>`
@@ -60,4 +60,11 @@ description: 把 data/benchmarks/<id>.json 升级为 benchmark-profile/v2 深度
 ```bash
 node /workspace/rollout/check-one.mjs data/benchmarks/<id>.json   # v2 校验 + 证据逐字比对
 ```
-不通过就修，直到通过。最后用 3–5 行文字汇报：用了哪些来源、哪些字段是「未披露」、发现的来源矛盾。
+不通过就修，直到通过。若本站已有该 benchmark 的数值账本，还必须确认：
+
+- “站内最高”按主指标与同口径选取，头部卡与分数阶梯一致；
+- “最新收录”独立显示，不覆盖最高分；
+- 模型名直链对应模型变体页；无模型页时明确禁用；
+- 芯片使用 `chip_name`/metric 短名，不重复 benchmark 全名或原始 variant slug。
+
+最后用 3–5 行文字汇报：用了哪些来源、哪些字段是「未披露」、发现的来源矛盾。

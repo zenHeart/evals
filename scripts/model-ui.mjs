@@ -48,6 +48,7 @@ export function evidenceHTML(rows,rel='../../',asOf='') {
     <small>来源等级 ${esc(e.source_tier||'未说明')} · ${esc(attrLabel)} · 核对日期 ${esc(e.last_verified_at||'未说明')}${age!==null?' · 距快照 '+age+' 天':''}</small>
     ${e.reason?`<p class="negative">不参与排序：${esc(e.reason)}</p>`:''}
     ${e.score_status==='not_reported'?'<p class="muted">背景事实，不计模型成绩。</p>':''}
+    ${e.reported_cost&&Number.isFinite(e.reported_cost.value)?`<p>单任务成本：<b>${esc(e.reported_cost.display||e.reported_cost.value)}</b>（与 token 单价分开）</p>`:''}
     <p>归一化读数：${e.reason||e.normalized==null?'不计算':esc(e.normalized.toFixed(2))}；样本及方差不完整，无法计算置信区间。</p>
     <details><summary>来源与核对信息</summary><p>原文定位：${e.locator_present?'已记录':'未记录'}；协议字段：${e.protocol_complete?'完整':'不完整'}。</p><p>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">打开官方来源</a>`:'未提供来源'}</p></details></section>`;
   }).join('');

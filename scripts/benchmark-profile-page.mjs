@@ -156,13 +156,17 @@ const normalizeMetric = value => String(value ?? "").trim().toLowerCase().replac
 const metricNames = metric => [metric?.id, metric?.name, metric?.chip_name, ...(metric?.aliases || [])].filter(Boolean);
 
 const eligibleLedgerRows = (rows, primaryMetric, metrics) => {
-  const metricList = metrics?.length ? metrics : primaryMetric ? [typeof primaryMetric === "object" ? primaryMetric : { id: primaryMetric }] : [];
-  const accepted = new Set(metricList.flatMap(metricNames).map(normalizeMetric));
-  return rows.filter(r => {
-    if (r.status !== "verified" || r.score_status !== "reported" || !Number.isFinite(r.value)) return false;
-    if (primaryMetric) return (metricList.length === 1 && (r.metric == null || r.metric === "")) || accepted.has(normalizeMetric(r.metric));
-    return metricList.length === 1 && (r.metric == null || r.metric === "");
-  });
+  const declaredMetrics = metrics?.length ? metrics : primaryMetric ? [typeof primaryMetric === "object" ? primaryMetric : { id: primaryMetric }] : [];
+  const primary = typeof primaryMetric === "object" ? primaryMetric : declaredMetrics.find(metric => normalizeMetric(metric?.id) === normalizeMetric(primaryMetric)) || { id: primaryMetric };
+  const accepted = new Set(metricNames(primary).map(normalizeMetric));
+  const performanceRows = rows.filter(r => r.status === "verified" && r.score_status === "reported" && Number.isFinite(r.value));
+  if (!primaryMetric) return declaredMetrics.length === 1 ? performanceRows.filter(r => r.metric == null || r.metric === "") : [];
+  const exact = performanceRows.filter(r => (declaredMetrics.length === 1 && (r.metric == null || r.metric === "")) || accepted.has(normalizeMetric(r.metric)));
+  if (exact.length) return exact;
+  const unit = String(primary?.unit || "").trim().toLowerCase();
+  const genericUnits = new Set(["", "percent", "%", "points", "index", "score"]);
+  if (unit && !genericUnits.has(unit)) return performanceRows.filter(r => String(r.unit || "").trim().toLowerCase() === unit);
+  return [];
 };
 
 /** 只把已核验且明确上报有限数值的账本行纳入榜首；null 指标仅在单指标评测中归入主指标。 */
@@ -182,8 +186,12 @@ const releaseDate = row => row.releaseDate || row.date || "";
 
 /** 最新收录与最高分使用同一 eligibility；按发布日期倒序，不用抓取日期冒充发布日期。 */
 export function ledgerLatest(rows, primaryMetric = null, metrics = null) {
-  return [...eligibleLedgerRows(rows, primaryMetric, metrics)]
-    .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a)) || (a.modelName || "").localeCompare(b.modelName || ""))[0] || null;
+  const eligible = eligibleLedgerRows(rows, primaryMetric, metrics);
+  const fallback = rows.filter(r => r.status === "verified" && r.score_status === "reported" && Number.isFinite(r.value));
+  return [...(eligible.length ? eligible : fallback)]
+    .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a))
+      || String(b.lastVerifiedAt || "").localeCompare(String(a.lastVerifiedAt || ""))
+      || (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0))[0] || null;
 }
 
 const modelLink = (row, displayName = row.modelName || row.model) => {
@@ -218,9 +226,9 @@ export function renderProfileV2(b, ent, ctx) {
   const topSummary = [
     ["with", "带工具", tops.with], ["no", "无工具", tops.no], ["other", "其他口径", tops.other],
   ];
-  const summaryLine = (label, row) => row ? `${label} <b>${esc(row.score)}</b> · ${modelLink(row)} · ${esc(releaseDate(row) || "日期未写明")} · ${esc(row.attr)}` : "";
+  const summaryLine = (label, row, showMetric = false) => row ? `${label} <b>${esc(row.score)}</b> · ${modelLink(row)} · ${esc(releaseDate(row) || "日期未写明")}${showMetric && row.metricLabel ? ` · 指标 ${esc(row.metricLabel)}` : ""} · ${esc(row.attr)}` : "";
   const topHTML = topSummary.map(([, label, row]) => summaryLine(label, row)).filter(Boolean).join("<br>") || "本站暂无符合条件的收录分数";
-  const latestHTML = summaryLine("最新收录", latest) || "本站暂无符合条件的收录记录";
+  const latestHTML = summaryLine("最新收录", latest, true) || "本站暂无符合条件的收录记录";
   const topTitle = ctx.lowerIsBetter ? "当前最低值" : "当前最高分";
 
   // 头部卡

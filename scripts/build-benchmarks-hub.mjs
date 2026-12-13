@@ -304,14 +304,23 @@ function statusBadge(status) {
 /** 统一档案模板（benchmark-profile/v1）详情页：章节 + 角标引用 + 本站成绩表 + 时间轴 + 来源 */
 function profiledDetailPage(db, b, cat, related, adoptBlock, rels, cite) {
   const ledgerRows = [];
+  let sourceOrder = 0;
   for (const r of db.releases) {
     for (const e of r.evidence) {
-      if (e.benchmark_id !== b.id) continue;
+      if (e.benchmark_id !== b.id || !isTimelineEvidence(e)) continue;
       const m = r.model_specs.find(x => x.id === e.model_id);
+      const modelName = m?.name || e.model_id || "模型未说明";
+      const modelAnchor = [e.model_id, e.effort].filter(Boolean).join("-").replace(/[^a-z0-9_-]+/gi, "-").replace(/^-+|-+$/g, "");
       ledgerRows.push({
-        date: r.release_date, vendor: r.vendor_label, model: (m?.name || r.models[0] || r.release_title) + (e.variant ? ` · ${e.variant}` : ""),
-        modelName: m?.name || r.models[0] || r.release_title, variant: e.variant || null,
-        modelHref: r.readiness?.linkable===false?null:`../../models/${r.id}/`, score: evidenceScoreLabel(e), value: e.value, metric: e.metric, unit: e.unit, status: e.status, url: e.url,
+        date: r.release_date, releaseDate: r.release_date, vendor: r.vendor_label,
+        sourceOrder: sourceOrder++, lastVerifiedAt: e.last_verified_at || null,
+        model: [modelName, e.model_variant, e.effort].filter(Boolean).join(" · "),
+        modelName, modelId: e.model_id, modelVariant: e.model_variant || null,
+        modelHref: r.readiness?.linkable===false?null:`../../models/${r.id}/${modelAnchor ? `#${modelAnchor}` : ""}`,
+        modelAnchor: modelAnchor || null,
+        variant: e.variant || null, score: evidenceScoreLabel(e), value: e.value, metric: e.metric, unit: e.unit,
+        status: e.status, score_status: e.score_status, url: e.url,
+        metricLabel: e.metric_chip_name || e.metric_name || e.metric || null,
         protocol: [e.harness, e.effort].filter(Boolean).join(" · "),
         attr: ({ vendor_reported: "厂商自报", third_party_reported: "第三方测得", benchmark_owner_reported: "评测方公布", site_reproduced: "本站复现", comparison_cited: "对比引用" })[e.attribution] || "发布原文",
       });
@@ -614,7 +623,8 @@ body.dark .tlr {
 .tlr .sub a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
 /* 控制台与厂商过滤 */
 .console { border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:14px 16px; margin:16px 0 8px; display:flex; flex-direction:column; gap:12px; }
-.tl-filter-toggle { display:none; margin:12px 0 4px; }
+.console[hidden], .tl-filter-toggle[hidden] { display:none !important; }
+.tl-filter-toggle { display:inline-flex; margin:12px 0 4px; }
 .console .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
 .console .lab { font:700 10.5px/1 ui-monospace,monospace; letter-spacing:.16em; color:var(--graphite); text-transform:uppercase; min-width:56px; }
 .seg { display:inline-flex; border:1px solid var(--rule); border-radius:6px; overflow:hidden; }
@@ -639,9 +649,11 @@ body.dark .tlr {
 .fchip { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--pin); color:var(--pin); border-radius:4px; padding:5px 10px; font:700 12.5px/1.2 ui-monospace,monospace; }
 .fchip button { border:none; background:transparent; color:inherit; cursor:pointer; font-size:13px; padding:0; line-height:1; }
 .tl-count { font:400 12.5px/1.6 ui-monospace,monospace; color:var(--graphite); margin:10px 2px 22px; }
+.tl-about { margin:6px 0 10px; font-size:13px; }
+.tl-about summary { cursor:pointer; color:var(--pin); font-weight:700; }
+.tl-about .sub { margin:6px 0 0; }
 .tl-empty { color:var(--graphite); font-size:14px; padding:26px 0; }
 @media (max-width:640px) {
-  .tl-filter-toggle { display:inline-flex; }
   .feed { padding-left:46px; }
   .feed::before { left:29px; }
   .yrm b { left:-36px; width:36px; font-size:18px; }
@@ -695,7 +707,7 @@ function chipBenchLabel(db, e) {
 function evidenceOwner(r, e) {
   const name = r.model_specs.find(m => m.id === e.model_id)?.name || e.model_id || "模型未说明";
   const parts = [e.model_variant, e.effort].filter(Boolean);
-  return { key: [e.model_id, e.model_variant, e.effort].join("|"), label: [name, ...parts].join(" · ") };
+  return { key: [e.model_id, e.model_variant, e.effort].join("|"), label: [...new Set([name, ...parts])].join(" · ") };
 }
 
 /** 多变体分组键包含 model + variant + effort，避免 max/xhigh 被合并。 */
@@ -742,7 +754,7 @@ function tlChipsHtml(db, r, chipBase, focusSet) {
 }
 
 /** 时间轴事件卡（服务端静态与客户端渲染共用同一 HTML 结构） */
-function tlEvtHtml(db, r, opts = {}) {
+export function tlEvtHtml(db, r, opts = {}) {
   const focusSet = opts.focusSet || null;
   const chipBase = opts.chipBase !== undefined ? opts.chipBase : "../benchmarks/";
   // bench 语境（评测详情页引用卡）：只讲「哪个模型、本次报告多少分与模型介绍」，不展示其他评测框架
@@ -794,8 +806,9 @@ function tlGroupHeader(name, meta, href) {
 /** /releases/ 首屏服务端直出的卡片数（其余由虚拟列表按需渲染） */
 const TL_SSR_COUNT = 16;
 
-function timelineFilterOptions(db) {
-  const options = new Map();
+export function timelineCohorts(db) {
+  const byKey = new Map();
+  const list = [];
   for (const r of db.releases) {
     for (const e of r.evidence) {
       if (!isTimelineEvidence(e)) continue;
@@ -803,27 +816,26 @@ function timelineFilterOptions(db) {
       const model = evidenceChipModel(e, { benchmark, showMetric: true });
       if (!model.state.startsWith("scored-")) continue;
       const key = cohortKey(e);
-      if (options.has(key)) continue;
+      if (byKey.has(key)) continue;
+      const id = `c${list.length}`;
       const parts = [benchmarkChipName(benchmark), model.shortLabel.replace(benchmarkChipName(benchmark), "").trim(), model.metricLabel, e.harness, e.effort].filter(Boolean);
-      options.set(key, {
-        k: key,
-        b: e.benchmark_id,
-        n: [...new Set(parts)].join(" · "),
-        d: metricDirection(e, benchmark),
-      });
+      byKey.set(key, id);
+      list.push({ k: id, b: e.benchmark_id, g: benchmarkChipName(benchmark), n: [...new Set(parts)].join(" · "), d: metricDirection(e, benchmark) });
     }
   }
-  return [...options.values()].sort((a, b) => a.n.localeCompare(b.n));
+  list.sort((a, b) => a.n.localeCompare(b.n));
+  return { byKey, list };
 }
 
 /** 发布时间轴瘦身数据：SSR 与客户端共用同一 evidence view model。 */
-function releasesSlimData(db) {
+export function releasesSlimData(db) {
   const releases = [...db.releases].sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "") || (a.id || "").localeCompare(b.id || ""));
+  const cohorts = timelineCohorts(db);
   return {
     v: 3,
     cutoff: db.cutoff,
     logoExt: LOGO_EXT,
-    filterOptions: timelineFilterOptions(db),
+    cohorts: cohorts.list,
     releases: releases.map(r => {
       const multi = r.models.length > 1;
       const rows = r.evidence.filter(isTimelineEvidence);
@@ -852,10 +864,9 @@ function releasesSlimData(db) {
             h: e.harness || "",
             e: e.effort || "",
             val: Number.isFinite(e.value) ? e.value : null,
-            f: benchmarkChipName(benchmark),
             tip: model.tooltip,
             link: model.clickable,
-            cohort: cohortKey(e),
+            cohort: cohorts.byKey.get(cohortKey(e)),
             dir: metricDirection(e, benchmark),
             mv: e.model_variant || "",
             cost: e.reported_cost || null,
@@ -927,7 +938,8 @@ ${shellTopbar(rel, "releases")}
   <nav class="breadcrumb" style="margin-bottom:18px;"><a href="${rel}index.html">首页</a> / <b>模型发布</b></nav>
   <p class="eyebrow">Evaluation Ledger · 2022 — 2026</p>
   <h1>模型发布时间轴</h1><p><a href="${rel}models/">按模态浏览模型与变体</a> · <a href="${rel}coverage/">覆盖与缺口</a> · <a href="${rel}choose/">按需求选型</a></p>
-  <p class="sub">${esc(desc)}<br>证据数据来源标识：<b>绿色</b> 官方表格原始数据、<b>琥珀色</b> 图表数据采点、<b>灰色</b> 未披露量化分值的评测提及。支持按厂商、基准名称与分值阈值快速检索。<a href="${rel}benchmarks/" style="margin-left:8px;">← 返回评估大全</a></p>
+  <p class="sub">官方发布档案与评测数据；支持按厂商、评测口径与分数阈值检索。</p>
+  <details class="tl-about"><summary>收录范围与数据说明</summary><p class="sub">${esc(desc)}<br>证据数据来源标识：<b>绿色</b> 官方表格原始数据、<b>琥珀色</b> 图表数据采点、<b>灰色</b> 未披露量化分值的评测提及。<a href="${rel}benchmarks/" style="margin-left:8px;">← 返回评估大全</a></p></details>
   <p class="tl-years">按年份浏览静态归档：${yearLinks}</p>
 
   <button class="ghost-btn tl-filter-toggle" id="tlFilterToggle" type="button" aria-expanded="false" aria-controls="tlControls" hidden>筛选时间轴</button>
@@ -998,7 +1010,7 @@ ${SHELL_JS}
   }
   // ---- 分块虚拟列表：每块 BLK 项，视口 ±1.5 屏内的块才真实渲染，其余用测得高度的占位块
   var BLK=12,blocks=[],io=null,avg=230,fs0={};
-  function blockHtml(b){return b.items.map(function(it){return it.y?'<h2 class="yrm"><b>${esc(it.y)}</b></h2>':card(it.r,fs0);}).join('');}
+  function blockHtml(b){return b.items.map(function(it){return it.y?'<h2 class="yrm"><b>'+esc(it.y)+'</b></h2>':card(it.r,fs0);}).join('');}
   function estimate(b){return b.h!=null?b.h:Math.round(b.items.reduce(function(s,it){return s+(it.y?66:avg);},0));}
   function show(el,b){if(b.on)return;el.innerHTML=blockHtml(b);el.style.height='';b.on=true;b.h=el.offsetHeight;
     var hs=0,n=0;blocks.forEach(function(x){if(x.h!=null){hs+=x.h;n+=x.items.length;}});if(n)avg=Math.max(120,hs/n);}
@@ -1022,13 +1034,12 @@ ${SHELL_JS}
     return '<span class="fchip">'+esc(f.label)+' '+(f.direction==='lower'?'≤':'≥')+' '+esc(f.min)+'<button type="button" data-i="'+i+'" aria-label="移除过滤">✕</button></span>';}).join('');}
   function boot(data){
     D=data;
-    var mobile=matchMedia('(max-width:640px)').matches;
     var controls=document.getElementById('tlControls'),toggle=document.getElementById('tlFilterToggle');
-    controls.hidden=mobile;toggle.hidden=!mobile;toggle.setAttribute('aria-expanded',mobile?'false':'true');
+    controls.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false');
     toggle.addEventListener('click',function(){var open=controls.hidden;controls.hidden=!open;toggle.setAttribute('aria-expanded',open?'true':'false');});
     staticEl.hidden=true;app.hidden=false;
     var vr=document.getElementById('tlVendorRow'),benchSel=document.getElementById('tlBench'),filled=false;
-    var optionByKey=Object.fromEntries(D.filterOptions.map(function(o){return [o.k,o];}));
+    var optionByKey=Object.fromEntries(D.cohorts.map(function(o){return [o.k,o];}));
     function syncUrl(){
       var params=new URLSearchParams();
       if(state.q)params.set('q',state.q);
@@ -1041,7 +1052,7 @@ ${SHELL_JS}
       document.getElementById('tlMin').setAttribute('aria-label',opt&&opt.d==='lower'?'最高可接受名次或误差':'最低分数');
     }
     function fillBench(){if(filled)return;filled=true;var groups={};
-      D.filterOptions.forEach(function(o){var key=o.b||o.n;(groups[key]||(groups[key]=[])).push(o);});
+      D.cohorts.forEach(function(o){var key=o.g||o.b||o.n;(groups[key]||(groups[key]=[])).push(o);});
       var h='<option value="">选择评测与口径…</option>';
       Object.keys(groups).sort().forEach(function(g){h+='<optgroup label="'+esc(g)+'">'+groups[g].map(function(o){return '<option value="'+esc(o.k)+'">'+esc(o.n)+'</option>';}).join('')+'</optgroup>';});
       benchSel.innerHTML=h;updateOp();}
@@ -1071,13 +1082,21 @@ ${SHELL_JS}
       clearTimeout(qt);qt=setTimeout(function(){state.q=v;syncUrl();render();},120);});
     applyUrlState();render();
   }
-  function loadData(){
-    return fetch(DATA,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
-      .catch(function(){return fetch(DATA.split('?')[0],{credentials:'same-origin'});})
-      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
+  async function loadData(){
+    try {
+      const response=await fetch(DATA,{credentials:'same-origin'});
+      if(!response.ok)throw new Error('timeline data HTTP '+response.status);
+      return await response.json();
+    } catch (error) {
+      console.warn('timeline primary data unavailable, trying stable path',error);
+      const response=await fetch(DATA.split('?')[0],{credentials:'same-origin'});
+      if(!response.ok)throw new Error('timeline stable data HTTP '+response.status);
+      return await response.json();
+    }
   }
-  loadData().then(boot)
-    .catch(function(){
+  loadData().then(function(data){try{boot(data);}catch(error){console.error('timeline boot detail',String(error),error && error.stack);throw error;}})
+    .catch(function(error){
+      console.error('timeline boot failed',error);
       document.getElementById('tlControls').hidden=true;staticEl.hidden=true;app.hidden=false;
       app.innerHTML='<div class="tl-empty">时间轴数据加载失败。请检查网络后重试，或使用上方年份归档浏览。<br><button class="ghost-btn" id="tlRetry" type="button" style="margin-top:12px;">重新加载</button></div>';
       document.getElementById('tlRetry').addEventListener('click',function(){location.reload();});
@@ -1212,7 +1231,8 @@ export function main() {
   const relTop = join(DIST, "releases");
   mkdirSync(relTop, { recursive: true });
   // 瘦身数据外置：稳定路径供旧 HTML 回退，内容哈希 query 用于缓存刷新。
-  // 过渡期保留已发布 HTML 可能引用的旧哈希文件；新 HTML 不再依赖哈希文件名。
+  // 先清理本地旧哈希资产；线上旧 HTML 兼容由显式 compat 文件与稳定路径回退承担。
+  for (const name of readdirSync(relTop)) if (/^data\.[0-9a-f]+\.json$/.test(name)) rmSync(join(relTop, name), { force: true });
   const compatDir = join(REPO_ROOT, "data", "generated", "releases-compat");
   if (existsSync(compatDir)) {
     for (const name of readdirSync(compatDir)) {

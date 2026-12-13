@@ -188,7 +188,7 @@ test("chip labels can omit the benchmark prefix for single-benchmark releases", 
 test("chip labels prefer explicit display fields and never expose internal slugs as friendly text", () => {
   assert.equal(benchmarkChipName(benchmark), "BB");
   assert.equal(benchmarkChipName({ name: "Benchmark: long subtitle" }), "Benchmark");
-  assert.equal(benchmarkChipName({ id: "raw-benchmark-slug" }), "评测未说明");
+  assert.equal(benchmarkChipName({ id: "raw-benchmark-slug" }), "raw benchmark slug");
   assert.equal(metricChipName(benchmark.metrics[1]), "WER");
   assert.equal(metricChipName("word-error-rate"), "word error rate");
   assert.equal(chipBenchName(undefined, "raw-benchmark-slug", "no-tools"), "评测未说明 no tools");
@@ -201,7 +201,7 @@ test("chip labels prefer explicit display fields and never expose internal slugs
     reporter: "Benchmark Team",
   }), { benchmark, showMetric: true });
   assert.equal(chip.shortLabel, "BB Streaming");
-  assert.equal(chip.label, "BB Streaming · WER");
+  assert.equal(chip.label, "BB Streaming");
   assert.equal(chip.metricLabel, "WER");
   assert.equal(chip.scoreText, "12.0%");
   assert.match(chip.tooltip, /Model A/);
@@ -253,7 +253,7 @@ test("release evidence mapping passes optional presentation fields and determini
   assert.equal(legacy.metric_chip_name, null);
   assert.deepEqual(legacy.metric_aliases, []);
   assert.equal(legacy.chip_display, null);
-  assert.equal(evidenceChipModel(legacy).shortLabel, "评测未说明 v1");
+  assert.equal(evidenceChipModel(legacy).shortLabel, "raw benchmark slug v1");
   assert.equal(evidenceChipModel(legacy).metricLabel, "accuracy");
   assert.equal(loadBenchmark(benchmark).chipName, "BB");
 

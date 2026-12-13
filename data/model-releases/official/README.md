@@ -7615,3 +7615,43 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **待人工核验**：无新增；本批无图片图表成绩行
 - **检查点目标**：`last_scan_at` **2026-12-13**、`last_max_release_date` **2026-12-11**
 - **交付形态**：分支 `model-release-daily-20261213T010020Z`（自 `origin/main` = `6c6c724` 开出）→ PR 开向 `main` → CI 全绿后 squash 合并，**远端分支一律保留**
+
+---
+
+## 语义质量修复批次（2026-12-13）
+
+本批不是新增模型发布，而是修复时间轴、评估榜首、公开文案与入库门禁的语义问题。
+
+### 数据事实修复
+
+- GPT-6.3 Astra：从归档 DOM 表补齐 8 个外部评测的 GPT 列读数与单任务成本；Terminal-Bench 4.1 改为 `67.3% / $4.40`；仅 Data Science (internal) 保留为内部评测；竞品列进入 `data/competitor-columns/openai/gpt-6-3-astra.json`。
+- AlphaFold Kinome：`>95%` 行标记 `role=background + include_in_performance:false`，不再生成成绩芯片、计数或筛选结果。
+- GPT-6.2 Astra：以 `gpt-6-2-astra-and-sol` 为 canonical，合并 sol-only 的 8 条独有 evidence 与 CryoAnalysisBench 的 7 条成绩；旧 release 退役，公开 URL 通过 `scripts/model-redirects.json` 保留。
+- 新增 `frontier-code-aa`、`vals-code-migration`、`julius-deepfinance`、`cryoanalysisbench` 最小 v2 档案与逐字证据；`FrontierCode-AA` 与 Cognition `FrontierCode` 保持分离。
+
+### 呈现与交互修复
+
+- 新增 `scripts/evidence-view.mjs`，统一成绩状态、芯片短标签、颜色、可点击性、cohort 与指标方向；SSR 和客户端共用。
+- 评测芯片去除重复前缀；AlphaFold 使用 `Kinase Rank / Site Trust / Yeast Zero-Shot` 短名，PSIVal 使用 `Avg pass / Pass@5 / Pass^5`，多变体分组保留 `max / xhigh`。
+- 缺失分值统一灰色不可点击；`not_reported` 背景事实不进入时间轴芯片。
+- 分数过滤改为完整 cohort 精确匹配，普通指标 `>=`、rank/WER `<=`，URL 可复现。
+- benchmark 页头部与阶梯共用 top summary，修复 `other` 分组被忽略；新增“最新收录”并直链模型变体；无同口径主指标时显示明确原因。
+- 时间轴数据改为稳定 `data.json?v=<hash>`，保留旧 HTML 兼容资产并在加载失败时显示重试入口。
+- 筛选面板默认折叠，桌面/手机首屏均可见时间轴内容；年份改为 `h2`，卡片为 `h3`。
+
+### 技能与门禁
+
+- `ingest-releases` 新增 `semantic-contract.md` 与 `consumer-verification.md`，强制归因、抽取 provenance、公开文案、重复建档、cohort、榜首和缓存合同。
+- `benchmark-profile-v2` 增加 `chip_name`、metric `aliases` 与榜首/最新收录验收。
+- `validate-content-quality` 增加公开术语、`not_reported`、抽取方法、重复 release 与删除路径处理；`validate-site` 增加公开全资产扫描、芯片状态、榜首空态、稳定数据路径与模型重定向检查。
+- 对抗回执新增 `rendered_semantics / filter_semantics / public_copy / cache_safety`，并强制引用机器质量报告哈希。
+- CI 增加 skill eval 结构校验；技能镜像已单向同步。
+
+### 验证
+
+- `npm test`：238/238 通过。
+- `npm run validate:data`：PASS（526 benchmarks / 314 releases / 5629 evidence edges）。
+- `npm run validate:content:quality`：PASS。
+- `npm run build`（机器质量报告）+ `npm run validate:site`：PASS。
+- `npm run validate:fair`：PASS。
+- 浏览器实测：GPT-6.3 显示 67.3%；AlphaFold 时间轴无 `>95%` 芯片；PSIVal 榜首 27.6% 并直链 Muse Wonder Full；rank cohort `<=5` 不命中 rank 12；URL 刷新保持筛选；桌面/手机首屏可见内容；旧模型 URL 返回重定向页。

@@ -26,6 +26,8 @@ description: evals 仓的模型发布增量入库流程：自动发现自上个�
 
 合法零评测模型（如 AlphaProof、Inkling 2 Mini Base）必须保留；无来源 placeholder（如 Grok 4.20）不得生成公开页面。上下文数字、发布前知识缺口、成本或名次不得伪装成模型性能分数。
 
+记录语义、归因、抽取 provenance、公开文案、芯片短标签、筛选 cohort、榜首与缓存合同的唯一执行入口是 `references/semantic-contract.md`；消费者路径验收按 `references/consumer-verification.md`。动手前必须读完这两份合同。
+
 ## Step 0 · 前置与增量窗口
 
 1. **开工前收口**（先做，不要跳过）：
@@ -108,10 +110,13 @@ dry-run 到此为止：输出候选清单后结束。
    时间轴卡片直接渲染它们；capability_summary 按 schema 文档的撰写口径结合评估数据写成读者能懂的一两句。
    **Release 顶层 5 大强校验门禁字段**必须全齐：`retrieved_at`、`last_verified_at`、`status`、`notes`、`revisions: []`。
    关键纪律（README 口径的执行摘要）：
-   - 一个 benchmark 行 = 一条 evidence，取**自家模型列**；竞品列进该行 notes。
+   - 一个 benchmark 行 = 一条 evidence，取**自家模型列**；竞品列进 `data/competitor-columns/`，不得写进自家自报行。
+   - 抽取前先检查 DOM 表格、嵌入 JSON/vega-lite `data.values`、PDF 文本层，最后才读图；每条 evidence 写 `extraction.method` 与 `checked[]`。
    - 散文/DOM 表明文 → `verified`；图表图片行 → `pending` + 视觉转写只进 notes（OCR 不翻 verified）；
-     正文点名但无数值 → verified + `score_status:"not_extracted"`。
+     正文点名但无数值 → verified + `score_status:"not_extracted"`，且必须证明 DOM 表格与嵌入数据均无对应数值。
    - 缺失一律 `null` + score_status，全库禁止 `"-"` 占位（校验器强制）。
+   - `benchmark_owner`、`reported_by`、`measured_by` 与 `attribution_type` 分开记录；外部 benchmark 被厂商引用不得写成“内部评测”。
+   - `comparison_cited` 可以存在，但必须排除自报计数、权重和芯片；同表竞品值使用 competitor-columns。
    - **Agentic Harness 与协议隔离**：自报高分若使用了自定义 Agentic 脚手架（如 retained reasoning、compaction、测试期纠错循环），必须在 `protocol.harness` 和 `protocol.tools` 明示，在 `notes` 交代与官方标准单轮基线的差距，并标 `comparison_scope:"only_same_protocol"`，严禁混淆。
    - 协议字段只记页面明示值，未写即 null；部署建议不是评测协议。
    - 同一 benchmark 不同条件/版本 → 拆 variant 行；跨页冲突不调和，各自记行 + notes 标注。
@@ -138,9 +143,13 @@ npm run build                     # 书校验 + EPUB + 全站构建 + validate-s
 然后本地起服务（如 `npx serve dist` 或既有预览方式）抽查：
 
 - `/releases/` 时间轴出现新结点，徽章为**真实厂商彩色 logo**且居中于脊线；
-- 新结点的评测 chip 可点击且落在正确详情页；`missing` 项必须是灰色不可点击元素，且没有对应详情页；
+- 新结点的评测 chip 文字无重复前缀，多变体分组显示 effort/harness；chip 可点击且落在正确详情页；
+- `missing` 项必须是灰色不可点击元素，且没有对应详情页；`pending/未披露` 不得使用绿色或琥珀色；
 - 合法零评测模型与 pending 分数 fallback 仍可访问；
-- 全程无"已核验/待核验/待补"类内部术语暴露（用户红线，validate-site 已拦截大半，仍需人眼确认图例与 meta 行）。
+- 分数过滤按 benchmark + 版本/变体 + 协议 cohort 精确匹配，rank/WER 方向正确，URL 刷新/后退可复现；
+- benchmark 页有数值主指标时，“站内最高”和“最新收录”均非空并直链模型变体；
+- 全程无内部流程术语暴露，且 SSR 与客户端虚拟列表的芯片标签/分组一致；
+- 按 `references/consumer-verification.md` 完成旧 HTML + 新部署数据的缓存竞态测试。
 
 ## Step 4 · 收口
 
@@ -151,7 +160,7 @@ npm run sync:skills               # 自动单向同步镜像至 .agent/skills/
 ```
 
 2. 在 `data/model-releases/official/README.md` **末尾追加**本批报告节（只追加，不改既有批次内容；格式沿用既有批次）。
-3. 独立 adversarial verifier 按原始用户目标出具 JSON 回执，`verdict` 必须为 `pass`，并包含核心标准证据与变更文件 SHA-256。回执示例：`docs/handoff/ingest-acceptance/<batch>.json`。回执必须覆盖 README 与技能镜像等最终变更。
+3. 独立 adversarial verifier 按原始用户目标出具 JSON 回执，`verdict` 必须为 `pass`，并包含核心标准证据、机器质量报告路径与 SHA-256、变更文件 SHA-256。回执示例：`docs/handoff/ingest-acceptance/<batch>.json`。回执必须覆盖 README 与技能镜像等最终变更；任意非空字符串不能替代测试/浏览器/缓存攻击证据。
 4. 记录扫描检查点（锚点只前进不回退；历史回填不得拉回增量窗口，也不能拿今天冒充发布日期）：
 
 ```bash
@@ -216,3 +225,7 @@ curl -sL -o /dev/null -w "%{http_code}\n" https://evals.zenheart.site/models/<�
 7. `missing` 不得生成详情页，也不得出现在搜索、sitemap 或任何可点击入口。
 8. 上下文数字、发布前知识缺口、成本、名次或相对结论不得伪装成模型性能分数。
 9. 无独立对抗验收 `pass` 回执，不得推进 checkpoint。
+10. DOM 表格/嵌入数据有数值时不得标 `not_extracted`；外部 benchmark 不得误写为内部评测。
+11. 分数过滤不得跨版本/变体/协议 cohort，rank/WER 必须按越低越好处理。
+12. 有数值主指标时榜首不得为空；最新收录不得冒充最高分。
+13. 旧 HTML 在新部署后必须仍能加载数据，不得静默退化为首屏少量卡片。
