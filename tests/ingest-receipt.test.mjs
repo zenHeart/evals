@@ -4,12 +4,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { verifyReceipt } from "../.claude/skills/ingest-releases/scripts/verify-receipt.mjs";
+import { RECEIPT_ATTACKS, verifyReceipt } from "../.claude/skills/ingest-releases/scripts/verify-receipt.mjs";
 
 const root = process.cwd();
 const dir = join(root, "docs", "handoff", "ingest-acceptance");
 const receiptPath = join(dir, ".test-receipt.json");
-const checkpointOutputs = new Set(["data/generated/ingest-checkpoint.json", "data/model-coverage.json"]);
+const checkpointOutputs = new Set(["data/generated/ingest-checkpoint.json"]);
 
 function git(args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
@@ -30,7 +30,7 @@ function receipt() {
     criteria: ["no_empty_clickable_pages", "source_integrity", "path_safety", "disabled_semantics"].map(id => ({
       id, status: "pass", evidence: ["test evidence"],
     })),
-    attacks: [],
+    attacks: RECEIPT_ATTACKS.map(id => ({ id, result: "rejected", evidence: "test attack evidence" })),
     files: changed.map(path => ({
       path,
       sha256: createHash("sha256").update(readFileSync(join(root, path))).digest("hex"),
@@ -69,6 +69,30 @@ test("adversarial receipt rejects empty files, blank evidence, and non-pass", ()
     failed.verdict = "conditional";
     writeFileSync(receiptPath, JSON.stringify(failed));
     assert.throws(() => verifyReceipt(receiptPath), /未通过/);
+
+    const noAttacks = receipt();
+    noAttacks.attacks = [];
+    writeFileSync(receiptPath, JSON.stringify(noAttacks));
+    assert.throws(() => verifyReceipt(receiptPath), /attacks 不得为空/);
+
+    const missingAttack = receipt();
+    missingAttack.attacks = missingAttack.attacks.filter(item => item.id !== "traversal");
+    writeFileSync(receiptPath, JSON.stringify(missingAttack));
+    assert.throws(() => verifyReceipt(receiptPath), /攻击反例结果无效或缺少证据：traversal/);
+
+    for (const result of ["vulnerable", "not_tested"]) {
+      const failedAttack = receipt();
+      failedAttack.attacks.find(item => item.id === "traversal").result = result;
+      writeFileSync(receiptPath, JSON.stringify(failedAttack));
+      assert.throws(() => verifyReceipt(receiptPath), /攻击反例结果无效或缺少证据：traversal/);
+    }
+
+    if (changedFiles().includes("data/model-coverage.json")) {
+      const noCoverage = receipt();
+      noCoverage.files = noCoverage.files.filter(item => item.path !== "data/model-coverage.json");
+      writeFileSync(receiptPath, JSON.stringify(noCoverage));
+      assert.throws(() => verifyReceipt(receiptPath), /回执未覆盖全部变更文件：data\/model-coverage\.json/);
+    }
   } finally {
     rmSync(receiptPath, { force: true });
   }

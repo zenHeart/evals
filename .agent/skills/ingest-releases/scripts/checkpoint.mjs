@@ -108,6 +108,12 @@ export function computeWindow({ today, dates = [], count = dates.length, checkpo
  * 免得某批入库量偏小就把窗口起点往前推、漏掉之后几天。校验失败抛 Error，由 CLI 转成
  *  stderr + exit 1。
  */
+export function coverageNeedsSync(cov, plan, today) {
+  return cov?.window_since !== plan.coverage.window_since
+    || cov?.window_until !== plan.coverage.window_until
+    || String(cov?.last_scan_at || "").slice(0, 10) !== today;
+}
+
 export function planCommit({ value, ledgerMax, prev = {}, today }) {
   if (!value || !ISO_DATE.test(value)) {
     throw new Error("用法: checkpoint.mjs commit --max-release-date YYYY-MM-DD\n--max-release-date = 本批入库中见到的最大官方发布日期（不是今天）。");
@@ -168,11 +174,16 @@ function commit(args) {
   // 这里按与 status() 完全相同的口径落账：起点 = 锚点回退 OVERLAP_DAYS，终点 = 今天。
   if (existsSync(COVERAGE)) {
     const cov = JSON.parse(readFileSync(COVERAGE, "utf-8"));
-    cov.last_scan_at = new Date().toISOString();
-    cov.window_since = plan.coverage.window_since;
-    cov.window_until = plan.coverage.window_until;
-    writeFileSync(COVERAGE, JSON.stringify(cov, null, 2) + "\n", "utf-8");
-    console.log(`[checkpoint] 已同步覆盖页窗口：window_since=${cov.window_since} window_until=${cov.window_until}`);
+    if (!coverageNeedsSync(cov, plan, now)) {
+      console.log(`[checkpoint] 覆盖页窗口已一致，无需重写：window_since=${cov.window_since} window_until=${cov.window_until}`);
+    } else {
+      const sameScanDay = String(cov.last_scan_at || "").slice(0, 10) === now;
+      cov.last_scan_at = sameScanDay ? cov.last_scan_at : new Date().toISOString();
+      cov.window_since = plan.coverage.window_since;
+      cov.window_until = plan.coverage.window_until;
+      writeFileSync(COVERAGE, JSON.stringify(cov, null, 2) + "\n", "utf-8");
+      console.log(`[checkpoint] 已同步覆盖页窗口：window_since=${cov.window_since} window_until=${cov.window_until}`);
+    }
   }
 }
 
