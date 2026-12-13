@@ -7,11 +7,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeSlug } from "./content-readiness.mjs";
 import { validateProfile } from "./benchmark-profile.mjs";
-import { collectReleases } from "./load-data.mjs";
+import { collectReleases, loadBenchData } from "./load-data.mjs";
 import { publicCopyErrors } from "./public-copy.mjs";
 import { isSelfReportEvidence } from "./evidence-view.mjs";
 import { isSafeArchivePath } from "./archive-path.mjs";
-import { EXTRACTION_METHODS, evidenceProvenanceRequired, evidenceStatusErrors } from "./evidence-contract.mjs";
+import { EXTRACTION_METHODS, attributionOwnerErrors, evidenceProvenanceRequired, evidenceStatusErrors } from "./evidence-contract.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROTOCOL_KEYS = ["harness","tools","shots","reasoning_effort","temperature","top_p","token_budget","turn_limit","time_limit","run_count","aggregation","judge"];
@@ -100,6 +100,7 @@ function validateRelease(file) {
     }
     if (edge.include_in_self_report === true && !isSelfReportEvidence(edge)) errors.push(`${tag}: 该记录被共享判定排除，不能 include_in_self_report:true`);
     errors.push(...evidenceStatusErrors(edge, tag));
+    errors.push(...attributionOwnerErrors(edge, benchmarkViews.get(edge.benchmark_id), tag));
     if (edge.extraction) {
       if (!EXTRACTION_METHODS.has(edge.extraction.method)) errors.push(`${tag}: extraction.method 非法`);
       if (!Array.isArray(edge.extraction.checked)) errors.push(`${tag}: extraction.checked 必须为数组`);
@@ -198,6 +199,7 @@ function validateBenchmark(file) {
 const files = changedFiles();
 const changedSet = new Set(files);
 const releases = new Map(collectReleases().map(release => [release.id, release]));
+const benchmarkViews = new Map(loadBenchData().benchmarks.map(benchmark => [benchmark.id, benchmark]));
 
 function allReleaseFiles(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

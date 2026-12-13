@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evidenceProvenanceRequired, evidenceStatusErrors } from "../scripts/evidence-contract.mjs";
+import { attributionOwnerErrors, evidenceProvenanceRequired, evidenceStatusErrors } from "../scripts/evidence-contract.mjs";
 
 const base = {
   id: "edge",
@@ -31,6 +31,17 @@ test("not_reported requires explicit performance opt-out", () => {
   const edge = { ...base, reported_score: { value: null, score_status: "not_reported" } };
   assert.ok(evidenceStatusErrors(edge, "edge").some(error => error.includes("include_in_performance:false")));
   assert.deepEqual(evidenceStatusErrors({ ...edge, include_in_performance: false }, "edge"), []);
+});
+
+test("dom table values cannot be marked not_extracted", () => {
+  const edge = { ...base, reported_score: { value: null, score_status: "not_extracted" }, extraction: { method: "dom_table", checked: ["dom_table"] } };
+  assert.ok(evidenceStatusErrors(edge, "edge").some(error => error.includes("DOM/嵌入数据/PDF 文本层命中数值时不得标")));
+});
+
+test("external benchmark owner cannot be misattributed to the release vendor", () => {
+  const benchmark = { profile: { header: { publisher: { v: "Artificial Analysis" } } } };
+  assert.ok(attributionOwnerErrors({ ...base, benchmark_owner: "OpenAI" }, benchmark, "edge").some(error => error.includes("不一致")));
+  assert.deepEqual(attributionOwnerErrors({ ...base, benchmark_owner: "Artificial Analysis" }, benchmark, "edge"), []);
 });
 
 test("not_extracted only allows checked page text or pending figure visual", () => {

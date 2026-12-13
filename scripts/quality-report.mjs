@@ -68,8 +68,8 @@ const attackTests = {
   context_as_score: "not_reported never enters timeline chips even when the source is verified",
   unknown_sample_zero: "v2 unknown sample count renders as undisclosed, never zero",
   public_count_contamination: "公开权重统一排除未公布、待核验、竞品引用与显式退出记录",
-  dom_value_missed: "not_extracted only allows checked page text or pending figure visual",
-  external_owner_misattributed: "provenance is required for every semantic or source field change",
+  dom_value_missed: "dom table values cannot be marked not_extracted",
+  external_owner_misattributed: "external benchmark owner cannot be misattributed to the release vendor",
   context_chip_rendered: "AlphaFold context fact is absent from timeline and chips use friendly short labels",
   chip_prefix_duplicate: "PSIVal keeps effort groups distinct without repeating the same label",
   filter_cohort_leak: "score filters require the full cohort and use the declared direction",
@@ -89,8 +89,9 @@ const attacks = REQUIRED_ATTACKS.map(id => {
     evidence: testName ? `${gate}:${testName}` : `${gate}:pass`,
   };
 });
+const reportOk = ok && attacks.every(attack => attack.result === "rejected");
 const report = {
-  ok,
+  ok: reportOk,
   base_sha: base,
   generated_at: new Date().toISOString(),
   gates: results,
@@ -99,5 +100,5 @@ const report = {
 };
 mkdirSync(dirname(full), { recursive: true });
 writeFileSync(full, JSON.stringify(report, null, 2) + "\n");
-console.log(JSON.stringify({ ok, report: out, sha256: createHash("sha256").update(readFileSync(full)).digest("hex") }, null, 2));
-process.exit(ok ? 0 : 1);
+console.log(JSON.stringify({ ok: reportOk, report: out, sha256: createHash("sha256").update(readFileSync(full)).digest("hex") }, null, 2));
+process.exit(reportOk ? 0 : 1);

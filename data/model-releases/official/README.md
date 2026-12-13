@@ -7649,7 +7649,7 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 
 ### 验证
 
-- `npm test`：242/242 通过。
+- `npm test`：244/244 通过。
 - `npm run validate:data`：PASS（526 benchmarks / 314 releases / 5629 evidence edges）。
 - `npm run validate:content:quality`：PASS。
 - `npm run build`（机器质量报告）+ `npm run validate:site`：PASS。
