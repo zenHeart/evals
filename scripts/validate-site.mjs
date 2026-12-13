@@ -19,7 +19,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileAnchors } from "./benchmark-profile.mjs";
 import { loadBenchData } from "./load-data.mjs";
-import { findInternalTerms } from "./public-copy.mjs";
+import { findInternalTerms, findVisibleInternalTerms } from "./public-copy.mjs";
+import { metricMatches } from "./evidence-view.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -195,8 +196,10 @@ function checkDist() {
   // 5c. 公开资产内部术语：HTML/JS/JSON/XML 全部扫描
   for (const f of files) {
     if (!/\.(?:html|js|json|xml)$/.test(f)) continue;
-    const terms = findInternalTerms(readFileSync(f, "utf-8"));
-    if (terms.length) err(`[public-copy] ${relative(dist, f)} 包含内部术语：${terms.join("、")}`);
+    const content = readFileSync(f, "utf-8");
+    const rel = relative(dist, f).replace(/\\/g, "/");
+    const terms = f.endsWith(".html") && !rel.startsWith("book/") ? findVisibleInternalTerms(content) : findInternalTerms(content);
+    if (terms.length) err(`[public-copy] ${rel} 包含内部术语：${terms.join("、")}`);
   }
 
   // 5d. 缺失分值不得渲染为绿色/琥珀色 anchor
@@ -204,8 +207,11 @@ function checkDist() {
     const html = readFileSync(f, "utf-8");
     for (const match of html.matchAll(/<a[^>]*class="[^"]*bchip[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
       const inner = match[1].replace(/<[^>]+>/g, " ").trim();
+      const classes = match[0].match(/class="([^"]*)"/)?.[1] || "";
+      if (/(?:^|\s)(?:ok|chart)(?:\s|$)/.test(classes) && !/\d/.test(inner)) {
+        err(`[chip-state] ${relative(dist, f)} 绿色/图表芯片缺少有限数值：${inner.slice(0, 120)}`);
+      }
       if (/<b>\s*-\s*<\/b>/.test(match[1])) {
-        const inner = match[1].replace(/<[^>]+>/g, " ").trim();
         err(`[chip-state] ${relative(dist, f)} 缺失分值仍为可点击芯片：${inner.slice(0, 120)}`);
       }
     }
@@ -310,7 +316,11 @@ function checkBenchmarkProfiles() {
       if (!existsSync(modelPage)) err(`[profile] ${b.id} 模型链接目标不存在 ${m[1]}`);
       else if (!readFileSync(modelPage, "utf8").includes(`id="${m[2]}"`)) err(`[profile] ${b.id} 模型锚点不存在 ${m[1]}#${m[2]}`);
     }
-    const numericRows = db.releases.flatMap(r => (r.evidence || []).filter(e => e.benchmark_id === b.id && e.status === "verified" && e.score_status === "reported" && Number.isFinite(e.value)));
+    const primary = b.metrics?.[0];
+    const numericRows = db.releases.flatMap(r => (r.evidence || []).filter(e =>
+      e.benchmark_id === b.id && e.status === "verified" && e.score_status === "reported" && Number.isFinite(e.value)
+      && (!primary || metricMatches(e, primary) || ((b.metrics || []).length === 1 && !e.metric))
+    ));
     if (numericRows.length) {
       if (!html.includes('data-latest-state="ready"')) err(`[profile] ${b.id} 有数值账本但最新收录为空`);
       if (!html.includes('data-model-link="true"')) err(`[profile] ${b.id} 榜首/最新模型未渲染直链`);

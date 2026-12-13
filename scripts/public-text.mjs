@@ -35,6 +35,7 @@ const REPLACEMENTS = [
   [/待人工核验/g, "待核对"],
   [/尚未人工核验/g, "尚未核对"],
   [/vega-lite data\.values/g, "页面内嵌数据"],
+  [/official_results/g, "官方结果快照"],
   [/窗口起点/g, "起始日期"],
 ];
 
@@ -61,6 +62,18 @@ export function sanitizePublicText(value) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [
       key,
       PRESERVE_KEYS.has(key) || key.endsWith("_id") ? item : sanitizePublicText(item),
+    ]));
+  }
+  return value;
+}
+
+export function sanitizeBenchmarkPublicText(value) {
+  if (typeof value === "string") return sanitizePublicText(value.replace(/pending/gi, "暂未取得数值").replace(/official_results/g, "官方结果快照"));
+  if (Array.isArray(value)) return value.map(sanitizeBenchmarkPublicText);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key,
+      PRESERVE_KEYS.has(key) || key.endsWith("_id") ? item : sanitizeBenchmarkPublicText(item),
     ]));
   }
   return value;

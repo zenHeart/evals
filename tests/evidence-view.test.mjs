@@ -206,6 +206,9 @@ test("chip labels prefer explicit display fields and never expose internal slugs
   assert.equal(chip.scoreText, "12.0%");
   assert.match(chip.tooltip, /Model A/);
   assert.match(chip.tooltip, /Benchmark Team/);
+  const invalidDisplay = evidenceChipModel(scored({ chip_display: "N/A" }), { benchmark });
+  assert.equal(invalidDisplay.scoreText, "80");
+  assert.equal(invalidDisplay.colorClass, "ok");
 });
 
 test("release evidence mapping passes optional presentation fields and deterministic legacy fallbacks", () => {

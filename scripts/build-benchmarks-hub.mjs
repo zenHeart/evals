@@ -584,8 +584,8 @@ const EVT_CSS = `
 .bchip b { font-weight:700; }
 .bchip.ok { border:1px solid color-mix(in srgb, var(--ok) 55%, transparent); color:var(--ink); background:color-mix(in srgb, var(--ok) 7%, transparent); }
 .bchip.ok b { color:var(--ok); }
-.bchip.pd { border:1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color:var(--graphite); background:transparent; }
-.bchip.pd b { color:var(--warn); }
+.bchip.pd { border:1px dashed var(--rule); color:var(--graphite); background:transparent; }
+.bchip.pd b { color:var(--graphite); }
 .bchip.chart { border:1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color:var(--graphite); background:color-mix(in srgb, var(--warn) 5%, transparent); }
 .bchip.chart b { color:var(--warn); }
 .bchip.unreported, .bchip.context { border:1px dashed var(--rule); color:var(--graphite); background:transparent; cursor:default; }
@@ -755,6 +755,11 @@ function tlChipsHtml(db, r, chipBase, focusSet) {
   }).join("");
 }
 
+function evidenceTrust(rows) {
+  const states = rows.filter(isTimelineEvidence).map(evidenceState);
+  return !states.length ? "none" : states.every(state => state === "scored-text") ? "full" : states.some(state => state.startsWith("scored-")) ? "part" : "none";
+}
+
 /** 时间轴事件卡（服务端静态与客户端渲染共用同一 HTML 结构） */
 export function tlEvtHtml(db, r, opts = {}) {
   const focusSet = opts.focusSet || null;
@@ -762,9 +767,7 @@ export function tlEvtHtml(db, r, opts = {}) {
   // bench 语境（评测详情页引用卡）：只讲「哪个模型、本次报告多少分与模型介绍」，不展示其他评测框架
   const benchMode = Boolean(opts.benchId);
   const benchRows = benchMode ? r.evidence.filter(e => e.benchmark_id === opts.benchId) : [];
-  const trust = benchMode
-    ? (benchRows.some(e => e.status === "verified") ? "full" : benchRows.some(e => e.status !== "verified") ? "part" : "none")
-    : (r.verified === 0 ? "none" : r.pending === 0 ? "full" : "part");
+  const trust = benchMode ? evidenceTrust(benchRows) : evidenceTrust(r.evidence);
   const region = r.region === "CN" ? "国内" : "国际";
   const chips = (benchMode && benchRows.length > 0) ? (() => {
     return benchRows.filter(isTimelineEvidence).map(benchRow => {
@@ -843,8 +846,7 @@ export function releasesSlimData(db) {
       const rows = r.evidence.filter(isTimelineEvidence);
       const benchmarkCount = new Set(rows.map(e => e.benchmark_id)).size;
       const showMetric = benchmarkCount <= 1;
-      const states = rows.map(evidenceState);
-      const trust = !states.length ? "none" : states.every(state => state === "scored-text") ? "full" : states.some(state => state.startsWith("scored-")) ? "part" : "none";
+      const trust = evidenceTrust(r.evidence);
       return {
         i: r.id, v: r.vendor_id, l: r.vendor_label, g: r.region === "CN" ? 1 : 0,
         t: r.release_title, d: r.release_date || null, m: r.models,
@@ -1062,6 +1064,8 @@ ${SHELL_JS}
       var params=new URLSearchParams(location.search);state.q=(params.get('q')||'').toLowerCase();
       state.vendors=(params.get('vendor')||'').split(',').filter(Boolean);
       try{state.filters=(JSON.parse(params.get('filter')||'[]')||[]).filter(function(f){return f&&optionByKey[f.cohort]&&Number.isFinite(f.min);}).map(function(f){var o=optionByKey[f.cohort];return {cohort:f.cohort,min:f.min,label:o.n,direction:o.d};});}catch(e){state.filters=[];}
+      if(state.filters.length){fillBench();benchSel.value=state.filters[0].cohort;updateOp();}
+      else {benchSel.value='';updateOp();}
       document.getElementById('tlQ').value=state.q;
       vr.querySelectorAll('.vchip').forEach(function(b){var on=state.vendors.indexOf(b.getAttribute('data-v'))>=0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
       renderFilters();

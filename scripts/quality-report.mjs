@@ -26,6 +26,7 @@ const gates = [
   ["validate_content", "npm", ["run", "validate:content:quality"]],
   ["build", "npm", ["run", "build"]],
   ["site_semantics", "npm", ["run", "validate:site"]],
+  ["site_smoke", "npm", ["run", "smoke:site"]],
   ["validate_fair", "npm", ["run", "validate:fair"]],
 ];
 const base = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();

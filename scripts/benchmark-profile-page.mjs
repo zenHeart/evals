@@ -33,6 +33,7 @@ sup.cite a { text-decoration:none; color:var(--accent, #2563eb); }
 `;
 
 const KIND_LABEL = { paper: "论文", site: "官网", repo: "代码仓库", dataset: "数据集", leaderboard: "官方榜单", announcement: "发布公告", docs: "文档", blog: "博客" };
+const publicLocator = loc => loc === "pending_models" ? "待公布模型" : loc;
 
 /** 未按模板升级的页面：诚实列出缺哪些模板章节（不使用占位词） */
 export function profileNotice(kind) {
@@ -49,8 +50,8 @@ export function renderProfile(b, profile, ctx) {
     const [id, loc] = String(r).split(/@(.*)/s);
     const n = srcIndex.get(id);
     const src = profile.sources[n - 1];
-    const tip = `${KIND_LABEL[src.kind] || src.kind}：${src.title}${loc ? " · " + loc : ""}`;
-    return `<sup class="cite"><a href="#src-${esc(id)}" title="${esc(tip)}">[${n}${loc ? " " + esc(loc) : ""}]</a></sup>`;
+    const tip = `${KIND_LABEL[src.kind] || src.kind}：${src.title}${loc ? " · " + publicLocator(loc) : ""}`;
+    return `<sup class="cite"><a href="#src-${esc(id)}" title="${esc(tip)}">[${n}${loc ? " " + esc(publicLocator(loc)) : ""}]</a></sup>`;
   }).join("");
   const comp = profileCompleteness(profile);
 
@@ -198,9 +199,7 @@ const releaseDate = row => row.releaseDate || row.date || "";
 
 /** 最新收录与最高分使用同一 eligibility；按发布日期倒序，不用抓取日期冒充发布日期。 */
 export function ledgerLatest(rows, primaryMetric = null, metrics = null) {
-  const eligible = eligibleLedgerRows(rows, primaryMetric, metrics);
-  const fallback = rows.filter(r => r.status === "verified" && r.score_status === "reported" && Number.isFinite(r.value));
-  return [...(eligible.length ? eligible : fallback)]
+  return [...eligibleLedgerRows(rows, primaryMetric, metrics)]
     .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a))
       || String(b.lastVerifiedAt || "").localeCompare(String(a.lastVerifiedAt || ""))
       || (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0))[0] || null;
@@ -221,8 +220,8 @@ export function renderProfileV2(b, ent, ctx) {
     const [id, loc] = String(r).split(/@(.*)/s);
     const n = srcIndex.get(id);
     const src = p.sources[n - 1];
-    const tip = `${KIND_LABEL[src.kind] || src.kind}：${src.title}${loc ? " · " + loc : ""}`;
-    return `<sup class="cite"><a href="#src-${esc(id)}" title="${esc(tip)}">[${n}${loc ? " " + esc(loc) : ""}]</a></sup>`;
+    const tip = `${KIND_LABEL[src.kind] || src.kind}：${src.title}${loc ? " · " + publicLocator(loc) : ""}`;
+    return `<sup class="cite"><a href="#src-${esc(id)}" title="${esc(tip)}">[${n}${loc ? " " + esc(publicLocator(loc)) : ""}]</a></sup>`;
   }).join(" ");
   const sec = (key, title, body, cls = "") => `<section class="pf-sec${cls}" id="p-${key}"><h2 class="detail-sec">${esc(title)}</h2>${body}</section>`;
   const table = (cols, rows, stack = true) => `<div class="table-wrap"><table class="pf-table${stack ? " pf2-table-stack" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td data-th="${esc(cols[i])}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
