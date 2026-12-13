@@ -11,11 +11,11 @@ import { collectReleases } from "./load-data.mjs";
 import { publicCopyErrors } from "./public-copy.mjs";
 import { isSelfReportEvidence } from "./evidence-view.mjs";
 import { isSafeArchivePath } from "./archive-path.mjs";
+import { EXTRACTION_METHODS, evidenceProvenanceRequired, evidenceStatusErrors } from "./evidence-contract.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROTOCOL_KEYS = ["harness","tools","shots","reasoning_effort","temperature","top_p","token_budget","turn_limit","time_limit","run_count","aggregation","judge"];
 const MODEL_KEYS = ["id","name","variant","params","context_window","pricing","modalities","capability_summary","key_traits"];
-const EXTRACTION_METHODS = new Set(["dom_table","dom_chart_data","page_text","pdf_text","figure_visual"]);
 const PLACEHOLDER = /(?:pending\s+placeholder|^placeholder$|待补|待收录|待建|补全中|本发布尚无能力概述|解读待补)/i;
 const errors = [];
 const checked = { releases: [], benchmarks: [], archives: [] };
@@ -99,25 +99,15 @@ function validateRelease(file) {
       if (edge[flag] !== undefined && typeof edge[flag] !== "boolean") errors.push(`${tag}: ${flag} 必须为布尔值`);
     }
     if (edge.include_in_self_report === true && !isSelfReportEvidence(edge)) errors.push(`${tag}: 该记录被共享判定排除，不能 include_in_self_report:true`);
-    if (edge.score_status === "not_reported" && edge.include_in_performance !== false) errors.push(`${tag}: not_reported 背景事实必须显式 include_in_performance:false`);
+    errors.push(...evidenceStatusErrors(edge, tag));
     if (edge.extraction) {
       if (!EXTRACTION_METHODS.has(edge.extraction.method)) errors.push(`${tag}: extraction.method 非法`);
       if (!Array.isArray(edge.extraction.checked)) errors.push(`${tag}: extraction.checked 必须为数组`);
     }
     const baseEdge = baseEvidence.get(edge.id);
-    const semanticFields = ["status", "attribution_type", "reported_score", "extraction", "include_in_performance", "include_in_self_report", "role", "protocol", "source_url", "locator", "comparison_scope", "benchmark_variant", "model_id", "model_variant", "benchmark_owner", "reported_by", "measured_by"];
-    const provenanceRequired = !baseEdge || semanticFields.some(key => JSON.stringify(baseEdge[key]) !== JSON.stringify(edge[key]));
-    if (provenanceRequired) {
+    if (evidenceProvenanceRequired(edge, baseEdge)) {
       if (!edge.extraction || !EXTRACTION_METHODS.has(edge.extraction.method) || !Array.isArray(edge.extraction.checked) || !edge.extraction.checked.length) errors.push(`${tag}: 新增/语义变更 evidence 必须记录 extraction.method 与 checked[]`);
       for (const key of ["benchmark_owner", "reported_by", "measured_by"]) if (!Object.hasOwn(edge, key)) errors.push(`${tag}: 新增/语义变更 evidence 缺少 ${key}`);
-    }
-    if (edge.score_status === "not_extracted") {
-      const method = edge.extraction?.method;
-      if (!["page_text","figure_visual"].includes(method)) errors.push(`${tag}: not_extracted 仅允许 page_text 或 figure_visual`);
-      if (method === "page_text" && edge.status !== "verified") errors.push(`${tag}: page_text 定性结论必须 verified`);
-      if (method === "figure_visual" && edge.status !== "pending") errors.push(`${tag}: figure_visual 必须 pending`);
-      const checked = edge.extraction?.checked || [];
-      if (!checked.includes("dom_table") || !checked.includes("dom_chart_data")) errors.push(`${tag}: not_extracted 必须记录已检查 dom_table 与 dom_chart_data`);
     }
     if (edge.reported_cost) {
       if (!Number.isFinite(edge.reported_cost.value)) errors.push(`${tag}: reported_cost.value 必须为有限数值`);

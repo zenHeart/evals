@@ -17,7 +17,7 @@ const full = resolve(ROOT, out);
 if (!full.startsWith(ROOT + "/")) throw new Error("报告路径越界");
 const gates = [
   ["tests", "npm", ["test"]],
-  ["attack_suite", "node", ["--test", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs", "tests/model-compare.test.mjs"]],
+  ["attack_suite", "node", ["--test", "tests/evidence-contract.test.mjs", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs", "tests/model-compare.test.mjs"]],
   ["sync_skills", "npm", ["run", "sync:skills:check"]],
   ["skill_evals", "npm", ["run", "validate:skill:evals"]],
   ["validate_data", "npm", ["run", "validate:data"]],
@@ -52,8 +52,8 @@ const attackGates = {
   stale_dist: "site_semantics",
   missing_links: "site_semantics",
   public_count_contamination: "attack_suite",
-  dom_value_missed: "validate_content",
-  external_owner_misattributed: "validate_content",
+  dom_value_missed: "attack_suite",
+  external_owner_misattributed: "attack_suite",
   context_chip_rendered: "attack_suite",
   missing_score_green: "site_semantics",
   chip_prefix_duplicate: "attack_suite",
@@ -68,6 +68,8 @@ const attackTests = {
   context_as_score: "not_reported never enters timeline chips even when the source is verified",
   unknown_sample_zero: "v2 unknown sample count renders as undisclosed, never zero",
   public_count_contamination: "公开权重统一排除未公布、待核验、竞品引用与显式退出记录",
+  dom_value_missed: "not_extracted only allows checked page text or pending figure visual",
+  external_owner_misattributed: "provenance is required for every semantic or source field change",
   context_chip_rendered: "AlphaFold context fact is absent from timeline and chips use friendly short labels",
   chip_prefix_duplicate: "PSIVal keeps effort groups distinct without repeating the same label",
   filter_cohort_leak: "score filters require the full cohort and use the declared direction",
