@@ -162,22 +162,34 @@ const eligibleLedgerRows = (rows, primaryMetric, metrics) => {
   const performanceRows = rows.filter(r => r.status === "verified" && r.score_status === "reported" && Number.isFinite(r.value));
   if (!primaryMetric) return declaredMetrics.length === 1 ? performanceRows.filter(r => r.metric == null || r.metric === "") : [];
   const exact = performanceRows.filter(r => (declaredMetrics.length === 1 && (r.metric == null || r.metric === "")) || accepted.has(normalizeMetric(r.metric)));
-  if (exact.length) return exact;
-  const unit = String(primary?.unit || "").trim().toLowerCase();
-  const genericUnits = new Set(["", "percent", "%", "points", "index", "score"]);
-  if (unit && !genericUnits.has(unit)) return performanceRows.filter(r => String(r.unit || "").trim().toLowerCase() === unit);
-  return [];
+  return exact;
 };
 
-/** 只把已核验且明确上报有限数值的账本行纳入榜首；null 指标仅在单指标评测中归入主指标。 */
+/** 完整口径键：版本、指标、单位、harness、effort、比较范围与归因都必须一致。 */
+export const ledgerCohortKey = row => JSON.stringify([
+  row.benchmarkId || "", row.variant || "", normalizeMetric(row.metric), row.unit || "",
+  row.harness || "", row.effort || "", row.comparisonScope || "", row.attribution || "",
+]);
+
+export const ledgerCohortLabel = row => {
+  const tool = toolClass(row.variant);
+  const toolLabel = tool === "with" ? "带工具" : tool === "no" ? "无工具" : "其他口径";
+  const rawVariant = String(row.variantLabel || row.variant || "");
+  const variantLabel = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/i.test(rawVariant) ? rawVariant.replace(/[-_]+/g, " ") : rawVariant;
+  return [...new Set([toolLabel, variantLabel, row.metricLabel || row.metric, row.harness, row.effort].filter(Boolean))].join(" · ");
+};
+
+/** 只把已核验且明确上报有限数值的账本行纳入榜首；按完整 cohort 分别选优。 */
 export function ledgerTops(rows, primaryMetric = null, metricsOrOverride = null) {
   const metrics = Array.isArray(metricsOrOverride) ? metricsOrOverride : null;
   const lowerIsBetterOverride = typeof metricsOrOverride === "boolean" ? metricsOrOverride : null;
+  const declaredMetrics = metrics?.length ? metrics : primaryMetric ? [typeof primaryMetric === "object" ? primaryMetric : { id: primaryMetric }] : [];
+  const primary = typeof primaryMetric === "object" ? primaryMetric : declaredMetrics.find(metric => normalizeMetric(metric?.id) === normalizeMetric(primaryMetric));
+  const lowerIsBetter = lowerIsBetterOverride ?? (primary?.direction === "越低越好" || primary?.unit === "rank" || /rank|wer|cer|latency/i.test(primary?.id || ""));
   const tops = {};
   for (const r of eligibleLedgerRows(rows, primaryMetric, metrics)) {
-    const k = toolClass(r.variant);
-    const lowerIsBetter = lowerIsBetterOverride ?? (primaryMetric?.direction === "越低越好" || r.unit === "rank" || /rank/i.test(r.metric || ""));
-    if (!tops[k] || (lowerIsBetter ? r.value < tops[k].value : r.value > tops[k].value)) tops[k] = r;
+    const key = ledgerCohortKey({ ...r, metric: primary?.id || r.metric });
+    if (!tops[key] || (lowerIsBetter ? r.value < tops[key].value : r.value > tops[key].value)) tops[key] = r;
   }
   return tops;
 }
@@ -223,9 +235,7 @@ export function renderProfileV2(b, ent, ctx) {
   const sampleLabel = typeof ds.sample_count === "number"
     ? (ds.public_sample === true ? ` ${sampleUnit}（公开集）` : ds.public_sample === false ? ` ${sampleUnit}（官方未公开题集）` : ` ${sampleUnit}`)
     : "";
-  const topSummary = [
-    ["with", "带工具", tops.with], ["no", "无工具", tops.no], ["other", "其他口径", tops.other],
-  ];
+  const topSummary = Object.entries(tops).map(([key, row]) => [key, ledgerCohortLabel(row), row]);
   const summaryLine = (label, row, showMetric = false) => row ? `${label} <b>${esc(row.score)}</b> · ${modelLink(row)} · ${esc(releaseDate(row) || "日期未写明")}${showMetric && row.metricLabel ? ` · 指标 ${esc(row.metricLabel)}` : ""} · ${esc(row.attr)}` : "";
   const topHTML = topSummary.map(([, label, row]) => summaryLine(label, row)).filter(Boolean).join("<br>") || "本站暂无符合条件的收录分数";
   const latestHTML = summaryLine("最新收录", latest, true) || "本站暂无符合条件的收录记录";

@@ -7635,7 +7635,7 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - 评测芯片去除重复前缀；AlphaFold 使用 `Kinase Rank / Site Trust / Yeast Zero-Shot` 短名，PSIVal 使用 `Avg pass / Pass@5 / Pass^5`，多变体分组保留 `max / xhigh`。
 - 缺失分值统一灰色不可点击；`not_reported` 背景事实不进入时间轴芯片。
 - 分数过滤改为完整 cohort 精确匹配，普通指标 `>=`、rank/WER `<=`，URL 可复现。
-- benchmark 页头部与阶梯共用 top summary，修复 `other` 分组被忽略；新增“最新收录”并直链模型变体；无同口径主指标时显示明确原因。
+- benchmark 页头部与阶梯共用 top summary，按完整 cohort 分组选优，修复 `other` 分组被忽略与跨版本/协议混排；新增“最新收录”并直链模型变体；无同口径主指标时显示明确原因。
 - 时间轴数据改为稳定 `data.json?v=<hash>`，保留旧 HTML 兼容资产并在加载失败时显示重试入口。
 - 筛选面板默认折叠，桌面/手机首屏均可见时间轴内容；年份改为 `h2`，卡片为 `h3`。
 
@@ -7643,13 +7643,13 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 
 - `ingest-releases` 新增 `semantic-contract.md` 与 `consumer-verification.md`，强制归因、抽取 provenance、公开文案、重复建档、cohort、榜首和缓存合同。
 - `benchmark-profile-v2` 增加 `chip_name`、metric `aliases` 与榜首/最新收录验收。
-- `validate-content-quality` 增加公开术语、`not_reported`、抽取方法、重复 release 与删除路径处理；`validate-site` 增加公开全资产扫描、芯片状态、榜首空态、稳定数据路径与模型重定向检查。
-- 对抗回执新增 `rendered_semantics / filter_semantics / public_copy / cache_safety`，并强制引用机器质量报告哈希。
+- `validate-content-quality` 增加公开术语、`not_reported`、抽取方法、重复 release 与删除路径处理；新增/语义变更 evidence 强制 `extraction + benchmark_owner/reported_by/measured_by`；`validate-site` 增加公开全资产扫描、芯片状态、榜首空态、稳定数据路径、模型锚点与重定向检查。
+- 对抗回执新增 `rendered_semantics / filter_semantics / public_copy / cache_safety`，并强制引用机器质量报告哈希；攻击项与报告中的机器攻击记录逐项绑定。
 - CI 增加 skill eval 结构校验；技能镜像已单向同步。
 
 ### 验证
 
-- `npm test`：238/238 通过。
+- `npm test`：239/239 通过。
 - `npm run validate:data`：PASS（526 benchmarks / 314 releases / 5629 evidence edges）。
 - `npm run validate:content:quality`：PASS。
 - `npm run build`（机器质量报告）+ `npm run validate:site`：PASS。

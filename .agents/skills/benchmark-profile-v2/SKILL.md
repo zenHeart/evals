@@ -62,7 +62,7 @@ node /workspace/rollout/check-one.mjs data/benchmarks/<id>.json   # v2 校验 + 
 ```
 不通过就修，直到通过。若本站已有该 benchmark 的数值账本，还必须确认：
 
-- “站内最高”按主指标与同口径选取，头部卡与分数阶梯一致；
+- “站内最高”按主指标与完整 cohort（版本、指标、单位、harness、effort、比较范围、归因）分组选优，头部卡与分数阶梯一致；
 - “最新收录”独立显示，不覆盖最高分；
 - 模型名直链对应模型变体页；无模型页时明确禁用；
 - 芯片使用 `chip_name`/metric 短名，不重复 benchmark 全名或原始 variant slug。

@@ -80,10 +80,15 @@ export function verifyReceipt(path) {
   if (reportData.base_sha && reportData.base_sha !== base) throw new Error("机器质量报告 base_sha 不匹配");
 
   if (!Array.isArray(receipt.attacks) || !receipt.attacks.length) throw new Error("回执 attacks 不得为空");
+  const reportAttacks = new Map((Array.isArray(reportData.attacks) ? reportData.attacks : []).map(item => [item.id, item]));
   for (const id of REQUIRED_ATTACKS) {
     const row = receipt.attacks.find(item => item.id === id);
     if (!row || !ATTACK_RESULTS.has(row.result) || typeof row.evidence !== "string" || !row.evidence.trim()) {
       throw new Error(`攻击反例结果无效或缺少证据：${id}`);
+    }
+    const machine = reportAttacks.get(id);
+    if (!machine || machine.result !== row.result || machine.evidence !== row.evidence) {
+      throw new Error(`攻击反例与机器质量报告不一致：${id}`);
     }
   }
 

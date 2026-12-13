@@ -50,6 +50,8 @@
 }
 ```
 
+新增或语义变更（分数、状态、归因、角色、抽取方式）的 evidence 还必须显式包含 `benchmark_owner`、`reported_by`、`measured_by` 三个键；未知值写 `null`，不得省略。
+
 约束：
 
 - 归档含 DOM 表格时，先解析表格；含 RSC/嵌入 JSON/vega-lite `data.values` 时，先读嵌入数据。
@@ -126,7 +128,7 @@ benchmark_id + benchmark_variant + metric + unit + harness
 
 ## 8. Benchmark 榜首与最新收录
 
-- “站内最高”只从 eligible performance 行中按主指标选取；metric 匹配只做规范化和显式 alias，多指标 benchmark 不得把空 metric 归入主指标。
+- “站内最高”只从 eligible performance 行中按主指标选取；metric 匹配只做规范化和显式 alias，多指标 benchmark 不得把空 metric 归入主指标。选优必须按完整 cohort（版本、指标、单位、harness、effort、比较范围、归因）分组，禁止跨 cohort 比较。
 - “最新收录”按 `release_date` 倒序独立计算，不得替换最高分。
 - 两个卡片都显示模型、分数/状态、日期、口径，并直链对应模型变体页；无模型页时显示禁用状态。
 - 无同口径数值时显示明确原因；存在数值主指标时不得渲染空白卡。

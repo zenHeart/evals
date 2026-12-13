@@ -62,6 +62,7 @@
 - `verdict` 只能为 `pass`。
 - 四个基础核心标准与 `rendered_semantics`、`filter_semantics`、`public_copy`、`cache_safety` 都必须有实际证据；`conditional` 不满足 checkpoint 条件。
 - `quality_report` 必须指向机器生成的报告并匹配 SHA-256；报告需包含测试、构建、站点校验和浏览器/缓存检查结果。
+- `attacks[]` 的 `id/result/evidence` 必须与质量报告中的机器攻击记录逐项一致，禁止用手写字符串替代实际门禁结果。
 - `base_sha` 必须等于 `git merge-base origin/main HEAD`。
 - `files[]` 覆盖本批全部 source/data 变更文件，包括 `data/model-coverage.json`；仅 `data/generated/ingest-checkpoint.json` 属于回执生成后才写入的派生输出，不要求回执覆盖。checkpoint 提交必须保持 coverage 幂等，避免回执通过后 coverage 再发生实质变化。
 - `attacks[].result` 只接受 `rejected` 或 `pass`；`vulnerable`、`not_tested`、空值或缺少 evidence 一律拒绝。

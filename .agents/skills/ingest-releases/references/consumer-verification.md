@@ -10,7 +10,10 @@ npm run build
 npm run validate:site
 npm run validate:fair
 npm run sync:skills:check
+npm run quality:report -- docs/handoff/ingest-acceptance/<batch>-quality.json
 ```
+
+`quality:report` 会重跑确定性门禁并写出机器报告；对抗回执必须引用该报告的路径与 SHA-256。
 
 额外断言：
 

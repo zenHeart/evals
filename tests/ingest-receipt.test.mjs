@@ -25,7 +25,12 @@ function changedFiles() {
 }
 function qualityReport() {
   const base = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-  writeFileSync(reportPath, JSON.stringify({ ok: true, base_sha: base, gates: ["tests", "build", "validate-site", "browser", "cache"] }, null, 2));
+  writeFileSync(reportPath, JSON.stringify({
+    ok: true,
+    base_sha: base,
+    gates: ["tests", "build", "validate-site", "browser", "cache"],
+    attacks: REQUIRED_ATTACKS.map(id => ({ id, result: "rejected", evidence: "quality-report:test" })),
+  }, null, 2));
   return {
     path: "docs/handoff/ingest-acceptance/.test-quality.json",
     sha256: createHash("sha256").update(readFileSync(reportPath)).digest("hex"),
@@ -39,7 +44,7 @@ function receipt() {
     verdict: "pass",
     base_sha: execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     criteria: core.map(id => ({ id, status: "pass", evidence: ["test evidence"] })),
-    attacks: REQUIRED_ATTACKS.map(id => ({ id, result: "rejected", evidence: "test attack evidence" })),
+    attacks: REQUIRED_ATTACKS.map(id => ({ id, result: "rejected", evidence: "quality-report:test" })),
     quality_report: report,
     files: changed.map(path => ({
       path,
@@ -88,6 +93,11 @@ test("adversarial receipt rejects empty files, blank evidence, non-pass, and for
     forged.quality_report.sha256 = "0".repeat(64);
     writeFileSync(receiptPath, JSON.stringify(forged));
     assert.throws(() => verifyReceipt(receiptPath), /报告哈希不匹配/);
+
+    const mismatch = receipt();
+    mismatch.attacks[0].evidence = "forged attack evidence";
+    writeFileSync(receiptPath, JSON.stringify(mismatch));
+    assert.throws(() => verifyReceipt(receiptPath), /攻击反例与机器质量报告不一致/);
 
     const noAttacks = receipt();
     noAttacks.attacks = [];

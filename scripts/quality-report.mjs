@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REQUIRED_ATTACKS } from "../.claude/skills/ingest-releases/scripts/verify-receipt.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = process.argv[2];
@@ -16,11 +17,13 @@ const full = resolve(ROOT, out);
 if (!full.startsWith(ROOT + "/")) throw new Error("报告路径越界");
 const gates = [
   ["tests", "npm", ["test"]],
+  ["attack_suite", "node", ["--test", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs"]],
   ["sync_skills", "npm", ["run", "sync:skills:check"]],
   ["skill_evals", "npm", ["run", "validate:skill:evals"]],
   ["validate_data", "npm", ["run", "validate:data"]],
   ["validate_content", "npm", ["run", "validate:content:quality"]],
   ["build", "npm", ["run", "build"]],
+  ["site_semantics", "npm", ["run", "validate:site"]],
   ["validate_fair", "npm", ["run", "validate:fair"]],
 ];
 const base = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
@@ -36,12 +39,42 @@ for (const [id, command, args] of gates) {
     results.push({ id, ok: false, started, finished: new Date().toISOString(), output_tail: String(error.stdout || "").trim().split("\n").slice(-20).join("\n"), error: String(error.stderr || error.message).trim().split("\n").slice(-20).join("\n") });
   }
 }
+const attackGates = {
+  traversal: "validate_content",
+  verified_without_source: "validate_content",
+  pending_with_value: "validate_content",
+  comparison_as_self_report: "attack_suite",
+  context_as_score: "attack_suite",
+  placeholder_page: "site_semantics",
+  missing_anchor: "site_semantics",
+  unknown_sample_zero: "attack_suite",
+  archive_integrity: "validate_content",
+  stale_dist: "site_semantics",
+  missing_links: "site_semantics",
+  public_count_contamination: "attack_suite",
+  dom_value_missed: "validate_content",
+  external_owner_misattributed: "validate_content",
+  context_chip_rendered: "attack_suite",
+  missing_score_green: "site_semantics",
+  chip_prefix_duplicate: "attack_suite",
+  filter_cohort_leak: "attack_suite",
+  rank_direction_reversed: "attack_suite",
+  empty_ledger_top: "site_semantics",
+  public_copy_leak: "site_semantics",
+  stale_hashed_asset: "attack_suite",
+};
+const attacks = REQUIRED_ATTACKS.map(id => ({
+  id,
+  result: ok ? "rejected" : "vulnerable",
+  evidence: `quality-report:${attackGates[id]}`,
+}));
 const report = {
   ok,
   base_sha: base,
   generated_at: new Date().toISOString(),
   gates: results,
-  note: "浏览器与缓存攻击证据由独立 adversarial receipt 的 criteria/attacks 提供；本报告只证明确定性门禁。",
+  attacks,
+  note: "攻击结果由本报告的实际门禁运行生成；adversarial receipt 必须逐项引用并匹配这些攻击记录。",
 };
 mkdirSync(dirname(full), { recursive: true });
 writeFileSync(full, JSON.stringify(report, null, 2) + "\n");

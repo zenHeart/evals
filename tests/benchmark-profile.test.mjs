@@ -80,6 +80,7 @@ const ledgerRow = (overrides = {}) => ({
   value: 60, score: "60%", status: "verified", score_status: "reported", metric: "accuracy",
   variant: "no tools", modelName: "Model A", date: "2026-11-01", attr: "厂商自报", ...overrides,
 });
+const topFor = (tops, variantPart) => Object.values(tops).find(row => String(row.variant).includes(variantPart));
 
 test("ledger top score is split by tool protocol, including other-only results", () => {
   assert.equal(toolClass("no tools (starred)"), "no");
@@ -90,11 +91,11 @@ test("ledger top score is split by tool protocol, including other-only results",
     ledgerRow({ value: 60 }), ledgerRow({ value: 70, variant: "with tools" }),
     ledgerRow({ value: 65 }), ledgerRow({ value: null, variant: "with tools" }),
   ], "accuracy");
-  assert.equal(t.no.value, 65);
-  assert.equal(t.with.value, 70);
+  assert.equal(topFor(t, "no tools").value, 65);
+  assert.equal(topFor(t, "with tools").value, 70);
   const other = ledgerTops([ledgerRow({ value: 42, variant: "full set" })], "accuracy");
-  assert.equal(other.other.value, 42);
-  assert.equal(other.with, undefined);
+  assert.equal(topFor(other, "full set").value, 42);
+  assert.equal(Object.values(other).some(row => String(row.variant).includes("with tools")), false);
 });
 
 test("metric matching normalizes case and separators and accepts explicit aliases", () => {
@@ -104,13 +105,13 @@ test("metric matching normalizes case and separators and accepts explicit aliase
     ledgerRow({ value: 11, metric: "CALIBRATION-ERROR", variant: "full set" }),
     ledgerRow({ value: 100, metric: "accuracy", variant: "full set" }),
   ];
-  assert.equal(ledgerTops(rows, metric).other.value, 11);
-  assert.equal(ledgerTops(rows, "rms_calibration_error", [metric]).other.value, 11);
+  assert.equal(topFor(ledgerTops(rows, metric), "full set").value, 11);
+  assert.equal(topFor(ledgerTops(rows, "rms_calibration_error", [metric]), "full set").value, 11);
 });
 
 test("a null metric is accepted only for a single-metric benchmark", () => {
   const rows = [ledgerRow({ metric: null, variant: "full set" })];
-  assert.equal(ledgerTops(rows, "accuracy").other.value, 60);
+  assert.equal(topFor(ledgerTops(rows, "accuracy"), "full set").value, 60);
   assert.deepEqual(ledgerTops(rows, null, [{ id: "accuracy" }, { id: "other-metric" }]), {});
   assert.deepEqual(ledgerTops(rows), {});
 });
@@ -122,8 +123,19 @@ test("pending, unreported and non-finite rows cannot become top or latest", () =
     ledgerRow({ value: Infinity, date: "2026-12-10" }),
     ledgerRow({ value: 55, date: "2026-12-01" }),
   ];
-  assert.equal(ledgerTops(rows, "accuracy").no.value, 55);
+  assert.equal(topFor(ledgerTops(rows, "accuracy"), "no tools").value, 55);
   assert.equal(ledgerLatest(rows, "accuracy").value, 55);
+});
+
+test("top scores never mix variants, harnesses, or secondary metrics", () => {
+  const rows = [
+    ledgerRow({ value: 90, variant: "v1", metric: "accuracy" }),
+    ledgerRow({ value: 10, variant: "v2", metric: "accuracy" }),
+    ledgerRow({ value: 99, variant: "v1", metric: "secondary" }),
+  ];
+  const tops = Object.values(ledgerTops(rows, "accuracy"));
+  assert.equal(tops.length, 2);
+  assert.deepEqual(tops.map(row => row.value).sort((a, b) => a - b), [10, 90]);
 });
 
 test("v2 header card has exactly 4 small cards plus full name, top and latest rows", () => {
@@ -153,8 +165,8 @@ test("rank ledger tops use lower-is-better and the declared primary metric", () 
     ledgerRow({ value: 12, unit: "rank", metric: "top_k_rank", variant: "human" }),
     ledgerRow({ value: 5, unit: "rank", metric: "median_rank", variant: "human" }),
   ];
-  assert.equal(ledgerTops(rows, "top_k_rank").other.value, 12);
-  assert.equal(ledgerTops(rows, "median_rank").other.value, 5);
+  assert.equal(topFor(ledgerTops(rows, "top_k_rank"), "human").value, 12);
+  assert.equal(topFor(ledgerTops(rows, "median_rank"), "human").value, 5);
 });
 
 test("v2 header and ladder share top summary while latest follows release date", () => {
@@ -207,8 +219,8 @@ test("declared lower-is-better direction also governs non-rank metrics", () => {
     { value: 2.17, unit: "percent", metric: "wer", variant: "human", status: "verified", score_status: "reported" },
     { value: 1.07, unit: "percent", metric: "wer", variant: "human", status: "verified", score_status: "reported" },
   ];
-  assert.equal(ledgerTops(rows, "wer", true).other.value, 1.07);
-  assert.equal(ledgerTops(rows, "wer", false).other.value, 2.17);
+  assert.equal(topFor(ledgerTops(rows, "wer", true), "human").value, 1.07);
+  assert.equal(topFor(ledgerTops(rows, "wer", false), "human").value, 2.17);
   const b = hle();
   b.metrics = [{ id: "wer", name: "WER", direction: "越低越好", cite: ["paper@§1"] }];
   const html = renderProfileV2({}, b, { ledgerRows: rows, lowerIsBetter: true, comparabilityHTML: "", adoptionHTML: "", relatedHTML: "" });

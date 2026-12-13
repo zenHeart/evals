@@ -68,6 +68,11 @@ function validateEvidenceFile(file) {
 
 function validateRelease(file) {
   const r = readJson(file);
+  let baseEvidence = new Map();
+  try {
+    const base = JSON.parse(execFileSync("git", ["show", `origin/main:${file}`], { cwd: ROOT, encoding: "utf8" }));
+    baseEvidence = new Map((base.benchmark_evidence || []).map(edge => [edge.id, edge]));
+  } catch { /* 新 release 没有基线 */ }
   checked.releases.push(file);
   for (const key of ["retrieved_at","last_verified_at","status","notes","revisions"]) {
     if (!Object.hasOwn(r, key)) errors.push(`${file}: 缺少根级 ${key}`);
@@ -98,6 +103,13 @@ function validateRelease(file) {
     if (edge.extraction) {
       if (!EXTRACTION_METHODS.has(edge.extraction.method)) errors.push(`${tag}: extraction.method 非法`);
       if (!Array.isArray(edge.extraction.checked)) errors.push(`${tag}: extraction.checked 必须为数组`);
+    }
+    const baseEdge = baseEvidence.get(edge.id);
+    const semanticFields = ["status", "attribution_type", "reported_score", "extraction", "include_in_performance", "include_in_self_report", "role"];
+    const provenanceRequired = !baseEdge || semanticFields.some(key => JSON.stringify(baseEdge[key]) !== JSON.stringify(edge[key]));
+    if (provenanceRequired) {
+      if (!edge.extraction || !EXTRACTION_METHODS.has(edge.extraction.method) || !Array.isArray(edge.extraction.checked) || !edge.extraction.checked.length) errors.push(`${tag}: 新增/语义变更 evidence 必须记录 extraction.method 与 checked[]`);
+      for (const key of ["benchmark_owner", "reported_by", "measured_by"]) if (!Object.hasOwn(edge, key)) errors.push(`${tag}: 新增/语义变更 evidence 缺少 ${key}`);
     }
     if (edge.score_status === "not_extracted") {
       const method = edge.extraction?.method;
