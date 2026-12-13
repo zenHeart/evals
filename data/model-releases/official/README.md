@@ -7649,9 +7649,23 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 
 ### 验证
 
-- `npm test`：244/244 通过。
+- `npm test`：245/245 通过。
 - `npm run validate:data`：PASS（526 benchmarks / 314 releases / 5629 evidence edges）。
 - `npm run validate:content:quality`：PASS。
 - `npm run build`（机器质量报告）+ `npm run validate:site`：PASS。
 - `npm run validate:fair`：PASS。
 - 浏览器实测：GPT-6.3 显示 67.3%；AlphaFold 时间轴无 `>95%` 芯片；PSIVal 榜首 27.6% 并直链 Muse Wonder Full；rank cohort `<=5` 不命中 rank 12；URL 刷新保持筛选；桌面/手机首屏可见内容；旧模型 URL 返回重定向页。
+
+---
+
+## 语义质量补丁（2026-12-13）
+
+- AlphaFold `>95%` 从分数阶梯移除，只保留在解读、误读和背景 section。
+- Julius DeepFinance 逐字证据修正为归档 DOM 实际存在的一个 `—`。
+- URL 恢复 lower-direction 过滤时同步 select 与 `≤` 运算符。
+- SSR 与客户端事件卡共用 `evidenceTrust`，消除 trust 标记漂移。
+- `chip_display=N/A` 不再生成绿色成绩芯片；站点门禁同时检查绿色/图表芯片必须包含数值。
+- pending/mention 芯片改为灰色，琥珀色只表示已核验图表读数。
+- “最新收录”只使用主指标 eligible 行，不再回退到非主指标。
+- 公开摘要清理 `pending / official_results / 本批 / 按纪律` 等术语；benchmark 展示层增加公开文本映射。
+- 新增无浏览器依赖的 `smoke:site`，验证时间轴稳定数据、旧资产兼容、模型重定向、榜首深链与 missing 404。

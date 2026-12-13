@@ -69,8 +69,10 @@ function validateEvidenceFile(file) {
 function validateRelease(file) {
   const r = readJson(file);
   let baseEvidence = new Map();
+  let baseRelease = null;
   try {
     const base = JSON.parse(execFileSync("git", ["show", `origin/main:${file}`], { cwd: ROOT, encoding: "utf8" }));
+    baseRelease = base;
     baseEvidence = new Map((base.benchmark_evidence || []).map(edge => [edge.id, edge]));
   } catch { /* 新 release 没有基线 */ }
   checked.releases.push(file);
@@ -89,6 +91,7 @@ function validateRelease(file) {
     else errors.push(...publicCopyErrors(model.key_traits.join("；"), `${file}: models[${i}].key_traits`));
     errors.push(...publicCopyErrors(model.capability_summary, `${file}: models[${i}].capability_summary`));
   }
+  if (!baseRelease || JSON.stringify(baseRelease.benchmark_evidence) !== JSON.stringify(r.benchmark_evidence)) {
   for (const [i, edge] of (r.benchmark_evidence ?? []).entries()) {
     const tag = `${file}: benchmark_evidence[${i}]`;
     if (!isSafeSlug(edge.benchmark_id)) errors.push(`${tag}: benchmark_id 非 URL 安全 kebab-case`);
@@ -114,6 +117,7 @@ function validateRelease(file) {
       if (!Number.isFinite(edge.reported_cost.value)) errors.push(`${tag}: reported_cost.value 必须为有限数值`);
       if (!isHttps(edge.source_url)) errors.push(`${tag}: reported_cost 缺少 HTTPS 来源`);
     }
+    if (edge.reported_score?.chip_display !== undefined && !/\d/.test(String(edge.reported_score.chip_display))) errors.push(`${tag}: chip_display 必须包含数值，不能使用 N/A 等非数值文案`);
     if (edge.status === "verified" && edge.reported_score?.score_status === "reported") {
       if (!isHttps(edge.source_url)) errors.push(`${tag}: 已报告分数缺少 HTTPS 来源`);
       if (!edge.locator || !Object.values(edge.locator).some(v => hasText(String(v ?? "")))) errors.push(`${tag}: 已报告分数缺少原文定位`);
@@ -123,12 +127,14 @@ function validateRelease(file) {
       if (edge.include_in_self_report !== false) errors.push(`${tag}: comparison_cited 必须 include_in_self_report:false`);
     }
   }
+  }
 
-  const archive = r.archive_url;
-  if (archive) validateArchive(archive, r);
-  else {
-    const candidate = readJson(join(ROOT, "data/model-coverage.json")).candidates?.find(c => c.release_id === r.id);
-    if (candidate?.archive_path) validateArchive(candidate.archive_path, r);
+  const archive = r.archive_url || readJson(join(ROOT, "data/model-coverage.json")).candidates?.find(c => c.release_id === r.id)?.archive_path;
+  if (archive) {
+    const archiveChanged = [...changedSet].some(file => file.startsWith(archive.replace(/\/$/, "") + "/"));
+    const evidenceChanged = !baseRelease || JSON.stringify(baseRelease.benchmark_evidence) !== JSON.stringify(r.benchmark_evidence);
+    const sourceChanged = !baseRelease || JSON.stringify(baseRelease.primary_sources) !== JSON.stringify(r.primary_sources);
+    if (!baseRelease || archiveChanged || evidenceChanged || sourceChanged) validateArchive(archive, r);
   }
 }
 

@@ -263,7 +263,7 @@ export function scoreChipDisplay(evidence) {
   if (!evidenceState(evidence).startsWith("scored-")) return null;
   const score = scoreOf(evidence);
   const explicit = evidence?.chip_display ?? score.chip_display ?? evidence?.display ?? score.display;
-  if (present(explicit)) return String(explicit);
+  if (present(explicit) && /\d/.test(String(explicit))) return String(explicit);
   return Number.isFinite(score.value) ? String(score.value) : null;
 }
 

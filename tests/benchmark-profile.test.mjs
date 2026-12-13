@@ -138,6 +138,12 @@ test("top scores never mix variants, harnesses, or secondary metrics", () => {
   assert.deepEqual(tops.map(row => row.value).sort((a, b) => a - b), [10, 90]);
 });
 
+test("latest never falls back to a non-primary metric", () => {
+  const rows = [ledgerRow({ value: 99, metric: "aux", variant: "full set" })];
+  assert.deepEqual(ledgerTops(rows, "accuracy"), {});
+  assert.equal(ledgerLatest(rows, "accuracy"), null);
+});
+
 test("v2 header card has exactly 4 small cards plus full name, top and latest rows", () => {
   const b = hle();
   const html = renderProfileV2({}, b, { ledgerRows: [], comparabilityHTML: "", adoptionHTML: "", relatedHTML: "" });

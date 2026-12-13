@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildReadinessManifest, isSafeSlug } from "./content-readiness.mjs";
 import { benchmarkChipName, evidenceState, isSelfReportEvidence, PROTOCOL_KEYS, protocolComplete, resolveMetric } from "./evidence-view.mjs";
-import { sanitizePublicText } from "./public-text.mjs";
+import { sanitizeBenchmarkPublicText, sanitizePublicText } from "./public-text.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -82,6 +82,7 @@ export function loadCompetitorColumns(dir = join(DATA, "competitor-columns")) {
 
 /** Benchmark compatibility view; chip_name is optional and never replaced by its slug. */
 export function mapBenchmarkEntity(b) {
+  b = sanitizeBenchmarkPublicText(b);
   const sources = b.official_sources || [];
   return {
     id: b.id,
