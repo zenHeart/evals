@@ -6,7 +6,9 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import {canonicalURL,mergeCandidates,discoverLinks,classifyTitle} from '../scripts/release-discovery.mjs';
 import {buildCandidate,scanEntry} from '../.claude/skills/ingest-releases/scripts/scan.mjs';
-import {computeWindow,planCommit,daysAgo,ledgerDates,ledgerFileCount,OVERLAP_DAYS,FIRST_RUN_FALLBACK_DAYS} from '../.claude/skills/ingest-releases/scripts/checkpoint.mjs';
+import {computeWindow,planCommit,coverageNeedsSync,daysAgo,ledgerDates,ledgerFileCount,OVERLAP_DAYS,FIRST_RUN_FALLBACK_DAYS} from '../.claude/skills/ingest-releases/scripts/checkpoint.mjs';
+import {sanitizePublicText} from '../scripts/public-text.mjs';
+import {isSafeArchivePath} from '../scripts/archive-path.mjs';
 const NOW='2026-11-24T00:00:00.000Z';
 const ok=html=>({status:200,ok:true,text:async()=>html});
 const hop=(status,location)=>({status,ok:false,headers:{get:()=>location}});
@@ -152,6 +154,19 @@ test('commit 计划：锚点单调不回退，非 ISO 与越界日期拒绝',()=
  assert.throws(()=>planCommit({value:'2026-12-01',ledgerMax:'2026-11-20',prev:{},today:'2026-11-24'}),/大于账本现有最大 release_date/,'锚点必须在账本中可兑现');
 });
 
+test('归档路径必须位于 models 根目录内',()=>{
+ assert.equal(isSafeArchivePath(process.cwd(),'models/2026-12-11-psival'),true);
+ for(const bad of ['../outside','/tmp/outside','models2/outside','models/../../outside',''])assert.equal(isSafeArchivePath(process.cwd(),bad),false,bad);
+});
+
+test('checkpoint 对已一致的 coverage 保持幂等',()=>{
+ const plan=planCommit({value:'2026-11-20',ledgerMax:'2026-11-20',prev:{},today:'2026-11-24'});
+ const cov={last_scan_at:'2026-11-24T01:02:03.000Z',window_since:plan.coverage.window_since,window_until:plan.coverage.window_until};
+ assert.equal(coverageNeedsSync(cov,plan,'2026-11-24'),false);
+ assert.equal(coverageNeedsSync({...cov,window_until:'2026-11-23'},plan,'2026-11-24'),true);
+ assert.equal(coverageNeedsSync({...cov,last_scan_at:'2026-11-23T01:02:03.000Z'},plan,'2026-11-24'),true);
+});
+
 test('账本日期扫描排除 manifest 与非 ISO 日期，可递归',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ingest-ledger-'));
  fs.mkdirSync(path.join(dir,'2026-11'));
@@ -175,7 +190,8 @@ test('真实检查点锚点可在账本兑现，覆盖页窗口与检查点同�
  assert.ok(checkpoint.last_max_release_date,'检查点必须记录锚点');
  assert.ok(checkpoint.last_max_release_date<=ledgerMax,'锚点不得领先账本最大 release_date');
  assert.equal(coverage.window_since,daysAgo(checkpoint.last_max_release_date,OVERLAP_DAYS),'覆盖页窗口起点必须与锚点同口径，漏写会让页面长期显示上一批窗口');
- assert.equal(coverage.window_until,checkpoint.last_scan_at.slice(0,10),'覆盖页窗口终点必须是上次扫描日');
+ assert.equal(coverage.window_until,coverage.last_scan_at.slice(0,10),'覆盖页窗口终点必须与本次扫描日一致，checkpoint 提交后不得再改变 coverage');
+ assert.ok(checkpoint.last_scan_at<=coverage.last_scan_at,'checkpoint 可以落后于已完成扫描，但不得领先');
 });
 
 test('真实候选账本无重复规范 URL，去重可重复执行',()=>{
@@ -184,4 +200,40 @@ test('真实候选账本无重复规范 URL，去重可重复执行',()=>{
  const keys=c.map(x=>canonicalURL(x.official_urls[0]));
  assert.equal(new Set(keys).size,keys.length,'同一模型不得因噪声参数重复入账');
  assert.deepEqual(mergeCandidates(c,c),c,'重复合并不改变账本内容与顺序');
+});
+
+test('第一百零六批 evidence quotes 必须是 source.txt 的原始连续子串',()=>{
+ for(const id of ['grid-congestion-overload-reduction','psival']){
+  const ev=readJSON(`../data/evidence/${id}.evidence.json`);
+  const source=fs.readFileSync(new URL(`../data/evidence/${id}.source.txt`,import.meta.url),'utf8');
+  for(const row of ev.quotes) assert.ok(source.includes(row.quote),`${id} ${row.cite} 引文未逐字命中：${row.quote}`);
+ }
+});
+
+test('公开文本清理覆盖历史内部术语且不破坏真实文件名',()=>{
+ const input={note:'DOM 真表格逐格机读，非 OCR；只记 notes，不建行',nested:['本批未收录'],source:'https://example.org/notes.json',title:'已核验的引用'};
+ const out=sanitizePublicText(input);
+ assert.equal(out.note,'官方表格；仅作说明，不单独形成成绩');
+ assert.deepEqual(out.nested,['本页未收录']);
+ assert.equal(out.source,'https://example.org/notes.json');
+ assert.equal(out.title,'引用');
+});
+
+test('第一百零六批公开数据不暴露内部入库术语',()=>{
+ const files=[
+  '../data/model-releases/official/google/canos-pst-and-switch.json',
+  '../data/model-releases/official/meta/psival.json',
+  '../data/benchmarks/grid-congestion-overload-reduction.json',
+  '../data/benchmarks/psival.json',
+  '../data/model-coverage.json',
+  '../models/2026-12-11-psival/index.md',
+  '../models/2026-12-11-psival/manifest.json',
+  '../models/2026-12-11-canos-pst-and-switch/index.md',
+  '../models/2026-12-11-canos-pst-and-switch/manifest.json',
+ ];
+ const forbidden=/DOM 真表|逐格机读|非读图|非 OCR|只记 notes|不建行|本批未收录|证据口径|未建行项/;
+ for(const file of files) assert.doesNotMatch(fs.readFileSync(new URL(file,import.meta.url),'utf8'),forbidden,file);
+ const readme=fs.readFileSync(new URL('../data/model-releases/official/README.md',import.meta.url),'utf8');
+ const batch=readme.slice(readme.indexOf('## 第一百零六批'));
+ assert.doesNotMatch(batch,forbidden,'第一百零六批 README 章节');
 });

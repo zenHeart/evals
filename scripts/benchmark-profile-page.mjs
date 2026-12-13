@@ -152,13 +152,13 @@ const WITH_TOOLS = /tool|search|code|brows|带工具|联网/i;
 /** 账本行按口径分组：no / with / other */
 export const toolClass = v => NO_TOOLS.test(v || "") ? "no" : WITH_TOOLS.test(v || "") ? "with" : "other";
 
-export function ledgerTops(rows, primaryMetric = null) {
+export function ledgerTops(rows, primaryMetric = null, lowerIsBetterOverride = null) {
   const tops = {};
   for (const r of rows) {
     if (typeof r.value !== "number") continue;
     if (primaryMetric && r.metric !== primaryMetric) continue;
     const k = toolClass(r.variant);
-    const lowerIsBetter = r.unit === "rank" || /rank/i.test(r.metric || "");
+    const lowerIsBetter = lowerIsBetterOverride ?? (r.unit === "rank" || /rank/i.test(r.metric || ""));
     if (!tops[k] || (lowerIsBetter ? r.value < tops[k].value : r.value > tops[k].value)) tops[k] = r;
   }
   return tops;
@@ -178,18 +178,23 @@ export function renderProfileV2(b, ent, ctx) {
   const table = (cols, rows, stack = true) => `<div class="table-wrap"><table class="pf-table${stack ? " pf2-table-stack" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td data-th="${esc(cols[i])}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const ds = ent.dataset || {};
   const m0 = (ent.metrics || [])[0];
-  const tops = ledgerTops(ctx.ledgerRows, m0?.id);
+  const tops = ledgerTops(ctx.ledgerRows, m0?.id, ctx.lowerIsBetter);
+  const sampleUnit = ds.sample_unit || "题";
+  const sampleLabel = typeof ds.sample_count === "number"
+    ? (ds.public_sample === true ? ` ${sampleUnit}（公开集）` : ds.public_sample === false ? ` ${sampleUnit}（官方未公开题集）` : ` ${sampleUnit}`)
+    : "";
   const topLine = (r, label) => r ? `${label} <b>${esc(r.score)}</b> · ${esc(r.modelName)} · ${esc(r.date || "日期未写明")} · ${esc(r.attr)}` : "";
   const topHTML = [topLine(tops.with, "带工具"), topLine(tops.no, "无工具"), topLine(tops.other, "其他口径")].filter(Boolean).join("<br>") || "本站暂无收录分数";
+  const topTitle = ctx.lowerIsBetter ? "当前最低值" : "当前最高分";
 
   // 头部卡
   const card = `<div class="pf2-card" data-profile="${esc(p.template)}">
   <div class="wide"><div class="k">全称</div><div class="v">${esc(ent.full_name || ent.name)}</div></div>
   <div><div class="k">发布方</div><div class="v">${esc(p.header.publisher.v)}${cite(p.header.publisher.cite)}</div></div>
   <div><div class="k">首次发布</div><div class="v">${esc(p.header.first_release.v)}${cite(p.header.first_release.cite)}</div></div>
-  <div><div class="k">题量</div><div class="v"><b>${typeof ds.sample_count==="number"?esc(ds.sample_count.toLocaleString("en-US")):"未披露"}</b>${typeof ds.sample_count==="number"?" 题（公开集）":""}${cite(ds.cite)}</div></div>
+  <div><div class="k">题量</div><div class="v"><b>${typeof ds.sample_count==="number"?esc(ds.sample_count.toLocaleString("en-US")):"未披露"}</b>${sampleLabel}${cite(ds.cite)}</div></div>
   <div><div class="k">主要指标</div><div class="v">${esc(m0.name)}（${esc(m0.direction)}）${cite(m0.cite)}</div></div>
-  <div class="wide"><div class="k">当前最高分（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
+  <div class="wide"><div class="k">${topTitle}（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
 </div>`;
   const body = PROFILE_V2_LAYOUT.filter(d => !d.appendix);
   const apx = PROFILE_V2_LAYOUT.filter(d => d.appendix && !(d.optional && !p[d.key]));

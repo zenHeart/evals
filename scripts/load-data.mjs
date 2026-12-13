@@ -16,6 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildReadinessManifest, isSafeSlug } from "./content-readiness.mjs";
+import { sanitizePublicText } from "./public-text.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -74,7 +75,7 @@ export function loadCompetitorColumns(dir = join(DATA, "competitor-columns")) {
     for (const f of readdirSync(join(dir, v.name)).filter(f => f.endsWith(".json")).sort())
       out.push({ ...readJson(join(dir, v.name, f)), _file: `${v.name}/${f}` });
   }
-  return out;
+  return sanitizePublicText(out);
 }
 
 export function loadBenchData() {
@@ -98,7 +99,7 @@ export function loadBenchData() {
   const benchmarks = readdirSync(dir)
     .filter(f => f.endsWith(".json"))
     .map(f => {
-      const b = readJson(join(dir, f));
+      const b = sanitizePublicText(readJson(join(dir, f)));
       const sources = b.official_sources || [];
       return {
         id: b.id,
@@ -129,7 +130,7 @@ export function loadBenchData() {
   const byId = Object.fromEntries(benchmarks.map(b => [b.id, b]));
 
   // ---- release/evidence → benchmark 反向引用视图（含 verified/pending 派生）
-  const releases = collectReleases();
+  const releases = collectReleases().map(sanitizePublicText);
   const unmatched = new Set();
   for (const r of releases) {
     for (const e of r.benchmark_evidence || []) {
@@ -150,6 +151,7 @@ export function loadBenchData() {
         && score.score_status === "reported" && Number.isFinite(score.value);
       b.adoption.push({
         release: label,
+        release_title: r.release_title ?? null,
         release_id: r.id ?? null,
         score: score.display ?? null,
         url: e.source_url ?? null,
@@ -174,7 +176,7 @@ export function loadBenchData() {
   // ---- release 时间轴视图（厂商 → 版本 → blog 证据结构）
   const vendorRegion = Object.fromEntries((vendors.vendors || vendors || []).map(v => [v.id, v.region ?? null]));
   const catNames = Object.fromEntries(taxonomy.categories.map(c => [c.id, c.name]));
-  const releaseViews = collectReleases().map(r => {
+  const releaseViews = collectReleases().map(sanitizePublicText).map(r => {
     const evidence = (r.benchmark_evidence || []).map(e => ({
       id: e.id,
       model_id: e.model_id ?? null,
@@ -259,7 +261,7 @@ export function loadBenchData() {
     releases: releaseViews,
     useCase: useCases["chinese-longform-writing"] || readJson(join(DATA, "use-cases", "chinese-longform-writing.json")),
     useCases,
-    coverage: readJson(join(DATA, "model-coverage.json")),
+    coverage: sanitizePublicText(readJson(join(DATA, "model-coverage.json"))),
     // /choose/ 计分规则登记表（逐项核对后的 0–100 换算 / 仅作参考决定、指标同义写法）
     compareRules: existsSync(join(DATA, "compare-rules.json")) ? readJson(join(DATA, "compare-rules.json")) : null,
     // 发布页对比表里其他模型的分数（同表竞品列，第三方转述：由发布方测得或转引，不算被比较厂商的自报）

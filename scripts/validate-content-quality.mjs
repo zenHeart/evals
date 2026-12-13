@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { isSafeSlug } from "./content-readiness.mjs";
 import { validateProfile } from "./benchmark-profile.mjs";
 import { collectReleases } from "./load-data.mjs";
+import { isSafeArchivePath } from "./archive-path.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROTOCOL_KEYS = ["harness","tools","shots","reasoning_effort","temperature","top_p","token_budget","turn_limit","time_limit","run_count","aggregation","judge"];
@@ -100,6 +101,10 @@ function validateRelease(file) {
 }
 
 function validateArchive(archivePath, release) {
+  if (!isSafeArchivePath(ROOT, archivePath)) {
+    errors.push(`${archivePath}: 归档路径越界，必须位于 models/ 内`);
+    return;
+  }
   const dir = join(ROOT, archivePath.replace(/\/$/, ""));
   checked.archives.push(dir);
   if (!existsSync(dir) || !statSync(dir).isDirectory()) { errors.push(`${archivePath}: 归档目录不存在`); return; }

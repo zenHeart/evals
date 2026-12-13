@@ -8,7 +8,22 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const CORE = ["no_empty_clickable_pages", "source_integrity", "path_safety", "disabled_semantics"];
-const CHECKPOINT_OUTPUTS = new Set(["data/generated/ingest-checkpoint.json", "data/model-coverage.json"]);
+export const RECEIPT_ATTACKS = [
+  "traversal",
+  "verified_without_source",
+  "pending_with_value",
+  "comparison_as_self_report",
+  "context_as_score",
+  "placeholder_page",
+  "missing_anchor",
+  "unknown_sample_zero",
+  "archive_integrity",
+  "stale_dist",
+  "missing_links",
+  "public_count_contamination",
+];
+const CHECKPOINT_OUTPUTS = new Set(["data/generated/ingest-checkpoint.json"]);
+const ATTACK_RESULTS = new Set(["rejected", "pass"]);
 
 function git(args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim().split("\n").filter(Boolean);
@@ -26,6 +41,13 @@ export function verifyReceipt(path) {
     const row = criteria.find(item => item.id === id);
     if (!row || row.status !== "pass" || !Array.isArray(row.evidence) || !row.evidence.some(value => typeof value === "string" && value.trim())) {
       throw new Error(`核心验收标准缺少通过证据：${id}`);
+    }
+  }
+  if (!Array.isArray(receipt.attacks) || !receipt.attacks.length) throw new Error("回执 attacks 不得为空");
+  for (const id of RECEIPT_ATTACKS) {
+    const row = receipt.attacks.find(item => item.id === id);
+    if (!row || !ATTACK_RESULTS.has(row.result) || typeof row.evidence !== "string" || !row.evidence.trim()) {
+      throw new Error(`攻击反例结果无效或缺少证据：${id}`);
     }
   }
   if (!Array.isArray(receipt.files) || !receipt.files.length) throw new Error("回执 files 不得为空");
