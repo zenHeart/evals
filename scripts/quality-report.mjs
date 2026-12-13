@@ -15,6 +15,8 @@ if (!out) {
 }
 const full = resolve(ROOT, out);
 if (!full.startsWith(ROOT + "/")) throw new Error("报告路径越界");
+const testChecks = output => [...output.matchAll(/^✔\s+(.+)$/gm)]
+  .map(match => match[1].replace(/\s+\([\d.]+ms\)$/, "").trim());
 const gates = [
   ["tests", "npm", ["test"]],
   ["attack_suite", "node", ["--test", "tests/evidence-contract.test.mjs", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs", "tests/model-compare.test.mjs"]],
@@ -33,12 +35,12 @@ for (const [id, command, args] of gates) {
   const started = new Date().toISOString();
   try {
     const output = execFileSync(command, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    const checks = [...output.matchAll(/^✔\s+(.+)$/gm)].map(match => match[1].trim());
+    const checks = testChecks(output);
     results.push({ id, ok: true, started, finished: new Date().toISOString(), checks, output_tail: output.trim().split("\n").slice(-20).join("\n") });
   } catch (error) {
     ok = false;
     const stdout = String(error.stdout || "");
-    const checks = [...stdout.matchAll(/^✔\s+(.+)$/gm)].map(match => match[1].trim());
+    const checks = testChecks(stdout);
     results.push({ id, ok: false, started, finished: new Date().toISOString(), checks, output_tail: stdout.trim().split("\n").slice(-20).join("\n"), error: String(error.stderr || error.message).trim().split("\n").slice(-20).join("\n") });
   }
 }
