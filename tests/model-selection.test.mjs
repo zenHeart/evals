@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PROTOCOL_KEYS,normalizeScore,evidenceEligibility,selectModels,readState,stateParams,parseGoal,contextTokens} from '../scripts/model-selection.mjs';
+import {PROTOCOL_KEYS,normalizeScore,evidenceEligibility,selectModels,readState,stateParams,parseGoal,contextTokens,protocolKey} from '../scripts/model-selection.mjs';
 import {canonicalURL,mergeCandidates} from '../scripts/release-discovery.mjs';
 const rule={comparison:'cross_model',min:0,max:100,unit:'percent',metric:'accuracy',direction:'higher'};
 const edge=(value=80)=>({id:'v-r--b',benchmark_id:'b',variant:'v1',metric:'accuracy',unit:'percent',value,status:'verified',score_status:'reported',comparison_scope:'only_same_protocol',source_tier:'A',url:'https://example.com/release',locator:{row:'b'},protocol:Object.fromEntries(PROTOCOL_KEYS.map(k=>[k,k==='tools'?[]:'fixed']))});
@@ -10,6 +10,15 @@ const fixture=()=>({useCase,models:[{key:'a',evidence:[edge(80)]},{key:'b',evide
 test('只在共同完整协议下比较，保留确定试用顺序',()=>{const r=selectModels(fixture(),state);assert.equal(r.winner,'a');assert.equal(r.candidates[0].total,80);});
 test('关键协议逐项缺失、变更均阻断比较',()=>{for(const k of PROTOCOL_KEYS){for(const value of [null,'different','unknown','未披露']){const d=fixture();d.models[1].evidence[0].protocol[k]=value;assert.equal(selectModels(d,state).canRank,false,k);}}});
 test('pending、竞品引用、内部评测不可排序',()=>{assert.ok(evidenceEligibility({...edge(),status:'pending'},rule));assert.ok(evidenceEligibility({...edge(),attribution:'comparison_cited'},rule));assert.ok(evidenceEligibility(edge(),{...rule,comparison:'descriptive_only'}));});
+test('公开证据用派生定位/协议字段保留完整语义，不暴露原始协议',()=>{
+ const {locator,protocol,...safe}=edge();
+ const a={...safe,locator_present:true,protocol_complete:true,protocol_fingerprint:'a'.repeat(64)};
+ const b={...a,protocol_fingerprint:'b'.repeat(64)};
+ assert.equal(evidenceEligibility(a,rule),null);
+ assert.equal(protocolKey(a),protocolKey({...a}));
+ assert.notEqual(protocolKey(a),protocolKey(b));
+ assert.ok(evidenceEligibility({...a,include_in_self_report:false},rule));
+});
 test('版本、单位和指标不同不合并',()=>{for(const k of ['variant','metric','unit']){const d=fixture();d.models[1].evidence[0][k]='other';assert.equal(selectModels(d,state).canRank,false);}});
 test('百分数、反向错误率、Elo 归一化边界',()=>{assert.equal(normalizeScore({value:60,unit:'percent',metric:'accuracy'},rule),60);assert.equal(normalizeScore({value:20,unit:'percent',metric:'accuracy'},{...rule,direction:'lower'}),80);assert.equal(normalizeScore({value:1721.9,unit:'elo',metric:'accuracy'},rule),null);assert.equal(normalizeScore({value:101,unit:'percent',metric:'accuracy'},rule),null);});
 test('缺失维度不填零，不重新分配权重',()=>{const d=fixture();d.useCase={...useCase,dimensions:[...useCase.dimensions,{id:'facts',benchmarks:[]}]};const r=selectModels(d,{...state,weights:{writing:1,facts:1}});assert.equal(r.canRank,false);assert.equal(r.candidates[0].total,null);});
@@ -25,6 +34,7 @@ test('真实加载路径按 model_id 绑定证据，不向家族复制',async()=
  const {loadBenchData}=await import('../scripts/load-data.mjs');const {selectionData}=await import('../scripts/build-model-pages.mjs');const db=loadBenchData(),data=selectionData(db);
  const gemma=data.models.filter(m=>m.release_id==='gemma-4');assert.equal(gemma.length,4);
  for(const m of gemma)assert.ok(m.evidence.every(e=>e.model_id===m.id));
+ for(const m of data.models)for(const e of m.evidence)for(const key of ['notes','locator','protocol','extraction','temperature','topP'])assert.equal(Object.hasOwn(e,key),false,`public selection data leaks ${key}`);
  assert.equal(gemma.find(m=>m.id==='gemma-4-e2b').context_window,'128K');
  assert.ok(!gemma.find(m=>m.id==='gemma-4-31b').modalities.includes('音频'));
  assert.ok(data.models.find(m=>m.release_id==='qwen-image-2-1').evidence.every(e=>e.status==='pending'&&e.value===null));

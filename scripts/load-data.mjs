@@ -13,9 +13,12 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildReadinessManifest, isSafeSlug } from "./content-readiness.mjs";
+import { benchmarkChipName, evidenceState, isSelfReportEvidence, PROTOCOL_KEYS, protocolComplete, resolveMetric } from "./evidence-view.mjs";
+import { sanitizePublicText } from "./public-text.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -77,6 +80,121 @@ export function loadCompetitorColumns(dir = join(DATA, "competitor-columns")) {
   return out;
 }
 
+/** Benchmark compatibility view; chip_name is optional and never replaced by its slug. */
+export function mapBenchmarkEntity(b) {
+  const sources = b.official_sources || [];
+  return {
+    id: b.id,
+    name: b.name,
+    chipName: b.chip_name ?? b.chipName ?? null,
+    category: (b.categories && b.categories[0]) || null,
+    // 指标声明：/choose/ 领域目录的 0–100 换算规则使用（model-compare.mjs ruleFromEntity）
+    metrics: b.metrics || [],
+    tests: b.summary ?? null,
+    protocol: b.default_protocol?.raw ?? null,
+    meaning: b.interpretation ?? null,
+    adoptionNote: b.notes ?? null,
+    status: b.status ?? null,
+    contentStatus: b.content_status ?? null,
+    lastVerifiedAt: b.last_verified_at ?? null,
+    fullName: b.full_name ?? null,
+    profile: b.profile ?? null,
+    // v2 档案的正文就是实体顶层字段（measures / limitations / versions …），渲染时需要原始实体
+    entity: b.profile?.template === "benchmark-profile/v2" ? b : null,
+    url: (sources.find(s => s.kind === "site") || sources[0] || {}).url ?? null,
+    paper: (sources.find(s => s.kind === "paper") || {}).url ?? null,
+    // evidence 视图在下方统一填充
+    adoption: [],
+    _verified: 0,
+    _pending: 0,
+    _archived: 0,
+  };
+}
+
+function presentLocatorValue(value) {
+  return value !== null && value !== undefined && String(value).trim() !== "";
+}
+
+/**
+ * Release evidence compatibility view. Optional presentation fields pass through;
+ * legacy records get deterministic labels from their benchmark/metric declarations.
+ */
+export function protocolFingerprint(evidence) {
+  if (!evidence?.protocol || typeof evidence.protocol !== "object" || Array.isArray(evidence.protocol)) return null;
+  return createHash("sha256")
+    .update(JSON.stringify(PROTOCOL_KEYS.map(key => evidence.protocol[key] ?? null)))
+    .digest("hex");
+}
+
+export function mapReleaseEvidence(e, benchmark = null) {
+  const hasReportedScore = e.reported_score && typeof e.reported_score === "object" && !Array.isArray(e.reported_score);
+  const score = hasReportedScore ? e.reported_score : e;
+  const metricInput = { ...e, metric: score.metric ?? null, unit: score.unit ?? null };
+  const metric = resolveMetric(metricInput, benchmark);
+  return {
+    id: e.id,
+    model_id: e.model_id ?? null,
+    model_variant: e.model_variant ?? null,
+    benchmark_id: e.benchmark_id,
+    benchmark_name: benchmark?.name ?? null,
+    benchmark_chip_name: benchmark?.chip_name ?? benchmark?.chipName ?? null,
+    metric: score.metric ?? null,
+    metric_name: metric?.name ?? null,
+    metric_chip_name: metric?.chip_name ?? metric?.chipName ?? null,
+    metric_aliases: Array.isArray(metric?.aliases) ? [...metric.aliases] : [],
+    unit: score.unit ?? null,
+    direction: score.direction ?? e.direction ?? metric?.direction ?? null,
+    score_status: score.score_status ?? null,
+    evidence_type: e.evidence_type ?? null,
+    extraction: e.extraction ?? null,
+    protocol: e.protocol ?? {},
+    protocol_complete: protocolComplete(e),
+    protocol_fingerprint: protocolFingerprint(e),
+    locator_present: Boolean(e.locator && Object.values(e.locator).some(value => presentLocatorValue(value))),
+    comparison_scope: e.comparison_scope ?? null,
+    source_tier: e.source_tier ?? null,
+    locator: e.locator ?? null,
+    retrieved_at: e.retrieved_at ?? null,
+    last_verified_at: e.last_verified_at ?? null,
+    notes: e.notes ?? null,
+    variant: e.benchmark_variant ?? e.variant ?? null,
+    variant_label: e.variant_label ?? null,
+    display: score.display ?? null,
+    chip_display: score.chip_display ?? null,
+    value: typeof score.value === "number" ? score.value : null,
+    status: e.status ?? "pending",
+    harness: e.harness ?? e.protocol?.harness ?? null,
+    effort: e.effort ?? e.protocol?.reasoning_effort ?? null,
+    temperature: e.protocol?.temperature ?? null,
+    topP: e.protocol?.top_p ?? null,
+    attribution: e.attribution_type ?? e.attribution ?? null,
+    include_in_self_report: e.include_in_self_report ?? null,
+    include_in_performance: e.include_in_performance ?? null,
+    role: e.role ?? null,
+    reported_cost: e.reported_cost ?? null,
+    benchmark_owner: e.benchmark_owner ?? null,
+    reported_by: e.reported_by ?? null,
+    measured_by: e.measured_by ?? null,
+    owner: e.owner ?? null,
+    reporter: e.reporter ?? e.reported_by ?? null,
+    url: e.source_url ?? null,
+  };
+}
+
+/** Public JSON view: sanitize copy and omit raw internal evidence by default. */
+export function publicEvidenceView(evidence) {
+  const {
+    notes: _notes,
+    locator: _locator,
+    protocol: _protocol,
+    extraction: _extraction,
+    temperature: _temperature,
+    topP: _topP,
+    ...safe
+  } = evidence;
+  return sanitizePublicText(safe);
+}
+
 export function loadBenchData() {
   if (cache) return cache;
   const cutoff = freshCutoff();
@@ -97,35 +215,7 @@ export function loadBenchData() {
   const dir = join(DATA, "benchmarks");
   const benchmarks = readdirSync(dir)
     .filter(f => f.endsWith(".json"))
-    .map(f => {
-      const b = readJson(join(dir, f));
-      const sources = b.official_sources || [];
-      return {
-        id: b.id,
-        name: b.name,
-        category: (b.categories && b.categories[0]) || null,
-        // 指标声明：/choose/ 领域目录的 0–100 换算规则使用（model-compare.mjs ruleFromEntity）
-        metrics: b.metrics || [],
-        tests: b.summary ?? null,
-        protocol: b.default_protocol?.raw ?? null,
-        meaning: b.interpretation ?? null,
-        adoptionNote: b.notes ?? null,
-        status: b.status ?? null,
-        contentStatus: b.content_status ?? null,
-        lastVerifiedAt: b.last_verified_at ?? null,
-        fullName: b.full_name ?? null,
-        profile: b.profile ?? null,
-        // v2 档案的正文就是实体顶层字段（measures / limitations / versions …），渲染时需要原始实体
-        entity: b.profile?.template === "benchmark-profile/v2" ? b : null,
-        url: (sources.find(s => s.kind === "site") || sources[0] || {}).url ?? null,
-        paper: (sources.find(s => s.kind === "paper") || {}).url ?? null,
-        // evidence 视图在下方统一填充
-        adoption: [],
-        _verified: 0,
-        _pending: 0,
-        _archived: 0,
-      };
-    });
+    .map(f => mapBenchmarkEntity(readJson(join(dir, f))));
   const byId = Object.fromEntries(benchmarks.map(b => [b.id, b]));
 
   // ---- release/evidence → benchmark 反向引用视图（含 verified/pending 派生）
@@ -137,31 +227,37 @@ export function loadBenchData() {
       const b = byId[benchId];
       if (!b) { unmatched.add(benchId); continue; }
       const verified = e.status === "verified";
-      const score = e.reported_score || {};
+      const view = mapReleaseEvidence(e, b);
       const vendorLabel = vendorNames[e.vendor_id] || r.release_title;
       const modelLabel = e.model_name || e.model_id || null;
       // model_name/model_id 与厂商名重复时（如 "智谱 GLM"）不重复拼接
       const label = modelLabel && !vendorLabel.includes(modelLabel)
         ? `${vendorLabel} · ${modelLabel}`
         : vendorLabel;
-      // 公开计数只统计窗口内、tier A、厂商自报且已有数值的 verified evidence；其余 verified 归入历史。
+      // 公开计数只统计窗口内、tier A、厂商自报且通过共享自报判定的 evidence。
       const fresh = Boolean(r.release_date) && r.release_date >= cutoff;
-      const publicCount = verified && fresh && e.source_tier === "A" && e.attribution_type === "vendor_reported"
-        && score.score_status === "reported" && Number.isFinite(score.value);
+      const publicCount = isSelfReportEvidence(view) && fresh && e.source_tier === "A" && e.attribution_type === "vendor_reported";
       b.adoption.push({
         release: label,
         release_id: r.id ?? null,
-        score: score.display ?? null,
+        score: view.chip_display ?? view.display ?? null,
+        score_status: view.score_status,
+        state: evidenceState(view),
+        metric: view.metric,
+        unit: view.unit,
+        direction: view.direction,
+        chip_name: benchmarkChipName(b),
         url: e.source_url ?? null,
         note: e.protocol?.harness ? `harness: ${e.protocol.harness}` : (e.model_variant || null),
         status: e.status ?? "pending",
         tier: e.source_tier ?? null,
         variant: e.benchmark_variant ?? null,
+        variant_label: view.variant_label,
         date: r.release_date ?? null,
         fresh,
       });
       if (publicCount) b._verified++;
-      else if (verified) b._archived++;
+      else if (verified && isSelfReportEvidence(view)) b._archived++;
       else b._pending++;
     }
   }
@@ -175,35 +271,15 @@ export function loadBenchData() {
   const vendorRegion = Object.fromEntries((vendors.vendors || vendors || []).map(v => [v.id, v.region ?? null]));
   const catNames = Object.fromEntries(taxonomy.categories.map(c => [c.id, c.name]));
   const releaseViews = collectReleases().map(r => {
-    const evidence = (r.benchmark_evidence || []).map(e => ({
-      id: e.id,
-      model_id: e.model_id ?? null,
-      benchmark_id: canon(e.benchmark_id),
-      metric: e.reported_score?.metric ?? null,
-      unit: e.reported_score?.unit ?? null,
-      score_status: e.reported_score?.score_status ?? null,
-      protocol: e.protocol ?? {},
-      comparison_scope: e.comparison_scope ?? null,
-      source_tier: e.source_tier ?? null,
-      locator: e.locator ?? null,
-      retrieved_at: e.retrieved_at ?? null,
-      last_verified_at: e.last_verified_at ?? null,
-      notes: e.notes ?? null,
-      variant: e.benchmark_variant ?? null,
-      display: e.reported_score?.display ?? null,
-      value: typeof e.reported_score?.value === "number" ? e.reported_score.value : null,
-      status: e.status ?? "pending",
-      harness: e.protocol?.harness ?? null,
-      effort: e.protocol?.reasoning_effort ?? null,
-      temperature: e.protocol?.temperature ?? null,
-      topP: e.protocol?.top_p ?? null,
-      attribution: e.attribution_type ?? null,
-      url: e.source_url ?? null,
-    }));
+    const evidence = (r.benchmark_evidence || []).map(e => {
+      const benchmarkId = canon(e.benchmark_id);
+      return mapReleaseEvidence({ ...e, benchmark_id: benchmarkId }, byId[benchmarkId] ?? null);
+    });
+    const publicEvidence = evidence.filter(isSelfReportEvidence);
     // 模型规格与能力概述：入库时写入 models[]（ingest-releases 技能负责）；
     // 构建期只做派生兜底画像（评测领域分布），保证存量发布也有可读概述。
     const catCount = new Map();
-    for (const e of evidence) {
+    for (const e of publicEvidence) {
       const cid = byId[e.benchmark_id]?.category;
       if (cid) catCount.set(cid, (catCount.get(cid) || 0) + 1);
     }
@@ -231,14 +307,14 @@ export function loadBenchData() {
       date_precision: r.date_precision ?? null,
       models: (r.models || []).map(m => m.name || m.id).filter(Boolean),
       model_specs: modelSpecs,
-      profile: { evidence_count: evidence.length, categories: profileCategories },
+      profile: { evidence_count: publicEvidence.length, categories: profileCategories },
       source_url: (r.primary_sources || [])[0]?.url ?? null,
       source_kind: (r.primary_sources || [])[0]?.kind ?? null,
       status: r.status ?? "pending",
       notes: r.notes ?? null,
       evidence,
-      verified: evidence.filter(e => e.status === "verified").length,
-      pending: evidence.filter(e => e.status !== "verified").length,
+      verified: publicEvidence.length,
+      pending: evidence.length - publicEvidence.length,
     };
   }).sort((a, b) => (b.release_date || "").localeCompare(a.release_date || ""));
 

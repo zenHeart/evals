@@ -1,0 +1,352 @@
+{
+  "id": "grid-congestion-overload-reduction",
+  "name": "Grid Congestion Overload Reduction",
+  "aliases": [
+    "电网拥塞过载缓解评测",
+    "CANOS 过载削减评测",
+    "Power Grid Overload Reduction"
+  ],
+  "categories": [
+    "reasoning"
+  ],
+  "status": "active",
+  "related_benchmarks": [],
+  "official_sources": [
+    {
+      "kind": "site",
+      "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/"
+    },
+    {
+      "kind": "paper",
+      "url": "https://arxiv.org/abs/2612.08029"
+    },
+    {
+      "kind": "paper",
+      "url": "https://arxiv.org/abs/2612.11860"
+    }
+  ],
+  "full_name": "电网拥塞过载削减评测（Power Grid Congestion Overload Reduction）",
+  "summary": "这是 Google DeepMind 用来评测「电网拥塞缓解模型」的口径：给定一张电网快照，模型直接给出物理可行的控制设定（相移变压器档位或变电站开关开闭），再看线路过载总量被削减了多少。官方发布文给出两个模型的自报读数：CANOS-PST 削减 31%、CANOS-Switch 削减 21%。",
+  "interpretation": "分数是「线路过载总量被削减的相对比例」，越高越好；它不是绝对过载条数，也不是求解耗时。对照值（快速近似求解器 10%、较慢的精确优化器 20%）只写在发布文正文里，不构成本模型的成绩。两个模型控制的设备类型不同（PST 档位 vs 开关开闭）、测试网络也不同，跨型号比较前须确认是同一套网络与同一口径。",
+  "measures": [
+    {
+      "area": "相移变压器（PST）档位优化",
+      "focus": "在真实电网规模上直接给出可行的 PST 档位组合，缓解线路过载",
+      "share": "官方合成网络：>1000 座变电站、数千条线路、29 台 PST",
+      "format": "输入电网快照（布局 + 各点需求与发电量），输出物理可行的 PST 档位；看线路过载总量的削减比例",
+      "cite": [
+        "deepmind-blog@Results",
+        "deepmind-blog@Evaluation setup",
+        "deepmind-blog@Model architecture"
+      ]
+    },
+    {
+      "area": "变电站开关（拓扑）优化",
+      "focus": "决定哪些站内开关开闭来改电网拓扑，从而缓解拥塞",
+      "share": "官方合成网络：同类网络、15 个开关（发布文链出的论文另在更大规模合成网络上扫描）",
+      "format": "输入电网快照，输出开关开闭方案；看线路过载总量的削减比例",
+      "cite": [
+        "deepmind-blog@Results",
+        "deepmind-blog@Introduction"
+      ]
+    }
+  ],
+  "does_not_measure": [
+    {
+      "text": "不测绝对过载条数或绝对过载功率——分数是相对削减比例。",
+      "cite": [
+        "deepmind-blog@Results"
+      ]
+    },
+    {
+      "text": "不测求解耗时作为分数——官方的快 2–3 个数量级只是耗时对比。",
+      "cite": [
+        "deepmind-blog@Results"
+      ]
+    },
+    {
+      "text": "不代表已经具备实网调度能力；官方明确说两个模型尚未进入实际电网运行，仍需领域专家离线评测。",
+      "cite": [
+        "deepmind-blog@Limitations"
+      ]
+    },
+    {
+      "text": "不测通用语言或代码能力——这是电网控制领域的专用模型。",
+      "cite": [
+        "deepmind-blog@Model architecture"
+      ]
+    }
+  ],
+  "dataset": {
+    "sample_count": null,
+    "sample_count_status": "not_disclosed",
+    "splits": [
+      "合成美国输电网络（CANOS-PST：>1000 变电站 / 数千线路 / 29 PST）",
+      "同类合成网络（CANOS-Switch：15 个开关）",
+      "ARPA-E Grid Optimization Competition 数据"
+    ],
+    "languages": [
+      "不适用"
+    ],
+    "source_type": "官方发布文披露的合成数据集与外部竞赛数据；题集未公开发布",
+    "public_sample": false,
+    "totals": "官方披露的规模只有网络级描述（变电站数、线路数、PST 或开关数），未披露逐场景过载条数、绝对过载量与网络生成参数。",
+    "cite": [
+      "deepmind-blog@Evaluation setup",
+      "deepmind-blog@Results"
+    ],
+    "construction": [
+      {
+        "k": "输入",
+        "text": "电网快照：整体布局，以及各点的需求与发电量。",
+        "cite": [
+          "deepmind-blog@Evaluation setup"
+        ]
+      },
+      {
+        "k": "输出",
+        "text": "物理可行的控制设定：CANOS-PST 给 PST 档位，CANOS-Switch 给开关开闭。",
+        "cite": [
+          "deepmind-blog@Model architecture",
+          "deepmind-blog@Introduction"
+        ]
+      },
+      {
+        "k": "数据来源",
+        "text": "建模自真实美国输电网络的合成数据集，以及 ARPA-E Grid Optimization Competition 的数据。",
+        "cite": [
+          "deepmind-blog@Evaluation setup"
+        ]
+      },
+      {
+        "k": "求解方式",
+        "text": "图神经网络 + 内嵌可微潮流求解器，用可微潮流刻画交流功率流，从而预测物理可行的控制设定。",
+        "cite": [
+          "deepmind-blog@Model architecture"
+        ]
+      }
+    ]
+  },
+  "default_protocol": {
+    "raw": "CANOS-PST 与 CANOS-Switch 都以电网快照为输入，输出物理可行的控制设定，并按线路过载总量的削减比例记分。官方发布文未披露采样次数、随机种子、绝对过载数与求解耗时；本页不代为推算不同网络规模下的读数。",
+    "cite": [
+      "deepmind-blog@Evaluation setup",
+      "deepmind-blog@Model architecture",
+      "deepmind-blog@Introduction"
+    ],
+    "variants": [
+      {
+        "text": "PST 档位优化与开关拓扑优化是两种不同的设备控制方式，官方在两组网络上分别报数，不能并成一条曲线。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "text": "发布文侧的对照方法是「快速近似求解器」与「较慢的精确优化器」两档；二者的具体求解方法与更大规模网络扫描写在发布文链出的配套论文里，本页不代为换算。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "id": "line_overload_reduction",
+      "name": "线路过载总量削减比例",
+      "direction": "越高越好",
+      "description": "施加控制设定后，线路过载总量相对削减的百分比。官方读数：CANOS-PST 31%、CANOS-Switch 21%。",
+      "range": [
+        0,
+        100
+      ],
+      "unit": "percent",
+      "cite": [
+        "deepmind-blog@Results"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "id": "2026-12-11",
+      "date": "2026-12-11",
+      "label": "随 Google DeepMind 发布文首次公开读数",
+      "cite": [
+        "deepmind-blog@Results"
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "issue": "官方未披露逐场景过载条数、绝对过载量与合成网络生成参数",
+      "impact": "无法独立复跑，也无法判断 31% 与 21% 的差异是否来自网络难度。",
+      "severity": "高",
+      "response": "未见官方回应",
+      "reader": "把读数当作官方摘要，不自行推算绝对量。",
+      "cite": [
+        "deepmind-blog@Results"
+      ]
+    },
+    {
+      "issue": "两个模型的测试网络与设备数不同",
+      "impact": "跨型号横比会混入网络难度差异。",
+      "cite": [
+        "deepmind-blog@Results"
+      ],
+      "severity": "中",
+      "response": "官方在同页分别给出各自网络规模",
+      "reader": "横向比较前先看网络规模。"
+    },
+    {
+      "issue": "评测集未公开发布",
+      "impact": "第三方无法复现。",
+      "severity": "中",
+      "response": "官方在发布文中给出论文链接供读者查阅方法细节",
+      "reader": "只引用官方自报读数。",
+      "cite": [
+        "deepmind-blog@Evaluation setup"
+      ]
+    },
+    {
+      "issue": "尚未进入实际电网调度",
+      "impact": "实验室读数不能直接等同于调度收益。",
+      "severity": "高",
+      "response": "官方要求领域专家离线评测与实网对照",
+      "reader": "把它当作研究方向性的读数。",
+      "cite": [
+        "deepmind-blog@Limitations"
+      ]
+    }
+  ],
+  "content_status": "reviewed",
+  "last_verified_at": "2026-12-13",
+  "profile": {
+    "template": "benchmark-profile/v2",
+    "verified_at": "2026-12-13",
+    "sources": [
+      {
+        "id": "deepmind-blog",
+        "kind": "site",
+        "title": "Easing power grid congestion（CANOS-PST & CANOS-Switch，页面按钮直链两篇配套论文）",
+        "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+        "accessed": "2026-12-13"
+      }
+    ],
+    "header": {
+      "publisher": {
+        "v": "Google DeepMind（The Energy Grids Team）",
+        "cite": [
+          "deepmind-blog@Introduction"
+        ]
+      },
+      "first_release": {
+        "v": "2026-12-11（随发布文公开读数，页面同时直链两篇配套论文）",
+        "cite": [
+          "deepmind-blog@Results",
+          "deepmind-blog@Introduction"
+        ]
+      }
+    },
+    "cites": {
+      "summary": [
+        "deepmind-blog@Introduction",
+        "deepmind-blog@Evaluation setup"
+      ],
+      "interpretation": [
+        "deepmind-blog@Results",
+        "deepmind-blog@Model architecture"
+      ]
+    },
+    "problem": {
+      "text": "电网经常不是「没有电」，而是「电送不过去」：某几条线路过载，其余线路还有余量。传统做法是调发电机（贵、慢）；改拓扑或调相移变压器更快，但传统优化器必须同时处理交流电网物理与大量设备组合，速度很慢。这个评测量的是「模型能不能在毫秒级给出物理可行的设备设定、并真的把过载削下去」。",
+      "cite": [
+        "deepmind-blog@Introduction",
+        "deepmind-blog@Model architecture"
+      ]
+    },
+    "ladder": [
+      {
+        "label": "官方发布文读数（CANOS-PST）",
+        "value": "31%",
+        "note": ">1000 变电站、29 台 PST 的合成网络上削减的线路过载总量比例；不是跨型号排名。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "label": "官方发布文读数（CANOS-Switch）",
+        "value": "21%",
+        "note": "15 个开关的同类网络上；对照的快速近似求解器为 10%、较慢精确优化器为 20%。与 CANOS-PST 的网络和设备不同，不作横向排名。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "label": "本站收录成绩当前最高",
+        "auto": "ledger-top"
+      }
+    ],
+    "misreadings": [
+      {
+        "text": "把 31% 当成「消除 31% 的故障」——它是线路过载总量的相对削减比例，不是绝对过载条数。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "text": "把 10% / 20% 当成竞品成绩——那是快速近似求解器与较慢精确优化器的对照读数。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "text": "把「快 2–3 个数量级」当成额外得分——那是耗时对比，不是分数。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      },
+      {
+        "text": "把 CANOS-PST 与 CANOS-Switch 的数字直接横比——两者控制设备不同、测试网络不同。",
+        "cite": [
+          "deepmind-blog@Results"
+        ]
+      }
+    ],
+    "background": [
+      {
+        "k": "发布方",
+        "v": "Google DeepMind 的 The Energy Grids Team",
+        "cite": [
+          "deepmind-blog@Introduction"
+        ]
+      },
+      {
+        "k": "模型方法",
+        "v": "图神经网络 + 内嵌可微潮流求解器，输出物理可行控制设定",
+        "cite": [
+          "deepmind-blog@Model architecture"
+        ]
+      },
+      {
+        "k": "配套论文",
+        "v": "发布文按钮直链两篇论文：CANOS-PST（arXiv:2612.08029）与 CANOS-Switch（arXiv:2612.11860）",
+        "cite": [
+          "deepmind-blog@Introduction"
+        ]
+      },
+      {
+        "k": "评测数据",
+        "v": "建模自真实美国输电网络的合成数据集 + ARPA-E Grid Optimization Competition 数据",
+        "cite": [
+          "deepmind-blog@Evaluation setup"
+        ]
+      },
+      {
+        "k": "落地状态",
+        "v": "官方明确：仍需领域专家严格离线评测与实网对照后才能进入调度室",
+        "cite": [
+          "deepmind-blog@Limitations"
+        ]
+      }
+    ]
+  }
+}

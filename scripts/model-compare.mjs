@@ -20,6 +20,8 @@
  *    缺失项的权重不会挪给模型报告过的评估——没报告就是拉低综合分。
  */
 
+import { isSelfReportEvidence, selfReportExclusionReasons } from "./evidence-view.mjs";
+
 const unitOf=u=>u==='%'?'percent':String(u||'').trim().toLowerCase();
 const canonMetric=m=>String(m||'').trim().toLowerCase().replace(/-/g,'_').replace(/^pass_at_(\d+)$/,'pass@$1');
 /** 「任务通过率」一族：在代码与 Agent 评测里是同一种读数的不同叫法 */
@@ -66,14 +68,14 @@ export function ruleFromEntity(ent,id){
 
 /**
  * 引用次数：不同官方发布数。
- * 默认保持账本原始计数，quality='verified' 时只把有可核验数值、来源 URL、A/B 来源等级的记录计入权重。
+ * 默认保持账本原始计数，quality='verified' 时只把通过共享自报判定、有来源 URL、A/B 来源等级的记录计入权重。
  * 同一发布的多个变体仍只算一次，避免热门发布或重复录入放大权重。
  */
 export function citationCounts(releases,benchIds,{quality='all'}={}){
   const out=Object.fromEntries(benchIds.map(id=>[id,0]));
   for(const r of releases||[]){
     const entries=r.evidence||r.benchmark_evidence||[];
-    const eligible=quality==='verified'?entries.filter(e=>e.status==='verified'&&e.score_status==='reported'&&Number.isFinite(e.value)&&Boolean(e.url||e.source_url)&&['A','B'].includes(e.source_tier)):entries;
+    const eligible=quality==='verified'?entries.filter(e=>isSelfReportEvidence(e)&&Boolean(e.url||e.source_url)&&['A','B'].includes(e.source_tier)):entries;
     const seen=new Set(eligible.map(e=>e.benchmark_id));
     for(const id of benchIds)if(seen.has(id))out[id]++;
   }
@@ -111,7 +113,10 @@ export function metricMatches(e,rule){
 /** 记录在该规则下能否计分；返回不能的原因（面向读者）或 null */
 export function rowIssue(e,rule){
   if(e.status!=='verified'||e.score_status!=='reported'||!Number.isFinite(e.value))return 'pending';
-  if(e.attribution==='comparison_cited')return '来自其他厂商的对比引用，不算该模型自报';
+  const excluded=selfReportExclusionReasons(e);
+  if(excluded.includes('comparison_cited'))return '来自其他厂商的对比引用，不算该模型自报';
+  if(excluded.includes('include_in_self_report_false'))return '该记录已标记为不进入自报成绩';
+  if(excluded.includes('include_in_performance_false'))return '该记录已标记为不参与表现统计';
   if(!rule)return '仅作参考';
   if(unitOf(e.unit)!==rule.unit)return '单位与计分口径不同';
   if(!metricMatches(e,rule))return '指标与计分口径不同';

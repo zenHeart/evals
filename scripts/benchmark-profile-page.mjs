@@ -96,7 +96,7 @@ export function renderProfile(b, profile, ctx) {
 
 /* ===================== benchmark-profile/v2（新手友好版式） ===================== */
 export const PROFILE_V2_CSS = `
-/* 4 张小卡：桌面 4 列一行，窄屏 2×2，避免落单空格；全称与当前最高分整行 */
+/* 4 张小卡：桌面 4 列一行，窄屏 2×2；全称、最高分与最新收录各占整行 */
 .pf2-card { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin:14px 0 6px; }
 @media (max-width: 760px) { .pf2-card { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .pf2-card > div { border:1px solid var(--rule); border-radius:10px; padding:10px 12px; }
@@ -152,17 +152,45 @@ const WITH_TOOLS = /tool|search|code|brows|带工具|联网/i;
 /** 账本行按口径分组：no / with / other */
 export const toolClass = v => NO_TOOLS.test(v || "") ? "no" : WITH_TOOLS.test(v || "") ? "with" : "other";
 
-export function ledgerTops(rows, primaryMetric = null) {
+const normalizeMetric = value => String(value ?? "").trim().toLowerCase().replace(/[-_]+/g, "");
+const metricNames = metric => [metric?.id, metric?.name, metric?.chip_name, ...(metric?.aliases || [])].filter(Boolean);
+
+const eligibleLedgerRows = (rows, primaryMetric, metrics) => {
+  const metricList = metrics?.length ? metrics : primaryMetric ? [typeof primaryMetric === "object" ? primaryMetric : { id: primaryMetric }] : [];
+  const accepted = new Set(metricList.flatMap(metricNames).map(normalizeMetric));
+  return rows.filter(r => {
+    if (r.status !== "verified" || r.score_status !== "reported" || !Number.isFinite(r.value)) return false;
+    if (primaryMetric) return (metricList.length === 1 && (r.metric == null || r.metric === "")) || accepted.has(normalizeMetric(r.metric));
+    return metricList.length === 1 && (r.metric == null || r.metric === "");
+  });
+};
+
+/** 只把已核验且明确上报有限数值的账本行纳入榜首；null 指标仅在单指标评测中归入主指标。 */
+export function ledgerTops(rows, primaryMetric = null, metrics = null) {
   const tops = {};
-  for (const r of rows) {
-    if (typeof r.value !== "number") continue;
-    if (primaryMetric && r.metric !== primaryMetric) continue;
+  for (const r of eligibleLedgerRows(rows, primaryMetric, metrics)) {
     const k = toolClass(r.variant);
-    const lowerIsBetter = r.unit === "rank" || /rank/i.test(r.metric || "");
+    const lowerIsBetter = primaryMetric?.direction === "越低越好" || r.unit === "rank" || /rank/i.test(r.metric || "");
     if (!tops[k] || (lowerIsBetter ? r.value < tops[k].value : r.value > tops[k].value)) tops[k] = r;
   }
   return tops;
 }
+
+const releaseDate = row => row.releaseDate || row.date || "";
+
+/** 最新收录与最高分使用同一 eligibility；按发布日期倒序，不用抓取日期冒充发布日期。 */
+export function ledgerLatest(rows, primaryMetric = null, metrics = null) {
+  return [...eligibleLedgerRows(rows, primaryMetric, metrics)]
+    .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a)) || (a.modelName || "").localeCompare(b.modelName || ""))[0] || null;
+}
+
+const modelLink = (row, displayName = row.modelName || row.model) => {
+  const name = esc(displayName || "未注明模型");
+  if (!row.modelHref) return `<span class="is-disabled" aria-disabled="true">${name}</span>`;
+  const anchor = row.modelAnchor ? `#${String(row.modelAnchor).replace(/^#/, "")}` : "";
+  const href = anchor ? `${row.modelHref.split("#")[0]}${anchor}` : row.modelHref;
+  return `<a data-model-link="true" href="${esc(href)}">${name}</a>`;
+};
 
 export function renderProfileV2(b, ent, ctx) {
   const p = ent.profile;
@@ -177,19 +205,30 @@ export function renderProfileV2(b, ent, ctx) {
   const sec = (key, title, body, cls = "") => `<section class="pf-sec${cls}" id="p-${key}"><h2 class="detail-sec">${esc(title)}</h2>${body}</section>`;
   const table = (cols, rows, stack = true) => `<div class="table-wrap"><table class="pf-table${stack ? " pf2-table-stack" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td data-th="${esc(cols[i])}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const ds = ent.dataset || {};
-  const m0 = (ent.metrics || [])[0];
-  const tops = ledgerTops(ctx.ledgerRows, m0?.id);
-  const topLine = (r, label) => r ? `${label} <b>${esc(r.score)}</b> · ${esc(r.modelName)} · ${esc(r.date || "日期未写明")} · ${esc(r.attr)}` : "";
-  const topHTML = [topLine(tops.with, "带工具"), topLine(tops.no, "无工具"), topLine(tops.other, "其他口径")].filter(Boolean).join("<br>") || "本站暂无收录分数";
+  const metrics = ent.metrics || [];
+  const m0 = metrics[0];
+  const tops = ledgerTops(ctx.ledgerRows, m0?.id, metrics);
+  const latest = ledgerLatest(ctx.ledgerRows, m0?.id, metrics);
+  const sampleUnit = ds.sample_unit || "题";
+  const sampleLabel = typeof ds.sample_count === "number"
+    ? (ds.public_sample === true ? ` ${sampleUnit}（公开集）` : ds.public_sample === false ? ` ${sampleUnit}（官方未公开题集）` : ` ${sampleUnit}`)
+    : "";
+  const topSummary = [
+    ["with", "带工具", tops.with], ["no", "无工具", tops.no], ["other", "其他口径", tops.other],
+  ];
+  const summaryLine = (label, row) => row ? `${label} <b>${esc(row.score)}</b> · ${modelLink(row)} · ${esc(releaseDate(row) || "日期未写明")} · ${esc(row.attr)}` : "";
+  const topHTML = topSummary.map(([, label, row]) => summaryLine(label, row)).filter(Boolean).join("<br>") || "本站暂无符合条件的收录分数";
+  const latestHTML = summaryLine("最新收录", latest) || "本站暂无符合条件的收录记录";
 
   // 头部卡
   const card = `<div class="pf2-card" data-profile="${esc(p.template)}">
   <div class="wide"><div class="k">全称</div><div class="v">${esc(ent.full_name || ent.name)}</div></div>
   <div><div class="k">发布方</div><div class="v">${esc(p.header.publisher.v)}${cite(p.header.publisher.cite)}</div></div>
   <div><div class="k">首次发布</div><div class="v">${esc(p.header.first_release.v)}${cite(p.header.first_release.cite)}</div></div>
-  <div><div class="k">题量</div><div class="v"><b>${typeof ds.sample_count==="number"?esc(ds.sample_count.toLocaleString("en-US")):"未披露"}</b>${typeof ds.sample_count==="number"?" 题（公开集）":""}${cite(ds.cite)}</div></div>
-  <div><div class="k">主要指标</div><div class="v">${esc(m0.name)}（${esc(m0.direction)}）${cite(m0.cite)}</div></div>
-  <div class="wide"><div class="k">当前最高分（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
+  <div><div class="k">题量</div><div class="v"><b>${typeof ds.sample_count==="number"?esc(ds.sample_count.toLocaleString("en-US")):"未披露"}</b>${sampleLabel}${cite(ds.cite)}</div></div>
+  <div><div class="k">主要指标</div><div class="v">${esc(m0.chip_name || m0.name)}（${esc(m0.direction)}）${cite(m0.cite)}</div></div>
+  <div class="wide" data-benchmark-top-state="${topSummary.some(([, , row]) => row) ? "ready" : "empty"}"><div class="k">当前最高分（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
+  <div class="wide" data-latest-state="${latest ? "ready" : "empty"}"><div class="k">最新收录（按模型发布日期倒序，与最高分独立）</div><div class="v">${latestHTML}</div></div>
 </div>`;
   const body = PROFILE_V2_LAYOUT.filter(d => !d.appendix);
   const apx = PROFILE_V2_LAYOUT.filter(d => d.appendix && !(d.optional && !p[d.key]));
@@ -220,9 +259,8 @@ export function renderProfileV2(b, ent, ctx) {
   // 4 怎么读
   const ladder = p.ladder.map(l => {
     if (l.auto === "ledger-top") {
-      const t = tops.with || tops.no;
-      const body = [tops.with && `带工具 ${tops.with.score}（${tops.with.modelName}，${tops.with.date || "日期未写明"}）`, tops.no && `无工具 ${tops.no.score}（${tops.no.modelName}，${tops.no.date || "日期未写明"}）`].filter(Boolean).join("；");
-      return `<li><div><b>${esc(l.label)}</b> · <span class="val">${t ? esc(t.score) : "暂无"}</span></div><div class="note">${esc(body || "本站暂无收录分数")}。厂商自报，口径见附录 C。</div></li>`;
+      const body = topSummary.map(([, label, row]) => summaryLine(label, row)).filter(Boolean).join("；");
+      return `<li><div><b>${esc(l.label)}</b></div><div class="note">${body || "本站暂无符合条件的收录分数"}。厂商自报，口径见附录 C。</div></li>`;
     }
     return `<li><div><b>${esc(l.label)}</b> · <span class="val">${esc(l.value)}</span>${cite(l.cite)}</div>${l.note ? `<div class="note">${esc(l.note)}</div>` : ""}</li>`;
   }).join("");
@@ -248,7 +286,7 @@ export function renderProfileV2(b, ent, ctx) {
   const vB = or ? part("official_results", "B · 官方结果快照", table(or.table.columns, or.table.rows.map(r => r.map(v => esc(v ?? "—"))), false) + `<p class="refs">快照日期 ${esc(or.table.as_of)}${cite(or.cite)}</p>`) : "";
   const lr = ctx.ledgerRows;
   const vC = part("ledger", "C · 本站收录的发布成绩", `<p class="refs">来自本站收录的官方发布成绩（厂商官方发布中的原始数值，按${ctx.lowerIsBetter?"分数从低到高":"分数从高到低"}）。厂商自报与官方结果的脚手架、推理档位可能不同，只有口径一致时才可横向比较。</p>` + (lr.length ? table(["发布日期", "模型", "分数", "口径", "来源"], lr.map(r => [
-    `<span class="num">${esc(r.date || "—")}</span>`, r.modelHref?`<a href="${esc(r.modelHref)}">${esc(r.model)}</a><br><span class="refs">${esc(r.vendor)}</span>`:`<span class="is-disabled" aria-disabled="true">${esc(r.model)}</span><br><span class="refs">${esc(r.vendor)}</span>`,
+    `<span class="num">${esc(r.date || r.releaseDate || "—")}</span>`, `${modelLink(r, r.model)}<br><span class="refs">${esc(r.vendor)}</span>`,
     `<span class="num">${esc(r.score)}</span>${r.status === "verified" ? "" : ' <span class="refs">（图表读数）</span>'}`,
     esc([r.variant, r.protocol].filter(Boolean).join(" · ") || "未写明"),
     r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.attr)} ↗</a>` : esc(r.attr)]), false) : `<p class="pf-missing">本站还没有收录厂商官方发布对这个评测的引用。</p>`) + ctx.comparabilityHTML);

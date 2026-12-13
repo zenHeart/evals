@@ -1,7 +1,7 @@
 ---
 vendor: openai
 model: GPT‑6.2 Astra
-release: cryoanalysisbench
+release: gpt-6-2-astra-and-sol
 date: 2026-12-10
 source: https://openai.com/index/reconstructing-molecular-structures-with-ai
 fetched_at: 2026-12-11

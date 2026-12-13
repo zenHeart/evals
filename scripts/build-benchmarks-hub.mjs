@@ -17,14 +17,16 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { SITE, SHELL_CSS, shellHead, shellTopbar, shellFooter, SHELL_JS } from "./site-shell.mjs";
 import { loadBenchData } from "./load-data.mjs";
 import { benchmarkScopeHTML, evidenceScoreLabel, chipScoreText, chipScoreTip, chipTip, chipBenchName } from "./model-ui.mjs";
+import { benchmarkChipName, cohortKey, evidenceChipModel, evidenceState, isTimelineEvidence, metricDirection } from "./evidence-view.mjs";
 import { vendorMark, LOGO_EXT } from "./vendor-logos.mjs";
 import { renderProfile, renderProfileV2, profileNotice, PROFILE_CSS, PROFILE_V2_CSS } from "./benchmark-profile-page.mjs";
 import { PROFILE_TEMPLATE_V2 } from "./benchmark-profile.mjs";
+import { timelineDataReference } from "./timeline-cache.mjs";
+import { sanitizePublicText } from "./public-text.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
@@ -425,7 +427,7 @@ function detailPage(db, b, cat, related) {
     for (const rel of rels) {
       const y = rel.release_date ? rel.release_date.slice(0, 4) : null;
       if (y && y !== prevYear) {
-        parts.push(`<div class="yrm"><b>${esc(y)}</b></div>`);
+        parts.push(`<h2 class="yrm"><b>${esc(y)}</b></h2>`);
         prevYear = y;
       }
       parts.push(tlEvtHtml(db, rel, { benchId: b.id, chipBase: "../" }));
@@ -568,6 +570,10 @@ const EVT_CSS = `
 .bchip.ok b { color:var(--ok); }
 .bchip.pd { border:1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color:var(--graphite); background:transparent; }
 .bchip.pd b { color:var(--warn); }
+.bchip.chart { border:1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color:var(--graphite); background:color-mix(in srgb, var(--warn) 5%, transparent); }
+.bchip.chart b { color:var(--warn); }
+.bchip.unreported, .bchip.context { border:1px dashed var(--rule); color:var(--graphite); background:transparent; cursor:default; }
+.bchip.unreported b, .bchip.context b { color:var(--graphite); }
 a.bchip:hover { text-decoration:none; border-color:var(--pin); }
 .bchip.focus { outline:1.5px solid var(--pin); outline-offset:1px; }
 .bchip.plain { border:1px dashed var(--rule); color:var(--graphite); }
@@ -603,6 +609,7 @@ body.dark .tlr {
 .tlr .sub a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
 /* 控制台与厂商过滤 */
 .console { border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:14px 16px; margin:16px 0 8px; display:flex; flex-direction:column; gap:12px; }
+.tl-filter-toggle { display:none; margin:12px 0 4px; }
 .console .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
 .console .lab { font:700 10.5px/1 ui-monospace,monospace; letter-spacing:.16em; color:var(--graphite); text-transform:uppercase; min-width:56px; }
 .seg { display:inline-flex; border:1px solid var(--rule); border-radius:6px; overflow:hidden; }
@@ -629,6 +636,7 @@ body.dark .tlr {
 .tl-count { font:400 12.5px/1.6 ui-monospace,monospace; color:var(--graphite); margin:10px 2px 22px; }
 .tl-empty { color:var(--graphite); font-size:14px; padding:26px 0; }
 @media (max-width:640px) {
+  .tl-filter-toggle { display:inline-flex; }
   .feed { padding-left:46px; }
   .feed::before { left:29px; }
   .yrm b { left:-36px; width:36px; font-size:18px; }
@@ -648,7 +656,7 @@ function evtSpecsHtml(r) {
   if (p && (p.input_per_m != null || p.output_per_m != null)) {
     const cur = p.currency === "CNY" ? "¥" : "$";
     const pair = `${p.input_per_m != null ? cur + p.input_per_m : "—"}/${p.output_per_m != null ? cur + p.output_per_m : "—"}`;
-    bits.push(`<span><span class="sp-k">价格</span><b>${pair}</b><span class="sp-note"> 每百万 tokens${p.note ? " · " + esc(p.note) : ""}</span></span>`);
+    bits.push(`<span><span class="sp-k">价格</span><b>${pair}</b><span class="sp-note"> 每百万 tokens${p.note ? " · " + esc(sanitizePublicText(p.note)) : ""}</span></span>`);
   }
   if (m0.modalities && m0.modalities.length) bits.push(`<span><span class="sp-k">模态</span><b>${esc(m0.modalities.join("·"))}</b></span>`);
   return bits.length ? `<div class="evt-specs">${bits.join("")}</div>` : "";
@@ -657,70 +665,73 @@ function evtSpecsHtml(r) {
 /** 能力概述 + 核心特点：优先入库撰写的 capability_summary，否则用派生评测画像兜底（零虚构） */
 function evtOverviewHtml(r, benchMode = false) {
   const m0 = (r.model_specs || []).find(m => m && m.capability_summary);
-  const traits = (m0?.key_traits || []).map(t => `<span class="tchip">${esc(t)}</span>`).join("");
+  const traits = (m0?.key_traits || []).map(t => `<span class="tchip">${esc(sanitizePublicText(t))}</span>`).join("");
   let overview;
   if (m0?.capability_summary) {
-    overview = `<p class="evt-overview">${esc(m0.capability_summary)}</p>`;
+    overview = `<p class="evt-overview">${esc(sanitizePublicText(m0.capability_summary))}</p>`;
   } else if (benchMode) {
     overview = r.release_title && r.release_title !== (r.models.length ? r.models.join(" / ") : "")
-      ? `<p class="evt-overview">${esc(r.release_title)}</p>`
+      ? `<p class="evt-overview">${esc(sanitizePublicText(r.release_title))}</p>`
       : "";
   } else if (r.release_title) {
-    overview = `<p class="evt-overview">${esc(r.release_title)}</p>`;
+    overview = `<p class="evt-overview">${esc(sanitizePublicText(r.release_title))}</p>`;
   } else {
     overview = "";
   }
   return (overview || "") + (traits ? `<div class="evt-traits">${traits}</div>` : "");
 }
 
-/** 时间轴芯片上的评测短名 + 版本（规则见 model-ui.mjs chipBenchName） */
-/** 名称与分数之间的分隔：「-」前加「 · 」，读作「FrontierCode 2.0 · -」；客户端 card() 同一规则 */
+/** 时间轴芯片的分数分隔：缺失值使用「·」，数值使用空格。 */
 const chipSep = score => (score === "-" ? " · " : " ");
 function chipBenchLabel(db, e) {
-  return chipBenchName(db.benchmarks.find(x => x.id === e.benchmark_id)?.name, e.benchmark_id, e.variant);
+  return evidenceChipModel(e, { benchmark: db.benchmarks.find(x => x.id === e.benchmark_id) }).shortLabel;
 }
 
-/** 多变体分组后，分数文字末尾重复的变体名（如「75.3% (Mythos 5.2)」）已由小标题表达，去掉 */
-function chipScoreLabel(e, owner) {
-  const label = chipScoreText(e);
-  if (!owner) return label;
-  const names = [owner, owner.split(/\s+/).slice(1).join(" ")].filter(n => n && n.length >= 3);
-  let out = label;
-  for (const n of names) {
-    const re = new RegExp("\\s*[（(]?\\s*" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[)）]?\\s*$", "i");
-    out = out.replace(re, "");
-  }
-  return out.trim() || label;
+function evidenceOwner(r, e) {
+  const name = r.model_specs.find(m => m.id === e.model_id)?.name || e.model_id || "模型未说明";
+  const parts = [e.model_variant, e.effort].filter(Boolean);
+  return { key: [e.model_id, e.model_variant, e.effort].join("|"), label: [name, ...parts].join(" · ") };
 }
 
-/** 多变体发布的证据按变体分组（组序 = 首次出现顺序，组内保持原顺序）；单变体原样返回 */
+/** 多变体分组键包含 model + variant + effort，避免 max/xhigh 被合并。 */
 function groupedEvidence(r) {
   if (r.models.length <= 1) return r.evidence;
   const order = [];
-  for (const e of r.evidence) if (!order.includes(e.model_id)) order.push(e.model_id);
-  return order.flatMap(id => r.evidence.filter(e => e.model_id === id));
+  for (const e of r.evidence) {
+    const key = evidenceOwner(r, e).key;
+    if (!order.includes(key)) order.push(key);
+  }
+  return order.flatMap(key => r.evidence.filter(e => evidenceOwner(r, e).key === key));
 }
 
-/** 时间轴 / 年份归档卡的评测芯片（非评测模式）。多变体发布按变体分组：变体名只出现一次作小标题，芯片只写「评测名 + 版本 + 分数」 */
+function timelineChipHtml(db, r, e, chipBase, focusSet, showMetric, showBenchmark) {
+  const owner = evidenceOwner(r, e);
+  const model = evidenceChipModel(e, {
+    benchmark: db.benchmarks.find(x => x.id === e.benchmark_id),
+    showMetric,
+    showBenchmark,
+    owner: owner.label,
+  });
+  const focus = focusSet && focusSet[model.cohort || cohortKey(e)] ? " focus" : "";
+  const label = `${esc(model.label)}${chipSep(model.scoreText)}<b>${esc(model.scoreText)}</b>`;
+  const tip = model.tooltip ? ` title="${esc(model.tooltip)}"` : "";
+  if (!model.clickable) return `<span class="bchip ${model.colorClass} plain${focus}" aria-disabled="true"${tip}>${label}</span>`;
+  return `<a class="bchip ${model.colorClass}${focus}" href="${chipBase}${esc(e.benchmark_id)}/"${tip}>${label}</a>`;
+}
+
+/** 时间轴 / 年份归档卡的评测芯片；背景事实已在 load-data 阶段排除。 */
 function tlChipsHtml(db, r, chipBase, focusSet) {
+  const rows = r.evidence.filter(isTimelineEvidence);
   const multi = r.models.length > 1;
-  const owner = e => r.model_specs.find(m => m.id === e.model_id)?.name || e.model_id || "模型未说明";
-  const chip = e => {
-    // 账本中出现的每个评测都有详情页（正式实体或证据自动建档）——chip 一律可点
-    const cls = e.status === "verified" ? "ok" : "pd";
-    const focus = focusSet && focusSet[e.benchmark_id] ? " focus" : "";
-    const tip = chipTip(e);
-    const score = multi ? chipScoreLabel(e, owner(e)) : chipScoreText(e);
-    if(e.benchmark_readiness?.linkable===false)return `<span class="bchip plain is-disabled" aria-disabled="true"${tip ? ` title="${esc(tip)}"` : ""}>${esc(chipBenchLabel(db, e))}${chipSep(score)}<b>${esc(score)}</b></span>`;
-    return `<a class="bchip ${cls}${focus}" href="${chipBase}${esc(e.benchmark_id)}/"${tip ? ` title="${esc(tip)}"` : ""}>${esc(chipBenchLabel(db, e))}${chipSep(score)}<b>${esc(score)}</b></a>`;
-  };
-  if (!multi) return r.evidence.map(chip).join("");
-  // 与客户端 card() 同构：按 groupedEvidence 顺序，变体名变化时插入一次小标题
+  const benchmarkCount = new Set(rows.map(e => e.benchmark_id)).size;
+  const showMetric = benchmarkCount <= 1;
+  const chip = e => timelineChipHtml(db, r, e, chipBase, focusSet, showMetric, benchmarkCount > 1);
+  if (!multi) return rows.map(chip).join("");
   let prev = null;
-  return groupedEvidence(r).map(e => {
-    const k = owner(e);
-    const head = k !== prev ? `<span class="chip-grp">${esc(k)}</span>` : "";
-    prev = k;
+  return groupedEvidence({ ...r, evidence: rows }).map(e => {
+    const owner = evidenceOwner(r, e);
+    const head = owner.key !== prev ? `<span class="chip-grp">${esc(owner.label)}</span>` : "";
+    prev = owner.key;
     return head + chip(e);
   }).join("");
 }
@@ -737,18 +748,22 @@ function tlEvtHtml(db, r, opts = {}) {
     : (r.verified === 0 ? "none" : r.pending === 0 ? "full" : "part");
   const region = r.region === "CN" ? "国内" : "国际";
   const chips = (benchMode && benchRows.length > 0) ? (() => {
-    return benchRows.map(benchRow => {
-      const cls = benchRow.status === "verified" ? "ok" : "pd";
-      const tip = chipTip(benchRow);
-      // 与时间轴芯片同一规则：评测短名 + 版本（不再只写版本号，避免「2.0」这种看不出是哪个评测的芯片）
-      const label = (r.models.length > 1 ? esc(r.model_specs.find(m => m.id === benchRow.model_id)?.name || benchRow.model_id || "模型未说明") + " · " : "") + esc(chipBenchLabel(db, benchRow));
-      const score = chipScoreText(benchRow);
-      return `<span class="bchip ${cls} focus"${tip ? ` title="${esc(tip)}"` : ""}>${label}${chipSep(score)}<b>${esc(score)}</b></span>`;
+    return benchRows.filter(isTimelineEvidence).map(benchRow => {
+      const owner = evidenceOwner(r, benchRow).label;
+      const model = evidenceChipModel(benchRow, {
+        benchmark: db.benchmarks.find(x => x.id === benchRow.benchmark_id),
+        showMetric: true,
+        showBenchmark: false,
+        owner,
+      });
+      const label = `${r.models.length > 1 ? esc(owner) + " · " : ""}${esc(model.label)}${chipSep(model.scoreText)}<b>${esc(model.scoreText)}</b>`;
+      const tip = model.tooltip ? ` title="${esc(model.tooltip)}"` : "";
+      return `<span class="bchip ${model.colorClass} focus"${tip}>${label}</span>`;
     }).join("");
   })() : tlChipsHtml(db, r, chipBase, focusSet);
   const modelTitle = r.models.length ? r.models.join(" / ") : r.release_title;
   const titleInner = r.source_url
-    ? `<a href="${esc(r.source_url)}" target="_blank" rel="noopener" title="阅读官方发布文：${esc(r.release_title)}">${esc(modelTitle)}</a>`
+    ? `<a href="${esc(r.source_url)}" target="_blank" rel="noopener" title="阅读官方发布文：${esc(sanitizePublicText(r.release_title))}">${esc(modelTitle)}</a>`
     : esc(modelTitle);
   return `<article class="evt" data-trust="${trust}">
     ${pinLogo(r.vendor_id, trust)}
@@ -774,28 +789,72 @@ function tlGroupHeader(name, meta, href) {
 /** /releases/ 首屏服务端直出的卡片数（其余由虚拟列表按需渲染） */
 const TL_SSR_COUNT = 16;
 
-/** 发布时间轴瘦身数据：只保留卡片渲染与过滤所需字段（不再内联整本账本） */
+function timelineFilterOptions(db) {
+  const options = new Map();
+  for (const r of db.releases) {
+    for (const e of r.evidence) {
+      if (!isTimelineEvidence(e)) continue;
+      const benchmark = db.benchmarks.find(b => b.id === e.benchmark_id);
+      const model = evidenceChipModel(e, { benchmark, showMetric: true });
+      if (!model.state.startsWith("scored-")) continue;
+      const key = cohortKey(e);
+      if (options.has(key)) continue;
+      const parts = [benchmarkChipName(benchmark), model.shortLabel.replace(benchmarkChipName(benchmark), "").trim(), model.metricLabel, e.harness, e.effort].filter(Boolean);
+      options.set(key, {
+        k: key,
+        b: e.benchmark_id,
+        n: [...new Set(parts)].join(" · "),
+        d: metricDirection(e, benchmark),
+      });
+    }
+  }
+  return [...options.values()].sort((a, b) => a.n.localeCompare(b.n));
+}
+
+/** 发布时间轴瘦身数据：SSR 与客户端共用同一 evidence view model。 */
 function releasesSlimData(db) {
   const releases = [...db.releases].sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "") || (a.id || "").localeCompare(b.id || ""));
   return {
-    v: 2,
+    v: 3,
     cutoff: db.cutoff,
     logoExt: LOGO_EXT,
-    benchmarks: db.benchmarks.map(b => [b.id, b.name]).sort((a, b) => a[0].localeCompare(b[0])),
+    filterOptions: timelineFilterOptions(db),
     releases: releases.map(r => {
       const multi = r.models.length > 1;
+      const rows = r.evidence.filter(isTimelineEvidence);
+      const benchmarkCount = new Set(rows.map(e => e.benchmark_id)).size;
+      const showMetric = benchmarkCount <= 1;
+      const states = rows.map(evidenceState);
+      const trust = !states.length ? "none" : states.every(state => state === "scored-text") ? "full" : states.some(state => state.startsWith("scored-")) ? "part" : "none";
       return {
         i: r.id, v: r.vendor_id, l: r.vendor_label, g: r.region === "CN" ? 1 : 0,
         t: r.release_title, d: r.release_date || null, m: r.models,
-        tv: r.verified === 0 ? "none" : r.pending === 0 ? "full" : "part",
+        tv: trust,
         sp: r.model_specs.length === 1 ? evtSpecsHtml(r) : `<p class="evt-overview">本发布含 ${r.model_specs.length} 个变体，各变体规格见模型详情。</p>`,
         ov: evtOverviewHtml(r, false),
         u: r.source_url || null, k: r.source_kind || null, rl: r.readiness?.linkable !== false,
-        // 多变体：与服务端 tlChipsHtml 同序（按变体首次出现的顺序分组），客户端才能每组只出一个小标题
-        e: groupedEvidence(r).map(e => {
-          const owner = multi ? (r.model_specs.find(m => m.id === e.model_id)?.name || e.model_id || "模型未说明") : "";
-          const fv = e.status === "verified" && e.score_status === "reported" && e.value !== null ? e.value : null;
-          return [e.benchmark_id, multi ? chipScoreLabel(e, owner) : chipScoreText(e), e.status === "verified" ? 1 : 0, owner, e.variant || "", e.harness || "", e.effort || "", fv, chipBenchLabel(db, e), chipScoreTip(e), e.benchmark_readiness?.linkable !== false];
+        e: groupedEvidence({ ...r, evidence: rows }).map(e => {
+          const owner = evidenceOwner(r, e).label;
+          const benchmark = db.benchmarks.find(b => b.id === e.benchmark_id);
+          const model = evidenceChipModel(e, { benchmark, showMetric, showBenchmark: benchmarkCount > 1, owner });
+          return {
+            i: e.benchmark_id,
+            n: model.label,
+            s: model.scoreText,
+            c: model.colorClass,
+            o: multi ? owner : "",
+            v: e.variant_label || e.variant || "",
+            h: e.harness || "",
+            e: e.effort || "",
+            val: Number.isFinite(e.value) ? e.value : null,
+            f: benchmarkChipName(benchmark),
+            tip: model.tooltip,
+            link: model.clickable,
+            cohort: cohortKey(e),
+            dir: metricDirection(e, benchmark),
+            mv: e.model_variant || "",
+            cost: e.reported_cost || null,
+          };
         }),
       };
     }),
@@ -816,7 +875,7 @@ ${shellTopbar(rel, "releases")}
   <h1>${esc(year)} 年模型发布</h1>
   <p class="sub">共 ${list.length} 次发布 · ${ev} 条评测引用 · 按发布时间倒序。交互式检索请回到 <a href="../">模型发布时间轴</a>。</p>
   <p class="tl-years">按年份：${years.map(y => y === year ? `<b>${esc(y)}</b>` : `<a href="../${esc(y)}/">${esc(y)}</a>`).join(" · ")}</p>
-  <div class="feed"><div class="yrm"><b>${esc(year)}</b></div>${cards}</div>
+  <div class="feed"><h2 class="yrm"><b>${esc(year)}</b></h2>${cards}</div>
 </div>
 <footer class="site-foot"><a href="${SITE}">evals.zenheart.site</a> · MIT License · ZenHeart</footer>
 ${SHELL_JS}
@@ -842,7 +901,7 @@ function releasesTimelinePage(db, rel = "../../", dataFile = "data.json", years 
   const staticParts = [];
   for (const r of allReleases.slice(0, TL_SSR_COUNT)) {
     const y = r.release_date ? r.release_date.slice(0, 4) : null;
-    if (y && y !== prevYear) { staticParts.push(`<div class="yrm"><b>${esc(y)}</b></div>`); prevYear = y; }
+    if (y && y !== prevYear) { staticParts.push(`<h2 class="yrm"><b>${esc(y)}</b></h2>`); prevYear = y; }
     staticParts.push(tlEvtHtml(db, r, { chipBase: rel + "benchmarks/" }));
   }
   const totalEv = db.releases.reduce((s, r) => s + r.evidence.length, 0);
@@ -866,6 +925,7 @@ ${shellTopbar(rel, "releases")}
   <p class="sub">${esc(desc)}<br>证据数据来源标识：<b>绿色</b> 官方表格原始数据、<b>琥珀色</b> 图表数据采点、<b>灰色</b> 未披露量化分值的评测提及。支持按厂商、基准名称与分值阈值快速检索。<a href="${rel}benchmarks/" style="margin-left:8px;">← 返回评估大全</a></p>
   <p class="tl-years">按年份浏览静态归档：${yearLinks}</p>
 
+  <button class="ghost-btn tl-filter-toggle" id="tlFilterToggle" type="button" aria-expanded="false" aria-controls="tlControls" hidden>筛选时间轴</button>
   <div class="console" id="tlControls" hidden>
     <div class="row">
       <span class="lab">搜索</span>
@@ -874,9 +934,9 @@ ${shellTopbar(rel, "releases")}
     <div class="row" id="tlVendorRow"><span class="lab">厂商</span>${vendorChips}</div>
     <div class="row">
       <span class="lab">分数过滤</span>
-      <select id="tlBench" aria-label="选择评测"><option value="">选择评测…</option></select>
-      <span class="lab" style="min-width:auto">≥</span>
-      <input type="number" id="tlMin" step="any" placeholder="如 70" aria-label="最低分数">
+      <select id="tlBench" aria-label="选择评测与口径"><option value="">选择评测与口径…</option></select>
+      <span class="lab" id="tlOp" style="min-width:auto">≥</span>
+      <input type="number" id="tlMin" step="any" placeholder="如 70" aria-label="分数阈值">
       <button class="ghost-btn" id="tlAddScore" type="button">添加过滤</button>
       <span id="tlFilters" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
     </div>
@@ -894,23 +954,23 @@ ${SHELL_JS}
   var REL=${JSON.stringify(rel)},DATA=${JSON.stringify(dataFile)};
   var app=document.getElementById('tlApp'),staticEl=document.getElementById('tlStatic');
   if(!app||!window.fetch||!window.IntersectionObserver)return;
-  var D=null,state={vendors:[],bench:null,filters:[],q:''};
+  var D=null,state={vendors:[],filters:[],q:''};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function logo(vid,size,cls){var ext=D.logoExt&&D.logoExt[vid];return ext?'<img class="vlogo-img" src="'+REL+'assets/logos/'+vid+'.'+ext+'" width="'+size+'" height="'+size+'" alt="" loading="lazy" decoding="async">':'';}
-  function focusSet(){var s={};if(state.bench)s[state.bench]=1;state.filters.forEach(function(f){s[f.bench]=1;});return s;}
+  function focusSet(){var s={};state.filters.forEach(function(f){s[f.cohort]=1;});return s;}
   // 与服务端 tlEvtHtml（非评测模式）同构
   var CHIP_MAX=24,expanded={};
   function card(r,fs){
     var lim=expanded[r.i]?r.e.length:CHIP_MAX,ev=r.e,keep=ev;
-    // 有评测过滤时，命中的分数 chip 一定保留，避免被折叠；展示仍按原顺序（多变体时按变体分组）
-    if(ev.length>lim){var hit=ev.filter(function(e){return fs[e[0]];}),room=Math.max(0,lim-hit.length),rest=ev.filter(function(e){return !fs[e[0]];}).slice(0,room);
+    if(ev.length>lim){var hit=ev.filter(function(e){return fs[e.cohort];}),room=Math.max(0,lim-hit.length),rest=ev.filter(function(e){return !fs[e.cohort];}).slice(0,room);
       keep=ev.filter(function(e){return hit.indexOf(e)>=0||rest.indexOf(e)>=0;});}
     var prevOwner=null;
     var chips=keep.map(function(e){
-      var tip=[];if(e[9])tip.push(esc(e[9]));if(e[5])tip.push('执行框架（harness）：'+esc(e[5]));if(e[6])tip.push('推理档位（effort）：'+esc(e[6]));
-      // 多变体发布：变体名只作一次分组小标题，芯片不再重复模型名前缀
-      var head='';if(e[3]&&e[3]!==prevOwner){head='<span class="chip-grp">'+esc(e[3])+'</span>';prevOwner=e[3];}
-      var chip=e[10]===false?'<span class="bchip plain is-disabled" aria-disabled="true"'+(tip.length?' title="'+tip.join(' · ')+'"':'')+'>'+esc(e[8]||e[0])+(e[1]==='-'?' · ':' ')+'<b>'+esc(e[1])+'</b></span>':'<a class="bchip '+(e[2]?'ok':'pd')+(fs[e[0]]?' focus':'')+'" href="'+REL+'benchmarks/'+esc(e[0])+'/"'+(tip.length?' title="'+tip.join(' · ')+'"':'')+'>'+esc(e[8]||e[0])+(e[1]==='-'?' · ':' ')+'<b>'+esc(e[1])+'</b></a>';
+      var head='';if(e.o&&e.o!==prevOwner){head='<span class="chip-grp">'+esc(e.o)+'</span>';prevOwner=e.o;}
+      var label=esc(e.n)+(e.s==='-'?' · ':' ')+'<b>'+esc(e.s)+'</b>';
+      var tip=e.tip?' title="'+esc(e.tip)+'"':'';
+      var focus=fs[e.cohort]?' focus':'';
+      var chip=e.link===false?'<span class="bchip '+e.c+' plain'+focus+'" aria-disabled="true"'+tip+'>'+label+'</span>':'<a class="bchip '+e.c+focus+'" href="'+REL+'benchmarks/'+esc(e.i)+'/"'+tip+'>'+label+'</a>';
       return head+chip;
     }).join('')+(r.e.length>keep.length?'<button type="button" class="ghost-btn chip-more" data-r="'+esc(r.i)+'">展开其余 '+(r.e.length-keep.length)+' 项评测</button>':'');
     var mt=r.m.length?r.m.join(' / '):r.t;
@@ -926,15 +986,14 @@ ${SHELL_JS}
   }
   function pass(r){
     if(state.vendors.length&&state.vendors.indexOf(r.v)<0)return false;
-    if(state.bench&&!r.e.some(function(e){return e[0]===state.bench;}))return false;
     for(var i=0;i<state.filters.length;i++){var f=state.filters[i];
-      if(!r.e.some(function(e){return e[0]===f.bench&&e[7]!==null&&e[7]>=f.min;}))return false;}
+      if(!r.e.some(function(e){return e.cohort===f.cohort&&e.val!==null&&(f.direction==='lower'?e.val<=f.min:e.val>=f.min);}))return false;}
     if(state.q){var hay=(r.t+' '+r.m.join(' ')+' '+r.l).toLowerCase();if(hay.indexOf(state.q)<0)return false;}
     return true;
   }
   // ---- 分块虚拟列表：每块 BLK 项，视口 ±1.5 屏内的块才真实渲染，其余用测得高度的占位块
   var BLK=12,blocks=[],io=null,avg=230,fs0={};
-  function blockHtml(b){return b.items.map(function(it){return it.y?'<div class="yrm"><b>'+esc(it.y)+'</b></div>':card(it.r,fs0);}).join('');}
+  function blockHtml(b){return b.items.map(function(it){return it.y?'<h2 class="yrm"><b>${esc(it.y)}</b></h2>':card(it.r,fs0);}).join('');}
   function estimate(b){return b.h!=null?b.h:Math.round(b.items.reduce(function(s,it){return s+(it.y?66:avg);},0));}
   function show(el,b){if(b.on)return;el.innerHTML=blockHtml(b);el.style.height='';b.on=true;b.h=el.offsetHeight;
     var hs=0,n=0;blocks.forEach(function(x){if(x.h!=null){hs+=x.h;n+=x.items.length;}});if(n)avg=Math.max(120,hs/n);}
@@ -955,33 +1014,69 @@ ${SHELL_JS}
     for(var k=0;k<els.length;k++)io.observe(els[k]);
   }
   function renderFilters(){document.getElementById('tlFilters').innerHTML=state.filters.map(function(f,i){
-    return '<span class="fchip">'+esc(f.bench)+' ≥ '+esc(f.min)+'<button type="button" data-i="'+i+'" aria-label="移除过滤">✕</button></span>';}).join('');}
+    return '<span class="fchip">'+esc(f.label)+' '+(f.direction==='lower'?'≤':'≥')+' '+esc(f.min)+'<button type="button" data-i="'+i+'" aria-label="移除过滤">✕</button></span>';}).join('');}
   function boot(data){
     D=data;
-    document.getElementById('tlControls').hidden=false;staticEl.hidden=true;app.hidden=false;
+    var mobile=matchMedia('(max-width:640px)').matches;
+    var controls=document.getElementById('tlControls'),toggle=document.getElementById('tlFilterToggle');
+    controls.hidden=mobile;toggle.hidden=!mobile;toggle.setAttribute('aria-expanded',mobile?'false':'true');
+    toggle.addEventListener('click',function(){var open=controls.hidden;controls.hidden=!open;toggle.setAttribute('aria-expanded',open?'true':'false');});
+    staticEl.hidden=true;app.hidden=false;
     var vr=document.getElementById('tlVendorRow'),benchSel=document.getElementById('tlBench'),filled=false;
-    function fillBench(){if(filled)return;filled=true;var h='<option value="">选择评测…</option>';
-      D.benchmarks.forEach(function(b){h+='<option value="'+esc(b[0])+'">'+esc(b[0]+' · '+b[1])+'</option>';});benchSel.innerHTML=h;}
-    benchSel.addEventListener('focus',fillBench);benchSel.addEventListener('pointerdown',fillBench);
+    var optionByKey=Object.fromEntries(D.filterOptions.map(function(o){return [o.k,o];}));
+    function syncUrl(){
+      var params=new URLSearchParams();
+      if(state.q)params.set('q',state.q);
+      if(state.vendors.length)params.set('vendor',state.vendors.join(','));
+      if(state.filters.length)params.set('filter',JSON.stringify(state.filters.map(function(f){return {cohort:f.cohort,min:f.min,label:f.label,direction:f.direction};})));
+      history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);
+    }
+    function updateOp(){
+      var opt=optionByKey[benchSel.value];document.getElementById('tlOp').textContent=opt&&opt.d==='lower'?'≤':'≥';
+      document.getElementById('tlMin').setAttribute('aria-label',opt&&opt.d==='lower'?'最高可接受名次或误差':'最低分数');
+    }
+    function fillBench(){if(filled)return;filled=true;var groups={};
+      D.filterOptions.forEach(function(o){var key=o.b||o.n;(groups[key]||(groups[key]=[])).push(o);});
+      var h='<option value="">选择评测与口径…</option>';
+      Object.keys(groups).sort().forEach(function(g){h+='<optgroup label="'+esc(g)+'">'+groups[g].map(function(o){return '<option value="'+esc(o.k)+'">'+esc(o.n)+'</option>';}).join('')+'</optgroup>';});
+      benchSel.innerHTML=h;updateOp();}
+    function applyUrlState(){
+      var params=new URLSearchParams(location.search);state.q=(params.get('q')||'').toLowerCase();
+      state.vendors=(params.get('vendor')||'').split(',').filter(Boolean);
+      try{state.filters=(JSON.parse(params.get('filter')||'[]')||[]).filter(function(f){return f&&optionByKey[f.cohort]&&Number.isFinite(f.min);}).map(function(f){var o=optionByKey[f.cohort];return {cohort:f.cohort,min:f.min,label:o.n,direction:o.d};});}catch(e){state.filters=[];}
+      document.getElementById('tlQ').value=state.q;
+      vr.querySelectorAll('.vchip').forEach(function(b){var on=state.vendors.indexOf(b.getAttribute('data-v'))>=0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+      renderFilters();
+    }
+    benchSel.addEventListener('focus',fillBench);benchSel.addEventListener('pointerdown',fillBench);benchSel.addEventListener('change',updateOp);
     vr.addEventListener('click',function(e){var b=e.target.closest('.vchip');if(!b)return;
       var v=b.getAttribute('data-v'),i=state.vendors.indexOf(v);
       if(i<0)state.vendors.push(v);else state.vendors.splice(i,1);
-      b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0?'true':'false');render();});
+      b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0?'true':'false');syncUrl();render();});
     document.getElementById('tlAddScore').addEventListener('click',function(){
-      fillBench();var bid=benchSel.value,min=parseFloat(document.getElementById('tlMin').value);
-      if(!bid||isNaN(min))return;
-      if(!state.filters.some(function(f){return f.bench===bid&&f.min===min;})){state.filters.push({bench:bid,min:min});renderFilters();render();}});
+      fillBench();var key=benchSel.value,opt=optionByKey[key],min=parseFloat(document.getElementById('tlMin').value);
+      if(!opt||isNaN(min))return;
+      if(!state.filters.some(function(f){return f.cohort===key&&f.min===min;})){state.filters.push({cohort:key,min:min,label:opt.n,direction:opt.d});renderFilters();syncUrl();render();}});
     document.getElementById('tlFilters').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;
-      state.filters.splice(parseInt(b.getAttribute('data-i'),10),1);renderFilters();render();});
+      state.filters.splice(parseInt(b.getAttribute('data-i'),10),1);renderFilters();syncUrl();render();});
     app.addEventListener('click',function(e){var b=e.target.closest('.chip-more');if(!b)return;
       var id=b.getAttribute('data-r'),r=null;for(var i=0;i<D.releases.length;i++)if(D.releases[i].i===id){r=D.releases[i];break;}
       if(!r)return;expanded[id]=1;var art=b.closest('article.evt');var tmp=document.createElement('div');tmp.innerHTML=card(r,fs0);art.replaceWith(tmp.firstChild);});
     var qt=null;document.getElementById('tlQ').addEventListener('input',function(e){var v=e.target.value.trim().toLowerCase();
-      clearTimeout(qt);qt=setTimeout(function(){state.q=v;render();},120);});
-    render();
+      clearTimeout(qt);qt=setTimeout(function(){state.q=v;syncUrl();render();},120);});
+    applyUrlState();render();
   }
-  fetch(DATA,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(boot)
-    .catch(function(){/* 数据加载失败：保留首屏直出与年份归档入口 */});
+  function loadData(){
+    return fetch(DATA,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+      .catch(function(){return fetch(DATA.split('?')[0],{credentials:'same-origin'});})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
+  }
+  loadData().then(boot)
+    .catch(function(){
+      document.getElementById('tlControls').hidden=true;staticEl.hidden=true;app.hidden=false;
+      app.innerHTML='<div class="tl-empty">时间轴数据加载失败。请检查网络后重试，或使用上方年份归档浏览。<br><button class="ghost-btn" id="tlRetry" type="button" style="margin-top:12px;">重新加载</button></div>';
+      document.getElementById('tlRetry').addEventListener('click',function(){location.reload();});
+    });
 })();
 </script>
 </body>
@@ -1021,7 +1116,7 @@ function autoBenchmarkPage(db, id, rows) {
   for (const r of rels) {
     const y = r.release_date ? r.release_date.slice(0, 4) : null;
     if (y && y !== prevYear) {
-      parts.push(`<div class="yrm"><b>${esc(y)}</b></div>`);
+      parts.push(`<h2 class="yrm"><b>${esc(y)}</b></h2>`);
       prevYear = y;
     }
     parts.push(tlEvtHtml(db, r, { benchId: id, chipBase: "../" }));
@@ -1111,11 +1206,22 @@ function main() {
   // 模型发布时间轴：一级路由 /releases/（主导航「模型发布」）+ 旧深层路径重定向
   const relTop = join(DIST, "releases");
   mkdirSync(relTop, { recursive: true });
-  // 瘦身数据外置为内容哈希文件（可长期缓存，内容变才换 URL），不再内联进 HTML
-  for (const name of readdirSync(relTop)) if (/^data\.[0-9a-f]+\.json$/.test(name)) rmSync(join(relTop, name), { force: true });
-  const slim = JSON.stringify(releasesSlimData(db));
-  const dataFile = `data.${createHash("sha256").update(slim).digest("hex").slice(0, 10)}.json`;
-  writeFileSync(join(relTop, dataFile), slim, "utf-8");
+  // 瘦身数据外置：稳定路径供旧 HTML 回退，内容哈希 query 用于缓存刷新。
+  // 过渡期保留已发布 HTML 可能引用的旧哈希文件；新 HTML 不再依赖哈希文件名。
+  const compatDir = join(REPO_ROOT, "data", "generated", "releases-compat");
+  if (existsSync(compatDir)) {
+    for (const name of readdirSync(compatDir)) {
+      if (/^data\.[0-9a-f]+\.json$/.test(name)) {
+        const compat = JSON.parse(readFileSync(join(compatDir, name), "utf8"));
+        writeFileSync(join(relTop, name), JSON.stringify(sanitizePublicText(compat)), "utf8");
+      }
+    }
+  }
+  const slim = JSON.stringify(sanitizePublicText(releasesSlimData(db)));
+  const ref = timelineDataReference(slim);
+  writeFileSync(join(relTop, ref.stable), slim, "utf-8");
+  writeFileSync(join(relTop, ref.hashedFile), slim, "utf-8");
+  const dataFile = ref.file;
   // 年份静态归档（无 JS / 爬虫入口）
   const byYear = new Map();
   for (const r of [...db.releases].sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "") || (a.id || "").localeCompare(b.id || ""))) {

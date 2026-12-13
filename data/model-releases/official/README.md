@@ -13,7 +13,7 @@
 | status=verified | 72 |
 | status=pending | 34 |
 
-公开计数规则（goal.md §12.2/§12.3）：只有 `status=verified` 且 `source_tier=A` 且 `attribution_type=vendor_reported` 的条目可计入"官方发布引用数"。第三方转述行（`third_party_reported`）与竞品引用行（`comparison_cited`）不计入自报。
+公开计数规则（goal.md §12.2/§12.3）：只有 `status=verified`、`score_status=reported`、有限数值、`source_tier=A` 且 `attribution_type=vendor_reported` 的条目可计入"官方发布引用数"。第三方转述行（`third_party_reported`）、竞品引用行（`comparison_cited`）、pending、`not_reported` 背景事实与 `include_in_performance:false` 均不计入自报。
 
 ## 逐 Release 清单
 
@@ -36,12 +36,16 @@
 
 ## 抽取口径（后续 Agent 必须沿用）
 
-> DOM 表机读行（heading+row 可定位）可免 quote_snippet；图片/图表行必须 pending。
+> DOM 表机读行（heading+row 可定位）可免 quote_snippet；图片/图表行必须 pending。每条 evidence 必须写 `extraction.method` 与 `checked[]`，方法枚举为 `dom_table | dom_chart_data | page_text | pdf_text | figure_visual`。
 
-- **一个 benchmark 行 = 一条 evidence**，取 release 自家模型列；同一表格行中的竞品列写进该行 `notes`，不拆成独立行。
-- 竞品分数的**独立明文引用**（散文中直接印出对方分数）→ 单独一条 `attribution_type: comparison_cited`（GLM-5.3 ×5、GPT-5.6 ×3、Kimi BrowseComp ×4）。
+- **一个 benchmark 行 = 一条 evidence**，取 release 自家模型列；同一表格行中的竞品列写入 `data/competitor-columns/<vendor>/<release>.json`，不写进自家自报行。
+- 竞品分数的**独立明文引用**（散文中直接印出对方分数）→ 单独一条 `attribution_type: comparison_cited`，但必须 `include_in_self_report:false`，且不得进入自报计数、权重或成绩芯片。
 - 厂商注明"该行由第三方评测/榜单提供"（AA 系列、DeepSWE 榜单值）→ `third_party_reported` 或 `benchmark_owner_reported`，**不算厂商自报**。
+- `benchmark_owner`、`reported_by`、`measured_by` 与 `attribution_type` 分开记录；外部 benchmark 被厂商发布页引用不得误写成厂商内部评测。
 - 分数缺失一律 `null` + `score_status`；全库无 `"-"` 占位（校验脚本已断言）。
+- `not_extracted` 仅允许 `page_text` 定性结论或 `figure_visual` 待核图；`dom_table`、`dom_chart_data`、`pdf_text` 命中数值时必须 `reported + number`。
+- `not_reported` 是背景事实，必须 `include_in_performance:false`，不得进入成绩芯片、计数、聚合或筛选。
+- 单任务成本写入 `reported_cost`，与 `models[].pricing` 的 token 单价分离。
 - 协议字段只记页面明示值，未写即 `null`（典型已捕获：GLM-5.3 Terminal-Bench 2.1 = Claude Code 2.1.207 / temp 1.0 / top_p 1.0 / max_new_tokens 65536 / 6h timeout；DeepSeek 文本 Agent = DeepSeek Harness 极简模式 / effort max / temp 1.0 / top_p 0.95；Kimi K3 全局 = effort max / temp 1.0 / top-p 1.0，harness 按 benchmark 取 Kimi Code / Claude Code / Codex）。
 - release 日期页面上没有明文的，用 `YYYY-MM` + `date_precision: month`（kimi-k3、glm-5-3）；slug/元数据可推断到日的用 `day`（deepseek 由 `news260821` slug、其余来自页面时间戳）。
 
@@ -75,7 +79,7 @@ Claude Opus 4.6、Gemini 3 / 3 Deep Think、Mistral Devstral 2 / Mistral 3、Kim
 3. **勘误** = 修订字段值的同时，在该 release 顶层 `revisions[]` 追加 `{ date, field, from, to, reason }`；`validate:data` 校验其完整性，禁止静默覆盖。
 
 所有视图（时间轴、详情页采用表、引用计数）由 `scripts/load-data.mjs` 构建时现算；
-公开计数只统计「状态 verified ∧ 发布日期在近三年窗口内」的 evidence（窗口见 loader 的 `FRESH_WINDOW_YEARS`）。
+公开计数只统计「状态 verified ∧ score_status=reported ∧ 有限数值 ∧ 发布日期在近三年窗口内 ∧ vendor_reported ∧ include_in_performance!==false」的 evidence（窗口见 loader 的 `FRESH_WINDOW_YEARS`）。
 
 ---
 

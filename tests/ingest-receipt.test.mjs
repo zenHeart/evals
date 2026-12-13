@@ -4,12 +4,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { verifyReceipt } from "../.claude/skills/ingest-releases/scripts/verify-receipt.mjs";
+import { verifyReceipt, REQUIRED_ATTACKS } from "../.claude/skills/ingest-releases/scripts/verify-receipt.mjs";
 
 const root = process.cwd();
 const dir = join(root, "docs", "handoff", "ingest-acceptance");
 const receiptPath = join(dir, ".test-receipt.json");
+const reportPath = join(dir, ".test-quality.json");
 const checkpointOutputs = new Set(["data/generated/ingest-checkpoint.json", "data/model-coverage.json"]);
+const core = ["no_empty_clickable_pages", "source_integrity", "path_safety", "disabled_semantics", "rendered_semantics", "filter_semantics", "public_copy", "cache_safety"];
 
 function git(args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
@@ -19,40 +21,52 @@ function changedFiles() {
     ...git(["diff", "--name-only", "origin/main"]),
     ...git(["diff", "--cached", "--name-only", "origin/main"]),
     ...git(["ls-files", "--others", "--exclude-standard"]),
-  ])].filter(file => file !== "docs/handoff/ingest-acceptance/.test-receipt.json" && !checkpointOutputs.has(file));
+  ])].filter(file => existsSync(join(root, file)) && file !== "docs/handoff/ingest-acceptance/.test-receipt.json" && !checkpointOutputs.has(file));
+}
+function qualityReport() {
+  const base = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  writeFileSync(reportPath, JSON.stringify({ ok: true, base_sha: base, gates: ["tests", "build", "validate-site", "browser", "cache"] }, null, 2));
+  return {
+    path: "docs/handoff/ingest-acceptance/.test-quality.json",
+    sha256: createHash("sha256").update(readFileSync(reportPath)).digest("hex"),
+  };
 }
 function receipt() {
+  const report = qualityReport();
   const changed = changedFiles();
   if (!changed.length) changed.push("package.json");
   return {
     verdict: "pass",
     base_sha: execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
-    criteria: ["no_empty_clickable_pages", "source_integrity", "path_safety", "disabled_semantics"].map(id => ({
-      id, status: "pass", evidence: ["test evidence"],
-    })),
-    attacks: [],
+    criteria: core.map(id => ({ id, status: "pass", evidence: ["test evidence"] })),
+    attacks: REQUIRED_ATTACKS.map(id => ({ id, result: "rejected", evidence: "test attack evidence" })),
+    quality_report: report,
     files: changed.map(path => ({
       path,
       sha256: createHash("sha256").update(readFileSync(join(root, path))).digest("hex"),
     })),
   };
 }
+function cleanup() {
+  rmSync(receiptPath, { force: true });
+  rmSync(reportPath, { force: true });
+}
 
-test("adversarial receipt pass requires complete coverage and matching hashes", () => {
+test("adversarial receipt pass requires complete coverage, machine report, and matching hashes", () => {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(receiptPath, JSON.stringify(receipt()));
   try {
+    writeFileSync(receiptPath, JSON.stringify(receipt()));
     assert.equal(verifyReceipt(receiptPath).verdict, "pass");
     const badHash = receipt();
     badHash.files[0].sha256 = "0".repeat(64);
     writeFileSync(receiptPath, JSON.stringify(badHash));
     assert.throws(() => verifyReceipt(receiptPath), /文件已变化/);
   } finally {
-    rmSync(receiptPath, { force: true });
+    cleanup();
   }
 });
 
-test("adversarial receipt rejects empty files, blank evidence, and non-pass", () => {
+test("adversarial receipt rejects empty files, blank evidence, non-pass, and forged report", () => {
   mkdirSync(dir, { recursive: true });
   try {
     const empty = receipt();
@@ -69,8 +83,13 @@ test("adversarial receipt rejects empty files, blank evidence, and non-pass", ()
     failed.verdict = "conditional";
     writeFileSync(receiptPath, JSON.stringify(failed));
     assert.throws(() => verifyReceipt(receiptPath), /未通过/);
+
+    const forged = receipt();
+    forged.quality_report.sha256 = "0".repeat(64);
+    writeFileSync(receiptPath, JSON.stringify(forged));
+    assert.throws(() => verifyReceipt(receiptPath), /报告哈希不匹配/);
   } finally {
-    rmSync(receiptPath, { force: true });
+    cleanup();
   }
 });
 

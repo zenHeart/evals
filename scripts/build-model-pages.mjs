@@ -1,12 +1,14 @@
-import {mkdirSync,writeFileSync,copyFileSync,readdirSync,rmSync} from 'node:fs';
+import {mkdirSync,writeFileSync,copyFileSync,readdirSync,rmSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {SHELL_CSS,shellHead,shellTopbar,shellFooter,SHELL_JS} from './site-shell.mjs';
 import {esc,MODEL_CSS,evidenceHTML,specsHTML} from './model-ui.mjs';
 import {citationCounts,headToHead,domainCatalog,setCompareRules,connectedRankingKeys,rankModels} from './model-compare.mjs';
 import {COMPARE_CSS,rankHTML} from './compare-ui.mjs';
 import {domainObservations,fitAbility,compactEstimates,buildSameTables,tableWeightFor,tableFitWeightFor,estimateReference} from './fair-compare.mjs';
+import {publicEvidenceView} from './load-data.mjs';
+import {sanitizePublicText} from './public-text.mjs';
 export function selectionData(db){
-  const models=db.releases.flatMap(r=>r.model_specs.filter(m=>m.id).map(m=>({...m,key:r.id+'--'+m.id,release_id:r.id,release_date:r.release_date,vendor_id:r.vendor_id,vendor_label:r.vendor_label,region:r.region,readiness:r.readiness,evidence:r.evidence.filter(e=>e.model_id===m.id)})));
+  const models=db.releases.flatMap(r=>r.model_specs.filter(m=>m.id).map(m=>({...m,key:r.id+'--'+m.id,release_id:r.id,release_date:r.release_date,vendor_id:r.vendor_id,vendor_label:r.vendor_label,region:r.region,readiness:r.readiness,evidence:r.evidence.filter(e=>e.model_id===m.id).map(publicEvidenceView)})));
   return {
     asOf:[db.coverage.window_until,...db.releases.flatMap(r=>r.evidence.map(e=>e.last_verified_at))].filter(Boolean).sort().pop()||new Date().toISOString().slice(0,10),
     useCase:db.useCase,
@@ -17,7 +19,7 @@ export function selectionData(db){
 /** /choose/ 专用的瘦身数据：只保留领域目录内评测的记录与对照所需字段（selection-data.json 有数 MB，不适合首屏） */
 /** 领域按真实用途划分（「我要拿模型来做 X」），不按学术分类；编程开发数据最充分，作为默认领域 */
 const DOMAIN_LABEL={coding:'编程开发','chinese-longform-writing':'文档写作'},DOMAIN_ORDER=['coding','office-business','computer-use','research-search','knowledge-reasoning','vision-documents','chinese-longform-writing','quant-finance'];
-const KEEP=['id','benchmark_id','variant','metric','unit','value','display','status','score_status','attribution','harness','effort','source_tier','url','locator','last_verified_at','protocol','comparison_scope'];
+const KEEP=['id','benchmark_id','variant','metric','unit','value','display','status','score_status','attribution','include_in_self_report','include_in_performance','harness','effort','source_tier','url','locator_present','protocol_complete','protocol_fingerprint','last_verified_at','comparison_scope'];
 /** 领域目录（含引用次数与 0–100 换算规则），构建期算好随数据下发，浏览器不再重复推导 */
 export function domainCatalogs(db){
   setCompareRules(db.compareRules);
@@ -101,10 +103,10 @@ const classificationLabels={general:'通用模型',vertical:'专项模型',produ
 export function buildModelPages(db,dist){
  const data=selectionData(db);
  mkdirSync(join(dist,'assets'),{recursive:true});
- for(const f of ['model-selection.mjs','model-ui.mjs','model-compare.mjs','fair-compare.mjs','compare-ui.mjs','choose-client.mjs','models-client.mjs'])copyFileSync(new URL(f,import.meta.url),join(dist,'assets',f));
- writeFileSync(join(dist,'assets','selection-data.json'),JSON.stringify(data));
+ for(const f of ['model-selection.mjs','evidence-view.mjs','model-ui.mjs','model-compare.mjs','fair-compare.mjs','compare-ui.mjs','choose-client.mjs','models-client.mjs'])copyFileSync(new URL(f,import.meta.url),join(dist,'assets',f));
+ writeFileSync(join(dist,'assets','selection-data.json'),JSON.stringify(sanitizePublicText(data)));
  const cmp=compareData(db);
- writeFileSync(join(dist,'assets','compare-data.json'),JSON.stringify(cmp));
+ writeFileSync(join(dist,'assets','compare-data.json'),JSON.stringify(sanitizePublicText(cmp)));
  const candidateFor=r=>db.coverage.candidates.find(c=>c.release_id===r.id);
  const linkable=db.releases.filter(r=>r.readiness?.linkable!==false);
  const modelDir=join(dist,'models');
@@ -112,6 +114,12 @@ export function buildModelPages(db,dist){
  const modelIds=new Set(linkable.map(r=>r.id));
  for(const name of readdirSync(modelDir)){
   if(!modelIds.has(name))rmSync(join(modelDir,name),{recursive:true,force:true});
+ }
+ const redirects=JSON.parse(readFileSync(new URL('model-redirects.json',import.meta.url),'utf8'));
+ for(const [from,to] of Object.entries(redirects)){
+  if(!modelIds.has(to))continue;
+  const dir=join(modelDir,from);mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,'index.html'),`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>模型档案已合并 · 评估大全</title><meta http-equiv="refresh" content="0; url=../${esc(to)}/"><link rel="canonical" href="https://evals.zenheart.site/models/${esc(to)}/"></head><body><p>模型档案已合并到 <a href="../${esc(to)}/">${esc(to)}</a>。</p><script>location.replace("../${esc(to)}/");</script></body></html>`,'utf8');
  }
  for(const r of linkable){
   const c=candidateFor(r);

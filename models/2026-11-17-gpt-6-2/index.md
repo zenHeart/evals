@@ -1,7 +1,7 @@
 ---
 vendor: OpenAI
 model: GPT-6.2 Astra / GPT-6.2 Sol
-release: gpt-6-2-astra-sol
+release: gpt-6-2-astra-and-sol
 date: 2026-11-17
 source: https://openai.com/index/introducing-gpt-6-2-astra-sol
 fetched_at: 2026-11-24
