@@ -310,7 +310,7 @@ function profiledDetailPage(db, b, cat, related, adoptBlock, rels, cite) {
       if (e.benchmark_id !== b.id || !isTimelineEvidence(e)) continue;
       const m = r.model_specs.find(x => x.id === e.model_id);
       const modelName = m?.name || e.model_id || "模型未说明";
-      const modelAnchor = [e.model_id, e.effort].filter(Boolean).join("-").replace(/[^a-z0-9_-]+/gi, "-").replace(/^-+|-+$/g, "");
+      const modelAnchor = m ? String(m.id) : "";
       ledgerRows.push({
         date: r.release_date, releaseDate: r.release_date, vendor: r.vendor_label,
         sourceOrder: sourceOrder++, lastVerifiedAt: e.last_verified_at || null,

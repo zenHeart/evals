@@ -305,6 +305,11 @@ function checkBenchmarkProfiles() {
     for (const [key, title] of profileAnchors(b.profile)) if (!html.includes(`id="p-${key}"`)) err(`[profile] ${b.id} 详情页缺少「${title}」（#p-${key}）`);
     for (const s of b.profile.sources) if (!html.includes(`id="src-${s.id}"`)) err(`[profile] ${b.id} 参考来源缺少 ${s.id}`);
     for (const m of html.matchAll(/href="#src-([^"]+)"/g)) if (!html.includes(`id="src-${m[1]}"`)) err(`[profile] ${b.id} 角标指向不存在的来源 ${m[1]}`);
+    for (const m of html.matchAll(/href="\.\.\/\.\.\/models\/([^"/]+)\/#([^"]+)"/g)) {
+      const modelPage = join(ROOT, "dist", "models", m[1], "index.html");
+      if (!existsSync(modelPage)) err(`[profile] ${b.id} 模型链接目标不存在 ${m[1]}`);
+      else if (!readFileSync(modelPage, "utf8").includes(`id="${m[2]}"`)) err(`[profile] ${b.id} 模型锚点不存在 ${m[1]}#${m[2]}`);
+    }
     const numericRows = db.releases.flatMap(r => (r.evidence || []).filter(e => e.benchmark_id === b.id && e.status === "verified" && e.score_status === "reported" && Number.isFinite(e.value)));
     if (numericRows.length) {
       if (!html.includes('data-latest-state="ready"')) err(`[profile] ${b.id} 有数值账本但最新收录为空`);
