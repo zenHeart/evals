@@ -166,11 +166,13 @@ const eligibleLedgerRows = (rows, primaryMetric, metrics) => {
 };
 
 /** 只把已核验且明确上报有限数值的账本行纳入榜首；null 指标仅在单指标评测中归入主指标。 */
-export function ledgerTops(rows, primaryMetric = null, metrics = null) {
+export function ledgerTops(rows, primaryMetric = null, metricsOrOverride = null) {
+  const metrics = Array.isArray(metricsOrOverride) ? metricsOrOverride : null;
+  const lowerIsBetterOverride = typeof metricsOrOverride === "boolean" ? metricsOrOverride : null;
   const tops = {};
   for (const r of eligibleLedgerRows(rows, primaryMetric, metrics)) {
     const k = toolClass(r.variant);
-    const lowerIsBetter = primaryMetric?.direction === "越低越好" || r.unit === "rank" || /rank/i.test(r.metric || "");
+    const lowerIsBetter = lowerIsBetterOverride ?? (primaryMetric?.direction === "越低越好" || r.unit === "rank" || /rank/i.test(r.metric || ""));
     if (!tops[k] || (lowerIsBetter ? r.value < tops[k].value : r.value > tops[k].value)) tops[k] = r;
   }
   return tops;
@@ -207,8 +209,8 @@ export function renderProfileV2(b, ent, ctx) {
   const ds = ent.dataset || {};
   const metrics = ent.metrics || [];
   const m0 = metrics[0];
-  const tops = ledgerTops(ctx.ledgerRows, m0?.id, metrics);
-  const latest = ledgerLatest(ctx.ledgerRows, m0?.id, metrics);
+  const tops = ledgerTops(ctx.ledgerRows, m0, metrics);
+  const latest = ledgerLatest(ctx.ledgerRows, m0, metrics);
   const sampleUnit = ds.sample_unit || "题";
   const sampleLabel = typeof ds.sample_count === "number"
     ? (ds.public_sample === true ? ` ${sampleUnit}（公开集）` : ds.public_sample === false ? ` ${sampleUnit}（官方未公开题集）` : ` ${sampleUnit}`)
@@ -219,6 +221,7 @@ export function renderProfileV2(b, ent, ctx) {
   const summaryLine = (label, row) => row ? `${label} <b>${esc(row.score)}</b> · ${modelLink(row)} · ${esc(releaseDate(row) || "日期未写明")} · ${esc(row.attr)}` : "";
   const topHTML = topSummary.map(([, label, row]) => summaryLine(label, row)).filter(Boolean).join("<br>") || "本站暂无符合条件的收录分数";
   const latestHTML = summaryLine("最新收录", latest) || "本站暂无符合条件的收录记录";
+  const topTitle = ctx.lowerIsBetter ? "当前最低值" : "当前最高分";
 
   // 头部卡
   const card = `<div class="pf2-card" data-profile="${esc(p.template)}">
@@ -227,7 +230,7 @@ export function renderProfileV2(b, ent, ctx) {
   <div><div class="k">首次发布</div><div class="v">${esc(p.header.first_release.v)}${cite(p.header.first_release.cite)}</div></div>
   <div><div class="k">题量</div><div class="v"><b>${typeof ds.sample_count==="number"?esc(ds.sample_count.toLocaleString("en-US")):"未披露"}</b>${sampleLabel}${cite(ds.cite)}</div></div>
   <div><div class="k">主要指标</div><div class="v">${esc(m0.chip_name || m0.name)}（${esc(m0.direction)}）${cite(m0.cite)}</div></div>
-  <div class="wide" data-benchmark-top-state="${topSummary.some(([, , row]) => row) ? "ready" : "empty"}"><div class="k">当前最高分（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
+  <div class="wide" data-benchmark-top-state="${topSummary.some(([, , row]) => row) ? "ready" : "empty"}"><div class="k">${topTitle}（本站收录的官方发布成绩，厂商自报原值，按口径分列）</div><div class="v">${topHTML}<br><span class="pf2-note">口径不同的分数不能直接比较；完整列表见附录 C。</span></div></div>
   <div class="wide" data-latest-state="${latest ? "ready" : "empty"}"><div class="k">最新收录（按模型发布日期倒序，与最高分独立）</div><div class="v">${latestHTML}</div></div>
 </div>`;
   const body = PROFILE_V2_LAYOUT.filter(d => !d.appendix);

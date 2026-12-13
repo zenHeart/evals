@@ -1259,7 +1259,8 @@ async function main() {
   // index / book / build / 404 / search / sitemap / robots
   // 先构建评估 hub，取得实际可发布页面 manifest；搜索与 sitemap 只收录 ready/fallback。
   try {
-    await import("./build-benchmarks-hub.mjs");
+    const { main: buildBenchmarksHub } = await import("./build-benchmarks-hub.mjs");
+    buildBenchmarksHub();
   } catch (e) {
     throw new Error("benchmarks hub build failed", { cause: e });
   }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { validateProfile, profileAnchors, PROFILE_SECTIONS, PROFILE_TEMPLATE, PROFILE_TEMPLATE_V2 } from "../scripts/benchmark-profile.mjs";
 import { toolClass, ledgerTops, ledgerLatest, renderProfileV2 } from "../scripts/benchmark-profile-page.mjs";
+import { vendorHint } from "../scripts/build-benchmarks-hub.mjs";
 
 const dir = new URL("../data/benchmarks/", import.meta.url);
 const entities = fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(new URL(f, dir), "utf8")));
@@ -201,6 +202,33 @@ test("v2 accepts optional display names and aliases but validates their shape", 
   assert.ok(errs.some(e => e.includes("chip_name")));
 });
 
+test("declared lower-is-better direction also governs non-rank metrics", () => {
+  const rows = [
+    { value: 2.17, unit: "percent", metric: "wer", variant: "human", status: "verified", score_status: "reported" },
+    { value: 1.07, unit: "percent", metric: "wer", variant: "human", status: "verified", score_status: "reported" },
+  ];
+  assert.equal(ledgerTops(rows, "wer", true).other.value, 1.07);
+  assert.equal(ledgerTops(rows, "wer", false).other.value, 2.17);
+  const b = hle();
+  b.metrics = [{ id: "wer", name: "WER", direction: "越低越好", cite: ["paper@§1"] }];
+  const html = renderProfileV2({}, b, { ledgerRows: rows, lowerIsBetter: true, comparabilityHTML: "", adoptionHTML: "", relatedHTML: "" });
+  assert.match(html, /当前最低值/);
+  assert.doesNotMatch(html, /当前最高分/);
+});
+
+test("v2 sample count labels public and non-public datasets accurately", () => {
+  const b = hle();
+  b.dataset.sample_count = 37;
+  b.dataset.sample_unit = "场景";
+  b.dataset.public_sample = false;
+  const html = renderProfileV2({}, b, { ledgerRows: [], lowerIsBetter: false, comparabilityHTML: "", adoptionHTML: "", relatedHTML: "" });
+  assert.match(html, /37<\/b>\s*场景（官方未公开题集）/);
+  assert.doesNotMatch(html, /37<\/b>\s*题（公开集）/);
+  b.dataset.public_sample = true;
+  const publicHtml = renderProfileV2({}, b, { ledgerRows: [], lowerIsBetter: false, comparabilityHTML: "", adoptionHTML: "", relatedHTML: "" });
+  assert.match(publicHtml, /37<\/b>\s*场景（公开集）/);
+});
+
 test("v2 unknown sample count renders as undisclosed, never zero", () => {
   const ent = entities.find(b => b.id === "alphafold-kinome-site-trust-tier");
   assert.deepEqual(validateProfile(ent.profile, ent.id, ent), []);
@@ -209,4 +237,14 @@ test("v2 unknown sample count renders as undisclosed, never zero", () => {
   });
   assert.match(html, /未披露/);
   assert.doesNotMatch(html, /<b>0<\/b>\s*题/);
+});
+
+test("vendor hint counts unique releases, not model variants", () => {
+  const hint = vendorHint({ adoption: [
+    { release: "Meta · Muse Wonder Full", release_title: "PSIVal", release_id: "psival", status: "verified" },
+    { release: "Meta · Muse Wonder", release_title: "PSIVal", release_id: "psival", status: "verified" },
+    { release: "Meta · Muse Spark 1.3", release_title: "PSIVal", release_id: "psival", status: "verified" },
+  ] });
+  assert.equal(hint, "PSIVal");
+  assert.doesNotMatch(hint, /5 场发布/);
 });

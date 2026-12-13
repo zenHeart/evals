@@ -16,8 +16,8 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { SITE, SHELL_CSS, shellHead, shellTopbar, shellFooter, SHELL_JS } from "./site-shell.mjs";
 import { loadBenchData } from "./load-data.mjs";
 import { benchmarkScopeHTML, evidenceScoreLabel, chipScoreText, chipScoreTip, chipTip, chipBenchName } from "./model-ui.mjs";
@@ -55,9 +55,14 @@ function citeBadge(b) {
 }
 
 /** 卡片/详情页共用的引用提示行：前 3 家 + 「+N」（官方表格数值优先） */
-function vendorHint(b) {
+export function vendorHint(b) {
   const sorted = [...(b.adoption || [])].sort((a, x) => (a.status === "verified" ? -1 : 1) - (x.status === "verified" ? -1 : 1));
-  const names = [...new Set(sorted.map(a => a.release).filter(Boolean))];
+  const byRelease = new Map();
+  for (const a of sorted) {
+    const id = a.release_id || a.release;
+    if (id && !byRelease.has(id)) byRelease.set(id, a.release_title || a.release);
+  }
+  const names = [...byRelease.values()].filter(Boolean);
   const head = names.slice(0, 3).join(" · ");
   return names.length > 3 ? `${head} 等 ${names.length} 场发布` : head;
 }
@@ -362,7 +367,7 @@ function profiledDetailPageV2(db, b, cat, related, adoptBlock, cite, ledgerRows)
   const uniq = new Set(cite.map(a => a.release_id).filter(Boolean)).size;
   const body = renderProfileV2(b, ent, {
     ledgerRows,
-    lowerIsBetter: ent.metrics?.[0]?.direction === "越低越好",
+    lowerIsBetter: String(ent.metrics?.[0]?.direction || "").startsWith("越低越好"),
     comparabilityHTML: `<div class="callout warn"><b>可比性提示：</b>同一评测的分数是「实验配置」的产物：评测版本、执行框架（harness / 脚手架）、推理档位、工具、采样参数、运行次数或聚合方式任何一项不同，数字就不能直接横向比较。</div>${benchmarkScopeHTML(b.id, db.useCase)}`,
     adoptionHTML: `<p class="refs">共 ${uniq} 场模型发布引用（${scoreCount} 项分值） · 按发布时间倒序${db.updated ? ` · 数据更新于 ${esc(db.updated)}` : ""}</p>${adoptBlock}`,
     relatedHTML: related.length ? `<div class="related">${related.map(r => `<a href="../${esc(r.id)}/"><span class="r-name">${esc(r.name)}</span><br><span style="color:var(--graphite)">${esc(truncate(r.tests, 40))}</span></a>`).join("")}</div>` : "",
@@ -1153,7 +1158,7 @@ ${SHELL_JS}
 
 // ---------------------------------------------------------------- main
 
-function main() {
+export function main() {
   const db = loadBenchData();
   const cats = Object.fromEntries(db.categories.map(c => [c.id, c]));
 
@@ -1295,4 +1300,4 @@ function main() {
   console.log(`[evals-hub] Built explorer + ${benchmarkPages.length-autoCount} entity pages + ${autoCount} auto-evidence pages → dist/benchmarks/`);
 }
 
-main();
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main();

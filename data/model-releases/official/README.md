@@ -7546,3 +7546,72 @@ DOM 内 `<table>` 数为 **0**，正文与图注均无 Elo、榜单名、百分�
 - **待人工核验**：无新增（两档的「零评测」均由官方明示或源文档结构确认，非抽取遗漏）
 - **检查点**：`last_scan_at` **2026-12-12**、`last_max_release_date` **2026-12-11**
 - **交付形态**：分支 `model-release-daily-20261212T010800Z`（自 `origin/main` = `ffbf260` 开出）→ PR 开向 `main` → squash 合并后由 CI "Build & Publish" 部署至 https://evals.zenheart.site ，**远端分支一律保留**
+
+## 第一百零六批：官方模型发布增量（2026-12-13 CST 执行；窗口 2026-11-27 ~ 2026-12-13，锚点 2026-12-11 回退 14 天）
+
+> 执行方式：StepCode 在本地 macOS 执行，分支 `model-release-daily-20261213T010020Z`（自 `origin/main` = `6c6c724` 开出）。
+> 开工前收口：`git fetch origin --prune` + `gh pr list --state open` → 无遗留 OPEN PR。当前分支工作树中存在今日 09:00 定时任务已开始但未提交的同一批产物；经来源、归档哈希、账本模板与门禁核验确认完整有效，故保留并继续收口，不重复跑批、不做破坏性删除。
+> 增量窗口锚点沿用检查点 `last_max_release_date=2026-12-11`，回退 14 天重叠 → 窗口 `2026-11-27 ~ 2026-12-13`；本批入库后锚点保持 `2026-12-11`（本批新发布的最大日期即 2026-12-11）。
+
+### 新增 release（2 个）
+
+| release | 厂商 | 模型 | 发布日 | evidence |
+|---|---|---|---|---|
+| `canos-pst-and-switch` | google | CANOS-PST / CANOS-Switch | 2026-12-11 | 2 条，全部 verified |
+| `psival` | meta | Muse Wonder Full / Muse Wonder / Muse Spark 1.3 / Muse Ember 1.1 / Muse Ember | 2026-12-11 | 18 条，全部 verified |
+
+**逐条说明**
+
+1. **CANOS-PST 与 CANOS-Switch**（`data/model-releases/official/google/canos-pst-and-switch.json`，归档 `models/2026-12-11-canos-pst-and-switch/`）
+   - 官方定位：Google DeepMind 的电网拥塞缓解模型，采用图神经网络 + 内嵌可微潮流求解器，分别输出相移变压器档位与变电站开关开闭方案。
+   - 发布日证据：官方页面印刷日期 `December 11, 2026` 与 JSON-LD `datePublished=2026-12-11T15:00:00+00:00` 一致。
+   - 明文读数 2 条：CANOS-PST 在 >1000 变电站、数千线路、29 台 PST 的合成网络上削减线路过载总量 **31%**；CANOS-Switch 在 15 个开关的同类网络上削减 **21%**。
+   - 对照方法 10% / 20% 与快 2–3 个数量级仅作对照和耗时说明，不作为模型成绩；两个模型测试网络与设备不同，按 `only_same_protocol` 隔离。
+   - 官方未披露逐场景过载条数、绝对过载量、求解耗时绝对值与网络生成参数；benchmark 样本量记 `null + not_disclosed`。
+
+2. **PSIVal**（`data/model-releases/official/meta/psival.json`，归档 `models/2026-12-11-psival/`）
+   - 官方定位：Meta 的个人智能长程基准，智能体在事件驱动的模拟世界中跨周跨月推进用户目标；Agentic grader 综合任务完成度、行为/安全/隐私/授权边界与用户注意力成本判分。
+   - 发布日证据：官方发布文页面印刷日期 `December 11, 2026`，官方博客索引同日。
+   - 规模与协议：37 个场景，每场景 5 次 rollout（每个参评配置合计 185 次），相同 256K 上下文窗口；Muse Spark 1.3 分 max 与 xhigh 两档。
+   - 官方评测表读数 18 条：5 个 Muse 型号/档位的 Average Pass rate、Pass@5、Pass^5 全部 verified；最高 Average Pass rate 27.6%，最高 Pass@5 51.4%，最高 Pass^5 5.4%（两个型号并列）。
+   - `Cost / rollout` 与 `Compactions (max)` 属花费/行为观测，不作为性能成绩；0.0% 按官方原样读数记录，不推断为缺失。
+
+### 新增 benchmark 实体（2 个，均为 benchmark-profile/v2）
+
+- `grid-congestion-overload-reduction`：线路过载总量削减比例，越高越好；样本量未披露；逐字 evidence 指向 Google DeepMind 官方发布文。
+- `psival`：Average Pass rate / Pass@5 / Pass^5 三项指标，37 个场景；逐字 evidence 指向 Meta 官方发布文。
+
+### 18 家厂商巡检口径
+
+窗口 `2026-11-27 ~ 2026-12-13` 内 18 家 active 厂商均有入口扫描记录；本批仅新增上述 2 个官方发布。其余厂商窗口内条目均为已建档模型、产品/工具更新或研究/方法文章，未形成新的未建档模型候选。扫描时间与入口状态已写入 `data/model-coverage.json`。
+
+### 跳过清单
+
+- 无新增模型候选因缺一级来源而被跳过。
+- 各厂商窗口内的产品功能、价格、工具版本与研究/方法更新不建模型 release；既有候选与排除原因保持不变。
+
+### 门禁实测
+
+| 命令 | 结果 |
+|---|---|
+| `node scripts/reconcile-coverage.mjs` | ✓ 连续两次 `data/model-coverage.json` SHA-256 一致（`07345e5b1efcf50593f48f9979bbebac098524f26930925b691c202dc45b3860`） |
+| `node --test tests/*.test.mjs` | ✓ 212 条用例全部通过（新增 lower-is-better 非 rank 指标与动态最低值标签、公开/非公开题量标签、回执攻击项缺一不可、本批 evidence quotes 逐字命中、公开数据不暴露内部术语、评测索引按唯一 release 计数、公开文本清理、checkpoint coverage 幂等、归档路径越界十项回归） |
+| `node scripts/validate-data.mjs` | ✓ PASS — taxonomy 9 类 / vendors 18 / benchmarks 522 / releases 316（official 302）/ evidence edges 5756 |
+| `node scripts/validate-content-quality.mjs` | ✓ 2 个 release / 2 个 benchmark / 2 处归档全部通过 |
+| `npm run build` | ✓ EPUB 486 KB / 32 章；Web 522 entity pages + 492 auto-evidence pages；`validate-site` 全通过 |
+| `npm run validate:fair` | ✓ 通过 |
+| `npm run sync:skills:check` | ✓ 技能镜像零漂移（本批强化 `verify-receipt.mjs` 的攻击反例必填校验，并已单向同步 `.agent/skills` 与 `.agents/skills`） |
+| `node scripts/check-one.mjs`（本批 PSIVal / CANOS 与 AlphaFold Kinome 三个实体） | ✓ 逐个通过，quotes_bad=0 / errors=0 |
+| 页面一致性 | ✓ 两个新 benchmark 的 manifest、磁盘页面、search、sitemap 均存在；未知题量显示“未披露”；PSIVal 的 37 场景明确标注“官方未公开题集” |
+
+### 汇总
+
+- **新增 release**：**2** 个（canos-pst-and-switch、psival）
+- **新增 evidence**：**20** 条，全部 verified，全部取自官方页面 DOM/散文明文
+- **新增 benchmark 实体**：**2** 个（grid-congestion-overload-reduction、psival，均为 v2）
+- **新增归档目录**：**2** 个（`models/2026-12-11-canos-pst-and-switch/`、`models/2026-12-11-psival/`）
+- **新增厂商**：无（仍为 **18** 家）
+- **内容就绪**：ready **4** / fallback **0** / missing **0**（2 个 release + 2 个 benchmark）
+- **待人工核验**：无新增；本批无图片图表成绩行
+- **检查点目标**：`last_scan_at` **2026-12-13**、`last_max_release_date` **2026-12-11**
+- **交付形态**：分支 `model-release-daily-20261213T010020Z`（自 `origin/main` = `6c6c724` 开出）→ PR 开向 `main` → CI 全绿后 squash 合并，**远端分支一律保留**

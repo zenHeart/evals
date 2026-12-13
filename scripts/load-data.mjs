@@ -77,7 +77,7 @@ export function loadCompetitorColumns(dir = join(DATA, "competitor-columns")) {
     for (const f of readdirSync(join(dir, v.name)).filter(f => f.endsWith(".json")).sort())
       out.push({ ...readJson(join(dir, v.name, f)), _file: `${v.name}/${f}` });
   }
-  return out;
+  return sanitizePublicText(out);
 }
 
 /** Benchmark compatibility view; chip_name is optional and never replaced by its slug. */
@@ -215,11 +215,11 @@ export function loadBenchData() {
   const dir = join(DATA, "benchmarks");
   const benchmarks = readdirSync(dir)
     .filter(f => f.endsWith(".json"))
-    .map(f => mapBenchmarkEntity(readJson(join(dir, f))));
+    .map(f => mapBenchmarkEntity(sanitizePublicText(readJson(join(dir, f)))));
   const byId = Object.fromEntries(benchmarks.map(b => [b.id, b]));
 
   // ---- release/evidence → benchmark 反向引用视图（含 verified/pending 派生）
-  const releases = collectReleases();
+  const releases = collectReleases().map(sanitizePublicText);
   const unmatched = new Set();
   for (const r of releases) {
     for (const e of r.benchmark_evidence || []) {
@@ -239,6 +239,7 @@ export function loadBenchData() {
       const publicCount = isSelfReportEvidence(view) && fresh && e.source_tier === "A" && e.attribution_type === "vendor_reported";
       b.adoption.push({
         release: label,
+        release_title: r.release_title ?? null,
         release_id: r.id ?? null,
         score: view.chip_display ?? view.display ?? null,
         score_status: view.score_status,
@@ -270,7 +271,7 @@ export function loadBenchData() {
   // ---- release 时间轴视图（厂商 → 版本 → blog 证据结构）
   const vendorRegion = Object.fromEntries((vendors.vendors || vendors || []).map(v => [v.id, v.region ?? null]));
   const catNames = Object.fromEntries(taxonomy.categories.map(c => [c.id, c.name]));
-  const releaseViews = collectReleases().map(r => {
+  const releaseViews = collectReleases().map(sanitizePublicText).map(r => {
     const evidence = (r.benchmark_evidence || []).map(e => {
       const benchmarkId = canon(e.benchmark_id);
       return mapReleaseEvidence({ ...e, benchmark_id: benchmarkId }, byId[benchmarkId] ?? null);
@@ -335,7 +336,7 @@ export function loadBenchData() {
     releases: releaseViews,
     useCase: useCases["chinese-longform-writing"] || readJson(join(DATA, "use-cases", "chinese-longform-writing.json")),
     useCases,
-    coverage: readJson(join(DATA, "model-coverage.json")),
+    coverage: sanitizePublicText(readJson(join(DATA, "model-coverage.json"))),
     // /choose/ 计分规则登记表（逐项核对后的 0–100 换算 / 仅作参考决定、指标同义写法）
     compareRules: existsSync(join(DATA, "compare-rules.json")) ? readJson(join(DATA, "compare-rules.json")) : null,
     // 发布页对比表里其他模型的分数（同表竞品列，第三方转述：由发布方测得或转引，不算被比较厂商的自报）

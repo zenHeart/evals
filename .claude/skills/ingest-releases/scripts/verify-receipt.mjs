@@ -41,7 +41,7 @@ export const REQUIRED_ATTACKS = [
   "public_copy_leak",
   "stale_hashed_asset",
 ];
-const CHECKPOINT_OUTPUTS = new Set(["data/generated/ingest-checkpoint.json", "data/model-coverage.json"]);
+const CHECKPOINT_OUTPUTS = new Set(["data/generated/ingest-checkpoint.json"]);
 const ATTACK_RESULTS = new Set(["rejected", "pass"]);
 
 function git(args) {
