@@ -17,7 +17,7 @@ const full = resolve(ROOT, out);
 if (!full.startsWith(ROOT + "/")) throw new Error("报告路径越界");
 const gates = [
   ["tests", "npm", ["test"]],
-  ["attack_suite", "node", ["--test", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs"]],
+  ["attack_suite", "node", ["--test", "tests/evidence-view.test.mjs", "tests/benchmark-profile.test.mjs", "tests/timeline-render.test.mjs", "tests/public-copy.test.mjs", "tests/timeline-cache.test.mjs", "tests/ingest-receipt.test.mjs", "tests/model-compare.test.mjs"]],
   ["sync_skills", "npm", ["run", "sync:skills:check"]],
   ["skill_evals", "npm", ["run", "validate:skill:evals"]],
   ["validate_data", "npm", ["run", "validate:data"]],
@@ -63,11 +63,30 @@ const attackGates = {
   public_copy_leak: "site_semantics",
   stale_hashed_asset: "attack_suite",
 };
-const attacks = REQUIRED_ATTACKS.map(id => ({
-  id,
-  result: ok ? "rejected" : "vulnerable",
-  evidence: `quality-report:${attackGates[id]}`,
-}));
+const attackTests = {
+  comparison_as_self_report: "self-report eligibility excludes unreported, pending, comparison and opt-out rows",
+  context_as_score: "not_reported never enters timeline chips even when the source is verified",
+  unknown_sample_zero: "v2 unknown sample count renders as undisclosed, never zero",
+  public_count_contamination: "公开权重统一排除未公布、待核验、竞品引用与显式退出记录",
+  context_chip_rendered: "AlphaFold context fact is absent from timeline and chips use friendly short labels",
+  chip_prefix_duplicate: "PSIVal keeps effort groups distinct without repeating the same label",
+  filter_cohort_leak: "score filters require the full cohort and use the declared direction",
+  rank_direction_reversed: "score thresholds use >= normally and <= for rank/WER-style metrics",
+  empty_ledger_top: "v2 header and ladder share top summary while latest follows release date",
+  public_copy_leak: "public copy lint catches internal process phrases but allows OCR capability",
+  stale_hashed_asset: "timeline data uses a stable path with a content hash query",
+};
+const outputs = new Map(results.map(result => [result.id, result.output_tail || ""]));
+const attacks = REQUIRED_ATTACKS.map(id => {
+  const gate = attackGates[id];
+  const testName = attackTests[id];
+  const testPassed = !testName || outputs.get(gate).includes(`✔ ${testName}`);
+  return {
+    id,
+    result: ok && testPassed ? "rejected" : "vulnerable",
+    evidence: testName ? `${gate}:${testName}` : `${gate}:pass`,
+  };
+});
 const report = {
   ok,
   base_sha: base,

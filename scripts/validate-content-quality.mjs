@@ -105,7 +105,7 @@ function validateRelease(file) {
       if (!Array.isArray(edge.extraction.checked)) errors.push(`${tag}: extraction.checked 必须为数组`);
     }
     const baseEdge = baseEvidence.get(edge.id);
-    const semanticFields = ["status", "attribution_type", "reported_score", "extraction", "include_in_performance", "include_in_self_report", "role"];
+    const semanticFields = ["status", "attribution_type", "reported_score", "extraction", "include_in_performance", "include_in_self_report", "role", "protocol", "source_url", "locator", "comparison_scope", "benchmark_variant", "model_id", "model_variant", "benchmark_owner", "reported_by", "measured_by"];
     const provenanceRequired = !baseEdge || semanticFields.some(key => JSON.stringify(baseEdge[key]) !== JSON.stringify(edge[key]));
     if (provenanceRequired) {
       if (!edge.extraction || !EXTRACTION_METHODS.has(edge.extraction.method) || !Array.isArray(edge.extraction.checked) || !edge.extraction.checked.length) errors.push(`${tag}: 新增/语义变更 evidence 必须记录 extraction.method 与 checked[]`);
