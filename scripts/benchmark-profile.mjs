@@ -203,6 +203,11 @@ function validateProfileV2(p, b, file) {
     }
   };
   const str = (v, where) => { if (typeof v !== "string" || !v.trim()) e(`${where} 必须为非空字符串`); };
+  const optionalStr = (v, where) => { if (v !== undefined) str(v, where); };
+  const optionalAliases = (v, where) => {
+    if (v === undefined) return;
+    if (!Array.isArray(v) || v.some(x => typeof x !== "string" || !x.trim())) e(`${where} 必须是字符串数组（每项非空）`);
+  };
   const list = (arr, where, keys, min = 1) => {
     if (!Array.isArray(arr) || arr.length < min) { e(`${where} 至少 ${min} 条`); return []; }
     arr.forEach((it, i) => {
@@ -233,7 +238,11 @@ function validateProfileV2(p, b, file) {
   list(d.construction, "dataset.construction", ["k", "text"]);
   str(b.default_protocol?.raw, "default_protocol.raw"); refs(b.default_protocol?.cite, "default_protocol");
   list(b.default_protocol?.variants, "default_protocol.variants", ["text"]);
-  list(b.metrics, "metrics", ["name", "direction", "description"]);
+  list(b.metrics, "metrics", ["name", "direction", "description"]).forEach((m, i) => {
+    optionalStr(m?.chip_name, `metrics[${i}].chip_name`);
+    optionalAliases(m?.aliases, `metrics[${i}].aliases`);
+  });
+  optionalStr(b.chip_name, "chip_name");
   // 4 怎么读
   if (!Array.isArray(p.ladder) || p.ladder.length < 2) e("ladder 至少 2 级");
   (p.ladder || []).forEach((l, i) => {

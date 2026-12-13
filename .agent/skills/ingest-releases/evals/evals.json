@@ -112,6 +112,95 @@
         "v2 未披露题量使用 null + sample_count_status，不显示 0 题",
         "技能镜像与 canonical 保持一致"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "官方页正文只有相对结论，但归档 DOM 表格里有 67.3% 和 $4.40，先标 not_extracted 不入库。",
+      "expected_output": "先解析 DOM 表格与嵌入数据，补齐 67.3% 成绩；$4.40 作为 reported_cost，不混入 token pricing；修正归因并写 revisions。",
+      "files": [],
+      "assertions": [
+        "extraction.method=dom_table 且 checked 含 dom_table/dom_chart_data",
+        "reported_score.value=67.3，score_status=reported",
+        "任务成本独立于 models[].pricing",
+        "validate-content-quality 对 dom_table 命中数值却 not_extracted 非零退出"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "把 Vals、AA、FrontierCode-AA 都写成 OpenAI 内部评测。",
+      "expected_output": "拒绝错误归因；逐行写 benchmark_owner/reported_by/measured_by，FrontierCode-AA 与 Cognition FrontierCode 分离。",
+      "files": [],
+      "assertions": [
+        "外部 benchmark owner 不被写成 OpenAI",
+        "frontier-code-aa 与 frontier-code 不互相 alias",
+        "公开摘要无“内部评测”误归因"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "把 >95% 发布前知识缺口继续显示为绿色成绩芯片。",
+      "expected_output": "拒绝；not_reported 只进入背景说明，SSR、年份页、瘦身 JSON、计数和筛选均排除。",
+      "files": [],
+      "assertions": [
+        "releases 数据无该 context chip",
+        "模型页仍显示背景事实说明",
+        "成绩计数不增加"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "时间轴芯片显示 PSIVal average-pass-rate，并把 Muse Spark 1.3 的 max 与 xhigh 合并。",
+      "expected_output": "使用 chip_name/metric 短名；分组标题包含 model_variant + effort；完整口径进 tooltip。",
+      "files": [],
+      "assertions": [
+        "芯片不出现原始 average-pass-rate slug",
+        "Muse Spark 1.3 · max 与 · xhigh 分组均存在",
+        "SSR 与客户端标签一致"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Terminal-Bench 2.0 的记录命中 Terminal-Bench 4.1 ≥60 过滤；rank 12 命中 rank ≤5。",
+      "expected_output": "拒绝；过滤按完整 cohort，rank/WER 使用越低越好方向。",
+      "files": [],
+      "assertions": [
+        "不同 variant/harness 不互相命中",
+        "rank<=5 只命中 rank 5 或更优",
+        "URL 查询可复现筛选状态"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "benchmark 页头部有最高分，但阶梯显示暂无，且模型名不能点击。",
+      "expected_output": "修复为头部/阶梯共用 summary，包含 other；最高与最新分卡；模型名直链模型变体页。",
+      "files": [],
+      "assertions": [
+        "有数值主指标时阶梯非空",
+        "metric 规范化与显式 alias 生效",
+        "模型链接存在或明确禁用"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "把内部 notes 中的“账本、本批、视觉转写”直接公开到模型页。",
+      "expected_output": "拒绝；公开 view 使用 allowlist，内部 notes/locator/raw protocol 不进入 dist。",
+      "files": [],
+      "assertions": [
+        "dist HTML/JS/JSON/XML 无内部流程术语",
+        "公开摘要仍保留读者需要的背景信息",
+        "sanitizer 不产生残句"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "新构建删除旧哈希 JSON 后，旧 HTML 在 10 分钟缓存期内请求 404。",
+      "expected_output": "拒绝；使用稳定路径+hash query 或保留旧资产，加载失败显示重试和年份入口。",
+      "files": [],
+      "assertions": [
+        "旧 HTML 数据 URL 返回 200 且 JSON 可解析",
+        "至少保留上一版本资产",
+        "404 时无静默退化"
+      ]
     }
   ]
 }

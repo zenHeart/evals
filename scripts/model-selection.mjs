@@ -1,5 +1,6 @@
 /** 纯函数：浏览器与 Node 测试共用。缺失协议不能因同为 null 而被当成相同。 */
-export const PROTOCOL_KEYS = ['harness','tools','shots','reasoning_effort','temperature','top_p','token_budget','turn_limit','time_limit','run_count','aggregation','judge'];
+import { PROTOCOL_KEYS, isSelfReportEvidence, protocolComplete, selfReportExclusionReasons } from './evidence-view.mjs';
+export { PROTOCOL_KEYS };
 export function normalizeScore(score, rule) {
   if (!Number.isFinite(score?.value) || score.unit !== rule.unit || score.metric !== rule.metric) return null;
   if (!Number.isFinite(rule.min) || !Number.isFinite(rule.max) || rule.max <= rule.min || score.value < rule.min || score.value > rule.max) return null;
@@ -8,16 +9,23 @@ export function normalizeScore(score, rule) {
 }
 export function evidenceEligibility(e, rule) {
   if (!rule || rule.comparison !== 'cross_model') return '该评测仅作描述，不能跨模型排序';
-  if (e.status !== 'verified' || e.score_status !== 'reported' || !Number.isFinite(e.value)) return '没有可复核数值';
-  if (!['A','B'].includes(e.source_tier) || !e.url || !e.locator || !Object.values(e.locator).some(Boolean)) return '来源或原文位置不完整';
-  if (e.attribution === 'comparison_cited') return '竞品转述不能作为该模型的自报成绩';
+  if (!isSelfReportEvidence(e)) {
+    const reasons = selfReportExclusionReasons(e);
+    if (reasons.includes('comparison_cited')) return '竞品转述不能作为该模型的自报成绩';
+    if (reasons.includes('include_in_self_report_false')) return '该记录已标记为不进入自报成绩';
+    if (reasons.includes('include_in_performance_false')) return '该记录已标记为不参与表现统计';
+    return '没有可复核数值';
+  }
+  const locatorPresent = e.locator_present ?? Boolean(e.locator && Object.values(e.locator).some(Boolean));
+  if (!['A','B'].includes(e.source_tier) || !e.url || !locatorPresent) return '来源或原文位置不完整';
   if (!['only_same_protocol','comparable'].includes(e.comparison_scope)) return '比较范围未明确';
   if (!e.variant || !e.metric || !e.unit) return '版本、指标或单位缺失';
-  if (PROTOCOL_KEYS.some(k => e.protocol?.[k] === null || e.protocol?.[k] === undefined || (typeof e.protocol[k] === 'string' && /^(\s*|unknown|not reported|not disclosed|未披露|未知)$/i.test(e.protocol[k])))) return '评测协议未完整披露';
+  if (!(e.protocol_complete ?? protocolComplete(e))) return '评测协议未完整披露';
   if (normalizeScore({value:e.value,unit:e.unit,metric:e.metric},rule) === null) return '指标不匹配或没有可靠归一化范围';
   return null;
 }
 export function protocolKey(e) {
+  if (e.protocol_fingerprint) return JSON.stringify([e.benchmark_id,e.variant,e.metric,e.unit,'sha256:'+e.protocol_fingerprint]);
   return JSON.stringify([e.benchmark_id,e.variant,e.metric,e.unit,...PROTOCOL_KEYS.map(k=>e.protocol?.[k])]);
 }
 export function parseGoal(text, useCase) {

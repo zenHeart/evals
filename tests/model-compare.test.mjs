@@ -52,6 +52,18 @@ test('引用次数按不同发布计数，同一发布多个变体只算一次',
   const rel=[{id:'r1',evidence:[{benchmark_id:'hot'},{benchmark_id:'hot'},{benchmark_id:'cold'}]},{id:'r2',evidence:[{benchmark_id:'hot'}]},{id:'r3',evidence:[]}];
   assert.deepEqual(citationCounts(rel,['hot','cold','x']),{hot:2,cold:1,x:0});
 });
+test('公开权重统一排除未公布、待核验、竞品引用与显式退出记录',()=>{
+  const base={benchmark_id:'hot',status:'verified',score_status:'reported',value:80,source_tier:'A',url:'https://example.com/r'};
+  const rel=[{evidence:[
+    base,
+    {...base,score_status:'not_reported',value:null},
+    {...base,status:'pending',value:null},
+    {...base,attribution:'comparison_cited'},
+    {...base,include_in_self_report:false},
+    {...base,include_in_performance:false},
+  ]}];
+  assert.deepEqual(citationCounts(rel,['hot'],{quality:'verified'}),{hot:1});
+});
 test('全库标尺独立于候选，缺失、未校准及孤立分量不能排名',()=>{
   const models = ['a','b','c','d'].map(k=>M(k,[]));
   const observations = [{key:'a',item:'i'}, {key:'b',item:'i'}, {key:'c',item:'j'}];
@@ -206,7 +218,7 @@ test('时间轴芯片：待转录写「-」并有安静提示，评测名不被�
   assert.equal(chipScoreTip({status:'verified',score_status:'not_reported',value:null}),'官方未公布数值');
   assert.equal(chipScoreText({status:'verified',score_status:'reported',value:31,display:'31.0%'}),'31.0%');
   assert.equal(chipTip({status:'verified',score_status:'reported',value:31,effort:'max'}),'推理档位（effort）：max');
-  assert.equal(chipBenchName(undefined,'hy-swe-max',''),'hy-swe-max');
+  assert.equal(chipBenchName(undefined,'hy-swe-max',''),'评测未说明');
   assert.equal(chipBenchName('Terminal-Bench 2.0','terminalbench','2.0'),'Terminal-Bench 2.0');
 });
 test('版本：工具条件单独标出；单侧多种非版本写法且分数不同时不替用户挑',async()=>{

@@ -19,6 +19,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileAnchors } from "./benchmark-profile.mjs";
 import { loadBenchData } from "./load-data.mjs";
+import { findInternalTerms } from "./public-copy.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -191,6 +192,38 @@ function checkDist() {
     }
   }
 
+  // 5c. 公开资产内部术语：HTML/JS/JSON/XML 全部扫描
+  for (const f of files) {
+    if (!/\.(?:html|js|json|xml)$/.test(f)) continue;
+    const terms = findInternalTerms(readFileSync(f, "utf-8"));
+    if (terms.length) err(`[public-copy] ${relative(dist, f)} 包含内部术语：${terms.join("、")}`);
+  }
+
+  // 5d. 缺失分值不得渲染为绿色/琥珀色 anchor
+  for (const f of htmlFiles) {
+    const html = readFileSync(f, "utf-8");
+    for (const match of html.matchAll(/<a[^>]*class="[^"]*bchip[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+      const inner = match[1].replace(/<[^>]+>/g, " ").trim();
+      if (/<b>\s*-\s*<\/b>/.test(match[1])) {
+        const inner = match[1].replace(/<[^>]+>/g, " ").trim();
+        err(`[chip-state] ${relative(dist, f)} 缺失分值仍为可点击芯片：${inner.slice(0, 120)}`);
+      }
+    }
+  }
+
+  // 5e. 时间轴数据稳定路径与旧资产兼容
+  const releaseIndex = join(dist, "releases", "index.html");
+  const releaseData = join(dist, "releases", "data.json");
+  if (existsSync(releaseIndex)) {
+    const html = readFileSync(releaseIndex, "utf8");
+    if (!html.includes("data.json?v=")) err("[timeline-data] /releases/ 未使用稳定路径 + hash query");
+    if (!existsSync(releaseData)) err("[timeline-data] 缺少稳定数据文件 dist/releases/data.json");
+    else {
+      try { JSON.parse(readFileSync(releaseData, "utf8")); }
+      catch (error) { err(`[timeline-data] data.json 无法解析：${error.message}`); }
+    }
+  }
+
   // 4. 内部链接
   let checked = 0;
   for (const f of htmlFiles) {
@@ -272,6 +305,19 @@ function checkBenchmarkProfiles() {
     for (const [key, title] of profileAnchors(b.profile)) if (!html.includes(`id="p-${key}"`)) err(`[profile] ${b.id} 详情页缺少「${title}」（#p-${key}）`);
     for (const s of b.profile.sources) if (!html.includes(`id="src-${s.id}"`)) err(`[profile] ${b.id} 参考来源缺少 ${s.id}`);
     for (const m of html.matchAll(/href="#src-([^"]+)"/g)) if (!html.includes(`id="src-${m[1]}"`)) err(`[profile] ${b.id} 角标指向不存在的来源 ${m[1]}`);
+    for (const m of html.matchAll(/href="\.\.\/\.\.\/models\/([^"/]+)\/#([^"]+)"/g)) {
+      const modelPage = join(ROOT, "dist", "models", m[1], "index.html");
+      if (!existsSync(modelPage)) err(`[profile] ${b.id} 模型链接目标不存在 ${m[1]}`);
+      else if (!readFileSync(modelPage, "utf8").includes(`id="${m[2]}"`)) err(`[profile] ${b.id} 模型锚点不存在 ${m[1]}#${m[2]}`);
+    }
+    const numericRows = db.releases.flatMap(r => (r.evidence || []).filter(e => e.benchmark_id === b.id && e.status === "verified" && e.score_status === "reported" && Number.isFinite(e.value)));
+    if (numericRows.length) {
+      if (!html.includes('data-latest-state="ready"')) err(`[profile] ${b.id} 有数值账本但最新收录为空`);
+      if (!html.includes('data-model-link="true"')) err(`[profile] ${b.id} 榜首/最新模型未渲染直链`);
+      if (!html.includes('data-benchmark-top-state="ready"') && !html.includes("本站暂无符合条件的收录分数")) {
+        err(`[profile] ${b.id} 无同口径主指标时未说明榜首空态原因`);
+      }
+    }
     n++;
   }
   console.log(`  [profile] 统一档案模板渲染检查 ${n} 个评测页`);
@@ -296,8 +342,10 @@ function checkReadinessArtifacts() {
   for (const path of actualBenchmarks) if (!expectedBenchmarks.has(path)) err(`[readiness] 孤儿评估页不在 manifest：${path}`);
 
   const expectedModels = new Set(db.releases.filter(r => r.readiness?.linkable !== false).map(r => `/models/${r.id}/`));
+  const redirects = new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, "scripts", "model-redirects.json"), "utf8"))));
   const actualModels = new Set();
   for (const name of readdirSync(join(dist, "models"))) {
+    if (redirects.has(name)) continue;
     const page = join(dist, "models", name, "index.html");
     if (existsSync(page)) actualModels.add(`/models/${name}/`);
   }
