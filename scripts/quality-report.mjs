@@ -33,10 +33,13 @@ for (const [id, command, args] of gates) {
   const started = new Date().toISOString();
   try {
     const output = execFileSync(command, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    results.push({ id, ok: true, started, finished: new Date().toISOString(), output_tail: output.trim().split("\n").slice(-20).join("\n") });
+    const checks = [...output.matchAll(/^✔\s+(.+)$/gm)].map(match => match[1].trim());
+    results.push({ id, ok: true, started, finished: new Date().toISOString(), checks, output_tail: output.trim().split("\n").slice(-20).join("\n") });
   } catch (error) {
     ok = false;
-    results.push({ id, ok: false, started, finished: new Date().toISOString(), output_tail: String(error.stdout || "").trim().split("\n").slice(-20).join("\n"), error: String(error.stderr || error.message).trim().split("\n").slice(-20).join("\n") });
+    const stdout = String(error.stdout || "");
+    const checks = [...stdout.matchAll(/^✔\s+(.+)$/gm)].map(match => match[1].trim());
+    results.push({ id, ok: false, started, finished: new Date().toISOString(), checks, output_tail: stdout.trim().split("\n").slice(-20).join("\n"), error: String(error.stderr || error.message).trim().split("\n").slice(-20).join("\n") });
   }
 }
 const attackGates = {
@@ -59,8 +62,8 @@ const attackGates = {
   chip_prefix_duplicate: "attack_suite",
   filter_cohort_leak: "attack_suite",
   rank_direction_reversed: "attack_suite",
-  empty_ledger_top: "site_semantics",
-  public_copy_leak: "site_semantics",
+  empty_ledger_top: "attack_suite",
+  public_copy_leak: "attack_suite",
   stale_hashed_asset: "attack_suite",
 };
 const attackTests = {
@@ -78,11 +81,11 @@ const attackTests = {
   public_copy_leak: "public copy lint catches internal process phrases but allows OCR capability",
   stale_hashed_asset: "timeline data uses a stable path with a content hash query",
 };
-const outputs = new Map(results.map(result => [result.id, result.output_tail || ""]));
+const checksByGate = new Map(results.map(result => [result.id, result.checks || []]));
 const attacks = REQUIRED_ATTACKS.map(id => {
   const gate = attackGates[id];
   const testName = attackTests[id];
-  const testPassed = !testName || outputs.get(gate).includes(`✔ ${testName}`);
+  const testPassed = !testName || checksByGate.get(gate).includes(testName);
   return {
     id,
     result: ok && testPassed ? "rejected" : "vulnerable",
