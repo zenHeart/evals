@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // 对跑通后的运行做复算：结构校验只证明报告可解析，这里证明分数、来源字节和结论可追溯。
 const root = new URL("..", import.meta.url);
@@ -123,7 +123,7 @@ test("--json exposes the reconciliation the text summary claims", () => {
 });
 
 test("importing the evaluator produces no CLI output or process exit", () => {
-  const result = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(scriptPath)}); console.log('import completed');`], { cwd: root, encoding: "utf8" });
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(pathToFileURL(scriptPath).href)}); console.log('import completed');`], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "import completed\n");
   assert.equal(result.stderr, "");
