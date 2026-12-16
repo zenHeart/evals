@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -52,7 +52,10 @@ function sha256(path) {
 }
 function assertInsideRoot(path, label) {
   const full = resolve(ROOT, path);
-  if (!full.startsWith(ROOT + "/") || !existsSync(full)) throw new Error(`${label}不存在或越界：${path}`);
+  // 用 relative 判定包含关系：startsWith(ROOT + "/") 只在 POSIX 分隔符下成立，
+  // 在 Windows 上 resolve 产出反斜杠，会把仓内合法路径误判为越界。
+  const rel = relative(ROOT, full);
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel) || !existsSync(full)) throw new Error(`${label}不存在或越界：${path}`);
   return full;
 }
 
