@@ -2,7 +2,7 @@
 /** 无浏览器依赖的站点消费者 smoke：静态服务、时间轴数据、重定向与缺失页。 */
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -12,7 +12,10 @@ const server = createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   let file = join(DIST, pathname);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  if (!file.startsWith(DIST + "/") || !existsSync(file)) { res.writeHead(404); res.end("not found"); return; }
+  // 用 relative 判定包含关系：startsWith(DIST + "/") 只在 POSIX 分隔符下成立，
+  // 在 Windows 上 join 产出反斜杠，会把 dist 内的合法路径全部判成 404。
+  const rel = relative(DIST, file);
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel) || !existsSync(file)) { res.writeHead(404); res.end("not found"); return; }
   res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
   res.end(readFileSync(file));
 });
